@@ -1,61 +1,173 @@
-import { test } from 'node:test'
-import assert from 'node:assert/strict'
-import { createApiClient, ApiError } from '../src/apis/client'
-const projects = '/api/v1/workspaces/{workspaceId}/projects'
+﻿import { describe, expect, it, vi } from 'vitest'
+import { ApiError, createApiClient } from '../src/apis/client'
+const path = '/api/v1/workspaces/{workspaceId}/projects'
 const options = { params: { workspaceId: 'atlas-studio' } }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+const unauthorized = () => json({ error: { code: 'UNAUTHORIZED', message: 'Session expired.' } }, 401)
+const session = () => json({ data: { accessToken: 'new-token' } })
+const success = () => json({ data: [], meta: { page: 1, perPage: 20, total: 0, totalPages: 0, permissions: {} } })
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>(done => { resolve = done })
+  return { promise, resolve }
+}
 
-test('adds token, refreshes once, and retries with the new token', async () => {
-  const calls: { path: string; token: string | null }[] = []
-  const api = createApiClient({ fetch: async (input, init) => {
-    calls.push({ path: String(input), token: new Headers(init?.headers).get('Authorization') })
-    if (String(input).endsWith('/refresh')) return json({ accessToken: 'new-token' })
-    return calls.length === 1 ? json({ code: 'EXPIRED', message: 'Expired' }, 401) : json({ projects: [], permissions: {} })
-  } })
-  api.setAccessToken('old-token')
-  await api.request(projects, 'get', options)
-  assert.equal(calls.length, 3)
-  assert.equal(calls[0].token, 'Bearer old-token')
-  assert.equal(calls[2].token, 'Bearer new-token')
-})
+describe('typed API client', () => {
+  it('attaches the access token, shares the response envelope, refreshes once and retries', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(session()).mockResolvedValueOnce(success())
+    const api = createApiClient({ fetch: fetcher })
+    api.setAccessToken('old-token')
+    expect(await api.request(path, 'get', options)).toMatchObject({ data: [], meta: { page: 1 } })
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(new Headers(fetcher.mock.calls[0][1]?.headers).get('Authorization')).toBe('Bearer old-token')
+    expect(fetcher.mock.calls[1][0]).toBe('/api/v1/auth/refresh')
+    expect(new Headers(fetcher.mock.calls[2][1]?.headers).get('Authorization')).toBe('Bearer new-token')
+  })
 
-test('second 401 clears token and signs out without another refresh', async () => {
-  let refreshes = 0, signouts = 0
-  const tokens: (string | null)[] = []
-  const api = createApiClient({ onSignOut: () => signouts++, fetch: async (input, init) => {
-    if (String(input).endsWith('/refresh')) { refreshes++; return json({ accessToken: 'new-token' }) }
-    tokens.push(new Headers(init?.headers).get('Authorization'))
-    return json({ code: 'UNAUTHORIZED', message: 'Sign in again' }, 401)
-  } })
-  api.setAccessToken('old')
-  await assert.rejects(api.request(projects, 'get', options), (error: unknown) => error instanceof ApiError && error.status === 401 && error.code === 'UNAUTHORIZED')
-  assert.equal(refreshes, 1)
-  assert.equal(signouts, 1)
-  await assert.rejects(api.request('/api/v1/auth/me', 'get', {}))
-  assert.equal(tokens.at(-1), null)
-})
+  it('refreshes on /auth/me', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(session()).mockResolvedValueOnce(json({ data: { id: 'ali' } }))
+    const api = createApiClient({ fetch: fetcher })
+    await api.request('/api/v1/auth/me', 'get', {})
+    expect(fetcher.mock.calls.map(call => call[0])).toEqual(['/api/v1/auth/me', '/api/v1/auth/refresh', '/api/v1/auth/me'])
+  })
 
-test('failed refresh signs out and does not retry the original call', async () => {
-  let calls = 0, signouts = 0
-  const api = createApiClient({ onSignOut: () => signouts++, fetch: async () => { calls++; return json({ code: 'UNAUTHORIZED', message: 'Expired' }, 401) } })
-  await assert.rejects(api.request(projects, 'get', options), ApiError)
-  assert.equal(calls, 2)
-  assert.equal(signouts, 1)
-})
+  it.each(['login', 'refresh', 'logout'] as const)('does not recursively refresh /auth/%s', async action => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => unauthorized())
+    const api = createApiClient({ fetch: fetcher })
+    const promise = action === 'login'
+      ? api.request('/api/v1/auth/login', 'post', { body: { email: 'ali@atlas.studio', password: 'demo' } })
+      : action === 'refresh' ? api.request('/api/v1/auth/refresh', 'post', {}) : api.request('/api/v1/auth/logout', 'post', {})
+    await expect(promise).rejects.toMatchObject({ status: 401 })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
 
-test('concurrent unauthorized requests share one refresh', async () => {
-  let refreshes = 0
-  const api = createApiClient({ fetch: async (input, init) => {
-    if (String(input).endsWith('/refresh')) { refreshes++; await new Promise(resolve => setTimeout(resolve, 10)); return json({ accessToken: 'new' }) }
-    return new Headers(init?.headers).get('Authorization') === 'Bearer new' ? json({ projects: [], permissions: {} }) : json({}, 401)
-  } })
-  await Promise.all([api.request(projects, 'get', options), api.request(projects, 'get', options)])
-  assert.equal(refreshes, 1)
-})
+  it.each([401, 403])('signs out once when refresh returns %i', async status => {
+    const onSignOut = vi.fn()
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(json({ error: { code: 'EXPIRED', message: 'Sign in again.' } }, status)).mockResolvedValueOnce(unauthorized())
+    const api = createApiClient({ fetch: fetcher, onSignOut })
+    api.setAccessToken('old')
+    await expect(api.request(path, 'get', options)).rejects.toMatchObject({ status })
+    await expect(api.request('/api/v1/auth/me', 'get', {})).rejects.toMatchObject({ status: 401 })
+    expect(onSignOut).toHaveBeenCalledTimes(1)
+    expect(new Headers(fetcher.mock.calls[2][1]?.headers).has('Authorization')).toBe(false)
+  })
 
-test('preserves typed server errors and tolerates non-JSON error bodies', async () => {
-  const api = createApiClient({ fetch: async () => json({ code: 'VALIDATION', message: 'Invalid budget', details: { amount: 'positive required' } }, 400) })
-  await assert.rejects(api.request(projects, 'get', options), (e: unknown) => e instanceof ApiError && e.code === 'VALIDATION' && e.details?.amount === 'positive required')
-  const htmlApi = createApiClient({ fetch: async () => new Response('<html>Bad gateway</html>', { status: 502 }) })
-  await assert.rejects(htmlApi.request(projects, 'get', options), (e: unknown) => e instanceof ApiError && e.status === 502)
+  it.each(['offline', 'server'] as const)('preserves the session after a transient %s refresh failure', async kind => {
+    const onSignOut = vi.fn()
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(unauthorized())
+    if (kind === 'offline') fetcher.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    else fetcher.mockResolvedValueOnce(json({ error: { code: 'UNAVAILABLE', message: 'Try later.' } }, 503))
+    fetcher.mockResolvedValueOnce(success())
+    const api = createApiClient({ fetch: fetcher, onSignOut })
+    api.setAccessToken('old')
+    await expect(api.request(path, 'get', options)).rejects.toBeInstanceOf(kind === 'offline' ? TypeError : ApiError)
+    expect(onSignOut).not.toHaveBeenCalled()
+    await api.request(path, 'get', options)
+    expect(new Headers(fetcher.mock.calls[2][1]?.headers).get('Authorization')).toBe('Bearer old')
+  })
+
+  it('shares one refresh between simultaneous 401s', async () => {
+    const refresh = deferred<Response>()
+    const refreshing = deferred<void>()
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/refresh')) { refreshing.resolve(); return refresh.promise }
+      return new Headers(init?.headers).get('Authorization') === 'Bearer new-token' ? success() : unauthorized()
+    })
+    const api = createApiClient({ fetch: fetcher })
+    api.setAccessToken('old')
+    const pending = Promise.all([api.request(path, 'get', options), api.request(path, 'get', options)])
+    await refreshing.promise
+    refresh.resolve(session())
+    await pending
+    expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('/refresh'))).toHaveLength(1)
+  })
+
+  it('retries a late 401 with the new token after refreshPromise has already cleared', async () => {
+    const late401 = deferred<Response>()
+    let initial = 0
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/refresh')) return session()
+      if (new Headers(init?.headers).get('Authorization') === 'Bearer new-token') return success()
+      initial++
+      return initial === 1 ? late401.promise : unauthorized()
+    })
+    const api = createApiClient({ fetch: fetcher })
+    api.setAccessToken('old')
+    const late = api.request(path, 'get', options)
+    await api.request(path, 'get', options)
+    late401.resolve(unauthorized())
+    await late
+    expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('/refresh'))).toHaveLength(1)
+  })
+
+  it('uses an externally changed token without starting a refresh', async () => {
+    const response = deferred<Response>()
+    const fetcher = vi.fn<typeof fetch>().mockImplementationOnce(() => response.promise).mockResolvedValueOnce(success())
+    const api = createApiClient({ fetch: fetcher })
+    api.setAccessToken('old')
+    const pending = api.request(path, 'get', options)
+    api.setAccessToken('replacement')
+    response.resolve(unauthorized())
+    await pending
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('Authorization')).toBe('Bearer replacement')
+  })
+
+  it('signs out only once when two retries both fail', async () => {
+    const refresh = deferred<Response>()
+    const refreshing = deferred<void>()
+    const onSignOut = vi.fn()
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async url => {
+      if (String(url).endsWith('/refresh')) { refreshing.resolve(); return refresh.promise }
+      return unauthorized()
+    })
+    const api = createApiClient({ fetch: fetcher, onSignOut })
+    api.setAccessToken('old')
+    const pending = Promise.allSettled([api.request(path, 'get', options), api.request(path, 'get', options)])
+    await refreshing.promise
+    refresh.resolve(session())
+    expect((await pending).every(result => result.status === 'rejected')).toBe(true)
+    expect(onSignOut).toHaveBeenCalledTimes(1)
+    expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('/refresh'))).toHaveLength(1)
+  })
+
+  it('does not resurrect a session signed out during refresh', async () => {
+    const refresh = deferred<Response>(), refreshing = deferred<void>()
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async url => {
+      if (String(url).endsWith('/refresh')) { refreshing.resolve(); return refresh.promise }
+      return unauthorized()
+    })
+    const onSignOut = vi.fn()
+    const api = createApiClient({ fetch: fetcher, onSignOut })
+    const pending = api.request(path, 'get', options)
+    const rejected = expect(pending).rejects.toMatchObject({ status: 401 })
+    await refreshing.promise
+    api.signOut()
+    refresh.resolve(session())
+    await rejected
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(onSignOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves nested server messages and field errors', async () => {
+    const fields = { name: ['Already taken.'] }
+    const api = createApiClient({ fetch: async () => json({ error: { code: 'VALIDATION', message: 'Fix the project name.', fields } }, 400) })
+    await expect(api.request(path, 'get', options)).rejects.toMatchObject({ status: 400, code: 'VALIDATION', message: 'Fix the project name.', fields })
+  })
+
+  it('handles non-JSON errors and rejects malformed successful JSON', async () => {
+    const api = createApiClient({ fetch: async () => new Response('<html>Bad gateway</html>', { status: 502 }) })
+    await expect(api.request(path, 'get', options)).rejects.toMatchObject({ status: 502, code: 'HTTP_ERROR' })
+    const malformed = createApiClient({ fetch: async () => new Response('{') })
+    await expect(malformed.request(path, 'get', options)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+
+  it('serializes typed pagination and filters, including false, with URL encoding', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(success())
+    const api = createApiClient({ baseUrl: 'https://api.example.test/', fetch: fetcher })
+    await api.request(path, 'get', { params: { workspaceId: 'atlas/studio' }, query: { page: 2, perPage: 5, archived: false, search: 'design & UX' } })
+    const url = new URL(String(fetcher.mock.calls[0][0]))
+    expect(url.pathname).toBe('/api/v1/workspaces/atlas%2Fstudio/projects')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ page: '2', perPage: '5', archived: 'false', search: 'design & UX' })
+  })
 })
