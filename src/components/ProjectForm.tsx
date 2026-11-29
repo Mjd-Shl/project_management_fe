@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { projectSchema, suggestProjectKey, type ProjectFormValues } from '../projectSchema'
@@ -10,6 +10,7 @@ type ProjectFormProps = {
   members: WorkspaceMember[]
   onSubmit: (values: ProjectValues) => Promise<void>
   onCancel: () => void
+  onSubmittingChange: (isSubmitting: boolean) => void
 }
 
 const defaultValues: ProjectFormValues = {
@@ -25,7 +26,7 @@ const fieldClass = 'grid min-w-0 gap-2 text-xs font-semibold text-slate-700'
 const hintClass = 'text-[10px] font-normal leading-relaxed text-slate-400'
 const errorClass = 'text-[10px] font-medium text-red-700'
 
-export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFormProps) {
+export function ProjectForm({ project, members, onSubmit, onCancel, onSubmittingChange }: ProjectFormProps) {
   const {
     register,
     control,
@@ -48,12 +49,15 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
   const name = useWatch({ control, name: 'name' })
   const description = useWatch({ control, name: 'description' })
   const color = useWatch({ control, name: 'color' })
+  const manuallyEditedKey = useRef(Boolean(project))
 
   useEffect(() => {
-    if (!project) {
+    if (!project && !manuallyEditedKey.current) {
       setValue('key', suggestProjectKey(name ?? ''), { shouldValidate: true })
     }
   }, [name, project, setValue])
+
+  useEffect(() => onSubmittingChange(isSubmitting), [isSubmitting, onSubmittingChange])
 
   async function submit(values: ProjectFormValues) {
     try {
@@ -80,6 +84,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
           autoFocus
           className={inputClass}
           placeholder="e.g. Product launch"
+          maxLength={100}
           {...register('name')}
           aria-invalid={Boolean(errors.name)}
         />
@@ -92,9 +97,15 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
           <input
             className={inputClass}
             placeholder="e.g. LAUNCH"
-            maxLength={10}
+            maxLength={5}
             readOnly={Boolean(project)}
-            {...register('key')}
+            {...register('key', {
+              onChange: (event) => {
+                manuallyEditedKey.current = true
+                const upper = event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5)
+                if (event.target.value !== upper) setValue('key', upper, { shouldValidate: true })
+              },
+            })}
             aria-invalid={Boolean(errors.key)}
           />
           <span className={hintClass}>{project ? 'Project keys can’t be changed.' : 'Suggested from the project name.'}</span>

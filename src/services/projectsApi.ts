@@ -133,7 +133,7 @@ function parsePermissions(value: unknown): WorkspacePermissions {
   return { canCreate, canEdit, canArchive, canViewArchived }
 }
 
-function configuredRequest(name: EndpointName, projectId?: string, body?: unknown) {
+function configuredRequest(name: EndpointName, projectId?: string, body?: unknown, signal?: AbortSignal) {
   const config = endpointConfig[name]
   if (!config.url || !config.method) {
     throw new Error(
@@ -157,6 +157,7 @@ function configuredRequest(name: EndpointName, projectId?: string, body?: unknow
     method,
     credentials: 'include',
     headers,
+    signal,
   }
 
   if (body !== undefined) {
@@ -181,8 +182,9 @@ async function readResponse(response: Response): Promise<unknown> {
   }
 
   if (!response.ok) {
-    const message = isRecord(payload) && typeof payload.message === 'string'
-      ? payload.message
+    const apiError = isRecord(payload) && isRecord(payload.error) ? payload.error : null
+    const message = apiError && typeof apiError.message === 'string'
+      ? apiError.message
       : typeof payload === 'string' && payload.trim()
         ? payload
         : `Request failed with status ${response.status}.`
@@ -191,8 +193,8 @@ async function readResponse(response: Response): Promise<unknown> {
   return payload
 }
 
-export async function fetchProjects(): Promise<ProjectListResult> {
-  const payload = await readResponse(await configuredRequest('projects list'))
+export async function fetchProjects(signal?: AbortSignal): Promise<ProjectListResult> {
+  const payload = await readResponse(await configuredRequest('projects list', undefined, undefined, signal))
   if (!isRecord(payload) || !Array.isArray(payload.projects)) {
     throw new Error('The projects API must return a projects array and permissions.')
   }
@@ -202,8 +204,8 @@ export async function fetchProjects(): Promise<ProjectListResult> {
   }
 }
 
-export async function fetchWorkspaceMembers(): Promise<WorkspaceMember[]> {
-  const payload = await readResponse(await configuredRequest('workspace members'))
+export async function fetchWorkspaceMembers(signal?: AbortSignal): Promise<WorkspaceMember[]> {
+  const payload = await readResponse(await configuredRequest('workspace members', undefined, undefined, signal))
   if (!isRecord(payload) || !Array.isArray(payload.members)) {
     throw new Error('The members API must return a members array.')
   }

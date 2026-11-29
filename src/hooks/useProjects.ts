@@ -2,17 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   archiveProject,
   createProject,
-  fetchProjects,
-  fetchWorkspaceMembers,
   restoreProject,
   updateProject,
 } from '../services/projectsApi'
 import type {
   Project,
   ProjectValues,
-  WorkspaceMember,
-  WorkspacePermissions,
 } from '../types'
+import { useWorkspaceData } from './useWorkspaceData'
 
 export type ToastMessage = {
   id: number
@@ -21,23 +18,12 @@ export type ToastMessage = {
   undoProject?: Project
 }
 
-const emptyPermissions: WorkspacePermissions = {
-  canCreate: false,
-  canEdit: false,
-  canArchive: false,
-  canViewArchived: false,
-}
-
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
 export function useProjects() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [members, setMembers] = useState<WorkspaceMember[]>([])
-  const [permissions, setPermissions] = useState(emptyPermissions)
-  const [loading, setLoading] = useState(true)
-  const [pageError, setPageError] = useState('')
+  const { projects, setProjects, members, permissions, loading, pageError, loadWorkspace } = useWorkspaceData()
   const [showArchived, setShowArchived] = useState(false)
   const [search, setSearch] = useState('')
   const [toasts, setToasts] = useState<ToastMessage[]>([])
@@ -64,28 +50,6 @@ export function useProjects() {
     toastTimers.current.forEach((timer) => window.clearTimeout(timer))
     toastTimers.current.clear()
   }, [])
-
-  const loadWorkspace = useCallback(async () => {
-    setLoading(true)
-    setPageError('')
-    try {
-      const [projectResult, workspaceMembers] = await Promise.all([
-        fetchProjects(),
-        fetchWorkspaceMembers(),
-      ])
-      setProjects(projectResult.projects)
-      setPermissions(projectResult.permissions)
-      setMembers(workspaceMembers)
-    } catch (error) {
-      setPageError(getErrorMessage(error))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadWorkspace()
-  }, [loadWorkspace])
 
   const visibleProjects = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase()
