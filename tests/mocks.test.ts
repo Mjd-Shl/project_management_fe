@@ -1,0 +1,209 @@
+﻿import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { parse } from 'yaml'
+import { setupServer } from 'msw/node'
+import { handlers } from '../src/apis/mocks/handlers'
+import { unimplementedApiHandler } from '../src/apis/mocks/fallback'
+import { db, resetDb } from '../src/apis/mocks/db'
+import { createApiClient } from '../src/apis/client'
+import type { components } from '../src/apis/schema'
+const contract = parse(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8')) as { paths: Record<string, Record<string, unknown>> }
+const server = setupServer(...handlers, unimplementedApiHandler)
+const base = 'http://localhost/api/v1'
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterAll(() => server.close())
+beforeEach(() => resetDb())
+afterEach(() => server.resetHandlers())
+const project = { name: 'Client portal', key: 'PORTAL', color: '#6965db', description: 'Client hub', memberIds: ['ali'] }
+const task = { title: 'Review launch', description: 'Review', columnId: 'column-0', assigneeId: 'ali', dueDate: null }
+const column = { name: 'QA', position: 4, isDone: false }
+const expense = { description: 'Hosting', amount: 100, date: '2026-12-01' }
+const budget = { amount: 20000, currency: 'USD' }
+const request = (path: string, method = 'GET', body?: unknown) => fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: method === 'GET' || body === undefined ? undefined : JSON.stringify(body) })
+const workspace = '/workspaces/atlas-studio'
+const projectPath = '/projects/website-redesign'
+const fixtures: { method: string; path: string; body?: unknown; setup?: () => void }[] = [
+  { method: 'POST', path: '/auth/login', body: { email: 'ali@atlas.studio', password: 'demo' } },
+  { method: 'POST', path: '/auth/refresh' }, { method: 'POST', path: '/auth/logout' }, { method: 'GET', path: '/auth/me' },
+  { method: 'GET', path: '/workspaces' }, { method: 'GET', path: workspace }, { method: 'GET', path: workspace + '/members' },
+  { method: 'GET', path: workspace + '/projects' }, { method: 'POST', path: workspace + '/projects', body: project },
+  { method: 'GET', path: projectPath }, { method: 'PATCH', path: projectPath, body: project },
+  { method: 'POST', path: projectPath + '/archive' }, { method: 'POST', path: projectPath + '/restore' },
+  { method: 'GET', path: projectPath + '/columns' }, { method: 'POST', path: projectPath + '/columns', body: column },
+  { method: 'PATCH', path: '/columns/column-0', body: column },
+  { method: 'DELETE', path: '/columns/empty', setup: () => { db.columns.push({ ...column, id: 'empty', projectId: 'website-redesign' }) } },
+  { method: 'GET', path: projectPath + '/tasks' }, { method: 'POST', path: projectPath + '/tasks', body: task },
+  { method: 'PATCH', path: '/tasks/task-1', body: task }, { method: 'DELETE', path: '/tasks/task-1' },
+  { method: 'POST', path: '/tasks/task-1/move', body: { columnId: 'column-3' } },
+  { method: 'GET', path: '/tasks/task-1/comments' }, { method: 'POST', path: '/tasks/task-1/comments', body: { body: 'Ready for review.' } },
+  { method: 'GET', path: projectPath + '/expenses' }, { method: 'POST', path: projectPath + '/expenses', body: expense },
+  { method: 'PATCH', path: '/expenses/expense-1', body: expense }, { method: 'DELETE', path: '/expenses/expense-1' },
+  { method: 'GET', path: projectPath + '/budget' }, { method: 'PUT', path: projectPath + '/budget', body: budget },
+]
+
+describe('contract operation coverage', () => {
+  it('has one explicit MSW handler for every contract operation, without extras', () => {
+    const expected = Object.entries(contract.paths).flatMap(([path, methods]) => Object.keys(methods).filter(method => ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'].includes(method)).map(method => `${method.toUpperCase()} ${path}`)).sort()
+    const actual = handlers.map(handler => `${handler.info.method} ${String(handler.info.path).replace(/^\*/, '').replace(/:(\w+)/g, '{$1}')}`).sort()
+    expect(actual).toEqual(expected)
+    expect(new Set(actual).size).toBe(actual.length)
+    expect(fixtures).toHaveLength(expected.length)
+  })
+  for (const fixture of fixtures) {
+    it(`${fixture.method} ${fixture.path} returns its own response shape`, async () => {
+      fixture.setup?.()
+      const response = await request(fixture.path, fixture.method, fixture.body)
+      expect(response.status).toBe(fixture.method === 'DELETE' || /\/(archive|restore|logout)$/.test(fixture.path) ? 204 : 200)
+      if (response.status === 204) { expect(await response.text()).toBe(''); return }
+      const payload = await response.json()
+      expect(payload).toHaveProperty('data')
+      if (Array.isArray(payload.data)) {
+        expect(payload.meta).toMatchObject({ page: 1, perPage: 20, total: expect.any(Number), totalPages: expect.any(Number) })
+        if (fixture.path.endsWith('/comments')) expect(payload.data[0]).toHaveProperty('body')
+        if (fixture.path.endsWith('/tasks')) expect(payload.data[0]).toHaveProperty('columnId')
+      } else expect(payload.data).toBeTypeOf('object')
+    })
+  }
+})
+
+describe('real refusals and validation', () => {
+  it('returns a loud typed 500 for an unimplemented API call', async () => {
+    const response = await request('/tasks/task-1/missing-operation')
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ error: { code: 'MOCK_NOT_IMPLEMENTED' } })
+  })
+  it.each([null, [], {}, { email: 123, password: 'demo' }, { email: 'invalid', password: '' }])('rejects invalid login input %j with 400', async input => {
+    const response = await request('/auth/login', 'POST', input)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'VALIDATION', fields: expect.any(Object) } })
+  })
+  it('rejects malformed login JSON with a typed 400', async () => {
+    const response = await fetch(base + '/auth/login', { method: 'POST', body: '{' })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'VALIDATION' } })
+  })
+  it('runs the actual 401 -> refresh -> retry flow against MSW', async () => {
+    const api = createApiClient({ baseUrl: 'http://localhost' })
+    api.setAccessToken('expired')
+    const result = await api.request('/api/v1/auth/me', 'get', {})
+    expect(result.data.id).toBe('ali')
+  })
+  it('logout invalidates refresh and protected resources until login', async () => {
+    await request('/auth/logout', 'POST')
+    expect((await request('/auth/refresh', 'POST')).status).toBe(401)
+    for (const fixture of fixtures.filter(f => !f.path.startsWith('/auth/'))) {
+      expect((await request(fixture.path, fixture.method, fixture.body)).status).toBe(401)
+    }
+    expect((await request('/auth/login', 'POST', { email: 'ali@atlas.studio', password: 'demo' })).status).toBe(200)
+    expect((await request('/auth/me')).status).toBe(200)
+  })
+  it.each([
+    ['/workspaces/missing', 'GET'], ['/workspaces/missing/members', 'GET'], ['/workspaces/missing/projects', 'GET'], ['/workspaces/missing/projects', 'POST'],
+    ['/projects/missing', 'GET'], ['/projects/missing', 'PATCH'], ['/projects/missing/archive', 'POST'], ['/projects/missing/restore', 'POST'],
+    ['/projects/missing/columns', 'GET'], ['/projects/missing/columns', 'POST'], ['/columns/missing', 'PATCH'], ['/columns/missing', 'DELETE'],
+    ['/projects/missing/tasks', 'GET'], ['/projects/missing/tasks', 'POST'], ['/tasks/missing', 'PATCH'], ['/tasks/missing', 'DELETE'],
+    ['/tasks/missing/move', 'POST'], ['/tasks/missing/comments', 'GET'], ['/tasks/missing/comments', 'POST'],
+    ['/projects/missing/expenses', 'GET'], ['/projects/missing/expenses', 'POST'], ['/expenses/missing', 'PATCH'], ['/expenses/missing', 'DELETE'],
+    ['/projects/missing/budget', 'GET'], ['/projects/missing/budget', 'PUT'],
+  ])('%s %s returns a real 404', async (path, method) => {
+    const response = await request(path, method, {})
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: { code: 'NOT_FOUND' } })
+  })
+  it.each(fixtures.filter(f => f.body !== undefined && !f.path.endsWith('/login')))('rejects invalid input for $method $path', async fixture => {
+    const response = await request(fixture.path, fixture.method, {})
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'VALIDATION' } })
+  })
+  it.each([1.5, -1])('refuses invalid column position %s', async position => {
+    expect((await request(projectPath + '/columns', 'POST', { ...column, position })).status).toBe(400)
+    expect((await request('/columns/column-0', 'PATCH', { ...column, position })).status).toBe(400)
+  })
+  it('refuses deleting a column that still contains tasks with 409', async () => {
+    const response = await request('/columns/column-0', 'DELETE')
+    expect(response.status).toBe(409)
+    expect(db.columns.some(c => c.id === 'column-0')).toBe(true)
+    expect(db.tasks.filter(t => t.columnId === 'column-0')).toHaveLength(3)
+  })
+  it('refuses duplicate project keys with 409', async () => {
+    const response = await request(workspace + '/projects', 'POST', { ...project, key: 'WEB' })
+    expect(response.status).toBe(409)
+  })
+  it('rejects unknown project members, task assignees and target columns', async () => {
+    expect((await request(workspace + '/projects', 'POST', { ...project, memberIds: ['missing'] })).status).toBe(400)
+    expect((await request(projectPath + '/tasks', 'POST', { ...task, assigneeId: 'missing' })).status).toBe(400)
+    expect((await request('/tasks/task-1/move', 'POST', { columnId: 'missing' })).status).toBe(400)
+  })
+  it('rejects negative expense and budget amounts with server field errors', async () => {
+    for (const [path, method, input] of [[projectPath + '/expenses', 'POST', expense], [projectPath + '/budget', 'PUT', budget]] as const) {
+      const response = await request(path, method, { ...input, amount: -1 })
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ error: { fields: { amount: expect.any(Array) } } })
+    }
+  })
+})
+
+describe('pagination, relationships and derived state', () => {
+  it('paginates and filters tasks instead of returning the full seed', async () => {
+    const response = await request(projectPath + '/tasks?page=2&perPage=2&assigneeId=ali')
+    const payload = await response.json()
+    expect(payload.meta).toEqual({ page: 2, perPage: 2, total: 4, totalPages: 2 })
+    expect(payload.data.map((t: components['schemas']['Task']) => t.id)).toEqual(['task-7', 'task-10'])
+    expect((await (await request(projectPath + '/tasks?columnId=column-0&search=Audit')).json()).data).toHaveLength(1)
+    expect((await (await request(projectPath + '/tasks?page=99')).json()).data).toEqual([])
+  })
+  it.each(['page=0', 'page=1.5', 'perPage=101', 'perPage=bad'])('rejects invalid pagination %s', async query => {
+    expect((await request(projectPath + '/tasks?' + query)).status).toBe(400)
+  })
+  it('filters archived projects and persists archive/restore', async () => {
+    await request(projectPath + '/archive', 'POST')
+    expect((await (await request(workspace + '/projects?archived=false')).json()).data).toEqual([])
+    expect((await (await request(workspace + '/projects?archived=true')).json()).data).toHaveLength(1)
+    await request(projectPath + '/restore', 'POST')
+    expect((await (await request(projectPath)).json()).data.archived).toBe(false)
+    expect((await request(workspace + '/projects?archived=bad')).status).toBe(400)
+  })
+  it('computes project counts and progress on task create, move and delete', async () => {
+    const getProject = async () => (await (await request(projectPath)).json()).data
+    expect(await getProject()).toMatchObject({ openTaskCount: 9, progress: 25 })
+    await request('/tasks/task-1/move', 'POST', { columnId: 'column-3' })
+    expect(await getProject()).toMatchObject({ openTaskCount: 8, progress: 33 })
+    const created = (await (await request(projectPath + '/tasks', 'POST', task)).json()).data
+    expect(await getProject()).toMatchObject({ openTaskCount: 9, progress: 31 })
+    await request('/tasks/' + created.id, 'DELETE')
+    expect(await getProject()).toMatchObject({ openTaskCount: 8, progress: 33 })
+    await request('/tasks/task-1', 'DELETE')
+    expect(await getProject()).toMatchObject({ openTaskCount: 8, progress: 27 })
+  })
+  it('recomputes progress when a column changes its done status', async () => {
+    await request('/columns/column-0', 'PATCH', { ...column, isDone: true })
+    expect((await (await request(projectPath)).json()).data).toMatchObject({ openTaskCount: 6, progress: 50 })
+  })
+  it('creates comments independently of tasks and removes them with their task', async () => {
+    await request('/tasks/task-1/comments', 'POST', { body: 'Reviewed.' })
+    const result = await (await request('/tasks/task-1/comments')).json()
+    expect(result.data).toHaveLength(2)
+    expect(result.data[1]).toMatchObject({ body: 'Reviewed.', authorId: 'ali' })
+    expect(result.data[1]).not.toHaveProperty('columnId')
+    await request('/tasks/task-1', 'DELETE')
+    expect(db.comments.filter(c => c.taskId === 'task-1')).toEqual([])
+  })
+  it('does not move tasks into another project', async () => {
+    db.columns.push({ ...column, id: 'other', projectId: 'other-project' })
+    expect((await request('/tasks/task-1/move', 'POST', { columnId: 'other' })).status).toBe(400)
+    expect(db.tasks[0].columnId).toBe('column-0')
+  })
+  it('persists financial updates and resets the db without changing its shared reference', async () => {
+    await request(projectPath + '/budget', 'PUT', budget)
+    expect((await (await request(projectPath + '/budget')).json()).data.amount).toBe(20000)
+    const id = (await (await request(projectPath + '/expenses', 'POST', expense)).json()).data.id
+    await request('/expenses/' + id, 'PATCH', { ...expense, amount: 150 })
+    expect(db.expenses.find(e => e.id === id)?.amount).toBe(150)
+    await request('/expenses/' + id, 'DELETE')
+    expect(db.expenses.some(e => e.id === id)).toBe(false)
+    const reference = db
+    resetDb()
+    expect(db).toBe(reference)
+    expect(db.budgets[0].amount).toBe(15000)
+  })
+})

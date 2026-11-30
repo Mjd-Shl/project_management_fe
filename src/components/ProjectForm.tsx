@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
+import { ApiError } from '../apis/client'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { projectSchema, suggestProjectKey, type ProjectFormValues } from '../projectSchema'
-import type { Project, ProjectValues, WorkspaceMember } from '../types'
+import type { Project, ProjectValues, WorkspaceMember } from '../types/apiTypes'
 
 type ProjectFormProps = {
   project: Project | null
@@ -56,6 +57,12 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
         key: project ? project.key : values.key,
       })
     } catch (error) {
+      if (error instanceof ApiError && error.fields) {
+        for (const name of ['name', 'key', 'color', 'description', 'memberIds'] as const) {
+          const messages = error.fields[name]
+          if (messages?.length) setError(name, { message: messages.join(' ') })
+        }
+      }
       setError('root.server', {
         message: error instanceof Error ? error.message : 'The project could not be saved.',
       })
