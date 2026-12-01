@@ -27,23 +27,24 @@
   --color-info: #1d4ed8;
   --color-info-subtle: #dbeafe;
 
-  /* Task status (text passes WCAG AA on its subtle surface) */
+  /* Task status — each status and priority has its own hue;
+     text passes WCAG AA on its subtle surface */
   --color-status-todo: #475569;
   --color-status-todo-subtle: #f1f5f9;
   --color-status-in-progress: #1d4ed8;
   --color-status-in-progress-subtle: #dbeafe;
-  --color-status-in-review: #92400e;
-  --color-status-in-review-subtle: #fef3c7;
+  --color-status-in-review: #6d28d9;
+  --color-status-in-review-subtle: #ede9fe;
   --color-status-done: #15803d;
   --color-status-done-subtle: #dcfce7;
 
-  /* Task priority (text passes WCAG AA on its subtle surface) */
-  --color-priority-low: #475569;
-  --color-priority-low-subtle: #f1f5f9;
-  --color-priority-medium: #1d4ed8;
-  --color-priority-medium-subtle: #dbeafe;
-  --color-priority-high: #92400e;
-  --color-priority-high-subtle: #fef3c7;
+  /* Task priority */
+  --color-priority-low: #0f766e;
+  --color-priority-low-subtle: #ccfbf1;
+  --color-priority-medium: #92400e;
+  --color-priority-medium-subtle: #fef3c7;
+  --color-priority-high: #9a3412;
+  --color-priority-high-subtle: #ffedd5;
   --color-priority-urgent: #b91c1c;
   --color-priority-urgent-subtle: #fee2e2;
 
