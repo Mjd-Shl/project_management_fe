@@ -44,10 +44,12 @@ export function Dropdown({
               className={`
                 flex cursor-pointer select-none items-center gap-2
                 rounded-control px-3 py-2 text-sm outline-none
-                data-highlighted:bg-slate-100
+                data-highlighted:text-white
                 data-disabled:pointer-events-none
                 data-disabled:opacity-50
-                ${item.danger ? "text-danger" : "text-content"}
+                ${item.danger
+                  ? "text-danger data-highlighted:bg-danger"
+                  : "text-content data-highlighted:bg-primary"}
               `}
             >
               {item.icon && (

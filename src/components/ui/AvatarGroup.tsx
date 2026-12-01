@@ -43,7 +43,7 @@ export function AvatarGroup({
           aria-label={`${remaining} more members`}
           className={`
             inline-flex items-center justify-center
-            rounded-full bg-slate-200 font-medium
+            rounded-full bg-neutral font-medium
             text-content ring-2 ring-surface
             ${sizes[size]}
           `}

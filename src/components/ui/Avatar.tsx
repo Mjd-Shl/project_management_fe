@@ -32,7 +32,7 @@ export function Avatar({
       aria-label={name}
       className={`
         inline-flex shrink-0 items-center justify-center
-        overflow-hidden rounded-full bg-slate-200
+        overflow-hidden rounded-full bg-neutral
         font-medium text-content
         ${sizes[size]} ${className}
       `}

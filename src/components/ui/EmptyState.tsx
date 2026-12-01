@@ -20,7 +20,7 @@ export function EmptyState({
         aria-hidden="true"
         className="
           mb-4 flex size-14 items-center justify-center
-          rounded-full bg-slate-100 text-muted
+          rounded-full bg-neutral-subtle text-muted
         "
       >
         {icon ?? <Inbox size={28} />}

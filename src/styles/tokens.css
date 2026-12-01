@@ -2,6 +2,7 @@
   /* Brand colors */
   --color-primary: #3b5bdb;
   --color-primary-hover: #2f49b5;
+  --color-primary-subtle: #e8edfb;
 
   /* Neutral colors */
   --color-background: #f8fafc;
@@ -10,11 +11,41 @@
   --color-muted: #64748b;
   --color-border: #cbd5e1;
 
+  /* Neutral interaction surfaces */
+  --color-neutral-subtle: #f1f5f9;
+  --color-neutral: #e2e8f0;
+  --color-neutral-strong: #cbd5e1;
+
   /* Semantic colors */
   --color-success: #15803d;
+  --color-success-subtle: #dcfce7;
   --color-warning: #92400e;
+  --color-warning-subtle: #fef3c7;
   --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-danger-subtle: #fee2e2;
   --color-info: #1d4ed8;
+  --color-info-subtle: #dbeafe;
+
+  /* Task status (text passes WCAG AA on its subtle surface) */
+  --color-status-todo: #475569;
+  --color-status-todo-subtle: #f1f5f9;
+  --color-status-in-progress: #1d4ed8;
+  --color-status-in-progress-subtle: #dbeafe;
+  --color-status-in-review: #92400e;
+  --color-status-in-review-subtle: #fef3c7;
+  --color-status-done: #15803d;
+  --color-status-done-subtle: #dcfce7;
+
+  /* Task priority (text passes WCAG AA on its subtle surface) */
+  --color-priority-low: #475569;
+  --color-priority-low-subtle: #f1f5f9;
+  --color-priority-medium: #1d4ed8;
+  --color-priority-medium-subtle: #dbeafe;
+  --color-priority-high: #92400e;
+  --color-priority-high-subtle: #fef3c7;
+  --color-priority-urgent: #b91c1c;
+  --color-priority-urgent-subtle: #fee2e2;
 
   /* Typography */
   --font-sans: "Inter", sans-serif;

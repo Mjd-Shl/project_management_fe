@@ -1,10 +1,11 @@
 import { Toaster } from "sonner";
 
+// Colours come from the token-based overrides in index.css instead of
+// sonner's `richColors` preset, whose defaults fail WCAG AA contrast.
 export function Toast() {
   return (
     <Toaster
       position="bottom-right"
-      richColors
       closeButton
       duration={4000}
       toastOptions={{

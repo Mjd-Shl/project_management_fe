@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -22,6 +23,16 @@ export function Drawer({
   footer,
   side = "right",
 }: DrawerProps) {
+  // The drawer is opened programmatically (no Dialog.Trigger), so Radix
+  // cannot restore focus by itself. Remember the opener and focus it on close.
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) {
+      openerRef.current = document.activeElement;
+    }
+  }, [open]);
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -29,6 +40,10 @@ export function Drawer({
 
         <Dialog.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            openerRef.current?.focus();
+          }}
           className={`
             fixed inset-y-0 z-50 flex w-full max-w-md
             flex-col bg-surface shadow-xl

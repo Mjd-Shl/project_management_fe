@@ -20,7 +20,7 @@ export function Skeleton({
       {...props}
       aria-hidden="true"
       className={`
-        bg-slate-200 motion-safe:animate-pulse
+        bg-neutral motion-safe:animate-pulse
         ${variants[variant]} ${className}
       `}
     />

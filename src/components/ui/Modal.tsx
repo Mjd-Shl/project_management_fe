@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -28,6 +29,16 @@ export function Modal({
   footer,
   size = "md",
 }: ModalProps) {
+  // The modal is opened programmatically (no Dialog.Trigger), so Radix
+  // cannot restore focus by itself. Remember the opener and focus it on close.
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) {
+      openerRef.current = document.activeElement;
+    }
+  }, [open]);
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -35,6 +46,10 @@ export function Modal({
 
         <Dialog.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            openerRef.current?.focus();
+          }}
           className={`
             fixed left-1/2 top-1/2 z-50
             max-h-[90dvh] w-[calc(100%-2rem)]

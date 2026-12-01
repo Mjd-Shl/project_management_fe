@@ -7,16 +7,33 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
     | "success"
     | "warning"
     | "danger"
-    | "info";
+    | "info"
+    | TaskStatus
+    | TaskPriority;
 }
 
+export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
+export type TaskPriority = "low" | "medium" | "high" | "urgent";
+
 const variants = {
-  neutral: "bg-slate-100 text-slate-700",
-  primary: "bg-blue-50 text-primary",
-  success: "bg-green-50 text-success",
-  warning: "bg-amber-50 text-warning",
-  danger: "bg-red-50 text-danger",
-  info: "bg-blue-50 text-info",
+  neutral: "bg-neutral-subtle text-content",
+  primary: "bg-primary-subtle text-primary",
+  success: "bg-success-subtle text-success",
+  warning: "bg-warning-subtle text-warning",
+  danger: "bg-danger-subtle text-danger",
+  info: "bg-info-subtle text-info",
+
+  /* Task status */
+  "todo": "bg-status-todo-subtle text-status-todo",
+  "in-progress": "bg-status-in-progress-subtle text-status-in-progress",
+  "in-review": "bg-status-in-review-subtle text-status-in-review",
+  "done": "bg-status-done-subtle text-status-done",
+
+  /* Task priority */
+  low: "bg-priority-low-subtle text-priority-low",
+  medium: "bg-priority-medium-subtle text-priority-medium",
+  high: "bg-priority-high-subtle text-priority-high",
+  urgent: "bg-priority-urgent-subtle text-priority-urgent",
 };
 
 export function Badge({

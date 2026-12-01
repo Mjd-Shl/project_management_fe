@@ -49,7 +49,7 @@ export function Input({
           focus-visible:outline-offset-2
           focus-visible:outline-primary
           disabled:cursor-not-allowed
-          disabled:bg-slate-100 disabled:opacity-60
+          disabled:bg-neutral-subtle disabled:opacity-60
           ${error ? "border-danger" : "border-muted"}
           ${className}
         `}

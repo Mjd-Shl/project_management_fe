@@ -100,6 +100,28 @@ export default function ComponentShowcase() {
         </div>
       </Section>
 
+      <Section title="Design Tokens — Status & Priority">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            ["Status / To do", "bg-status-todo"],
+            ["Status / In progress", "bg-status-in-progress"],
+            ["Status / In review", "bg-status-in-review"],
+            ["Status / Done", "bg-status-done"],
+            ["Priority / Low", "bg-priority-low"],
+            ["Priority / Medium", "bg-priority-medium"],
+            ["Priority / High", "bg-priority-high"],
+            ["Priority / Urgent", "bg-priority-urgent"],
+          ].map(([name, color]) => (
+            <div key={name}>
+              <div
+                className={`h-16 rounded-control border border-border ${color}`}
+              />
+              <p className="mt-2 text-sm font-medium">{name}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Design Tokens — Typography">
         <h1 className="text-3xl font-bold">Heading 1</h1>
         <h2 className="text-2xl font-semibold">Heading 2</h2>
@@ -326,19 +348,19 @@ export default function ComponentShowcase() {
         <p className="text-sm font-medium">Task statuses</p>
 
         <div className="flex flex-wrap gap-2">
-          <Badge>To do</Badge>
-          <Badge variant="info">In progress</Badge>
-          <Badge variant="warning">In review</Badge>
-          <Badge variant="success">Done</Badge>
+          <Badge variant="todo">To do</Badge>
+          <Badge variant="in-progress">In progress</Badge>
+          <Badge variant="in-review">In review</Badge>
+          <Badge variant="done">Done</Badge>
         </div>
 
         <p className="text-sm font-medium">Task priorities</p>
 
         <div className="flex flex-wrap gap-2">
-          <Badge variant="danger">Urgent</Badge>
-          <Badge variant="warning">High</Badge>
-          <Badge variant="info">Medium</Badge>
-          <Badge>Low</Badge>
+          <Badge variant="urgent">Urgent</Badge>
+          <Badge variant="high">High</Badge>
+          <Badge variant="medium">Medium</Badge>
+          <Badge variant="low">Low</Badge>
         </div>
       </Section>
 
