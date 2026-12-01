@@ -11,7 +11,33 @@ npm run dev
 
 Copy `.env.example` to `.env.local`. Set `VITE_USE_MOCKS=true` for development without a backend. Mocking requires both `import.meta.env.DEV` and this flag. The worker starts before React. Production builds never start MSW, exclude the mock code, and remove `mockServiceWorker.js` from the output, even with the flag set to true.
 
-For backend requests, leave mocks disabled and set `VITE_API_BASE_URL` to the backend origin. Contract paths already include `/api/v1`.
+## Staging build and deployment
+
+The frontend is a Vite single-page application hosted on Netlify. The GitHub Actions workflow builds it with Node.js 22 and `npm ci`, then deploys the `dist` directory. Disable Netlify's automatic Git builds for the staging site; GitHub Actions must be the only deployment mechanism.
+
+### Configure the staging API
+
+TL-105 is merged into `main`. The frontend uses the typed API client and its contract paths already include `/api/v1`; it does not use per-endpoint URL or HTTP-method environment variables. Copy `.env.example` to `.env.local`. Set `VITE_API_BASE_URL` to the backend origin for a separate API host, or leave it empty when the API is served from the same origin. This is a public build-time setting, not a secret; never put credentials or tokens in a `VITE_*` variable.
+
+For CI deployments, configure `VITE_API_BASE_URL` as a variable in the GitHub `staging` environment when a separate backend origin is needed. The workflow injects it into the build; the value may be empty for same-origin API requests.
+
+### Configure Netlify and GitHub
+
+1. Create or select the Netlify site for staging. The frontend domain and cookie/CORS setup depend on the still-pending TL-111 same-site decision; do not assume the Netlify default hostname satisfies it.
+2. In GitHub, create an environment named `staging`.
+3. Add `NETLIFY_SITE_ID` as an environment variable and `NETLIFY_AUTH_TOKEN` as an environment secret. Add `VITE_API_BASE_URL` as an environment variable if the backend is hosted separately.
+
+The Netlify token is passed to the CLI through the `NETLIFY_AUTH_TOKEN` environment variable from GitHub Secrets; it must not be printed or stored in source. The exact frontend domain, backend CORS policy, and cookie attributes remain subject to TL-111 and backend configuration.
+
+### Deploy to staging
+
+Push or merge changes to `main` to run **Deploy staging**. The workflow builds with mocks explicitly disabled and deploys to Netlify. Its deployment job only runs on `main`; feature-branch pushes do not deploy. A manual workflow dispatch is also available, but is likewise restricted to `main`.
+
+`netlify.toml` is at the repository root, where Netlify reads it during deployment. Its build configuration publishes `dist`, and its SPA redirect rewrites unmatched paths to `/index.html` so client-side routes load on refresh. If TL-111 chooses a `/api/*` proxy, add that specific redirect before the `/*` SPA fallback and use only a destination confirmed by that decision; no proxy destination is configured here.
+
+### Same-site setup still required
+
+TL-111's same-site decision is still pending. Confirm its chosen domain arrangement and any required API routing, then configure the Netlify domain and backend CORS/cookie settings to match. No same-site configuration or successful staging deployment is claimed until that decision and the required platform settings are in place.
 
 ## API contract and client
 
