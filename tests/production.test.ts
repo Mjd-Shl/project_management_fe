@@ -22,7 +22,9 @@ it('excludes the worker, mock handlers and contract from production even when VI
     expect(bundle).not.toContain('Aforium provisional v1 contract')
   } finally {
     const child = relative(root, output)
-    if (!child || child.startsWith('..')) throw new Error('Refusing to remove output outside the temporary directory.')
-    await rm(output, { recursive: true, force: true })
+    // Only remove output that is inside the temporary directory.
+    if (child && !child.startsWith('..')) {
+      await rm(output, { recursive: true, force: true })
+    }
   }
 }, 30000)

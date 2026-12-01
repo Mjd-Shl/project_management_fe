@@ -1,6 +1,6 @@
-﻿# Aforium Projects
+# Aforium Projects
 
-React, TypeScript and Vite workspace frontend.
+React, TypeScript and Vite workspace frontend for the Aforium project management app.
 
 ## Run locally
 
@@ -39,16 +39,30 @@ Push or merge changes to `main` to run **Deploy staging**. The workflow builds w
 
 TL-111's same-site decision is still pending. Confirm its chosen domain arrangement and any required API routing, then configure the Netlify domain and backend CORS/cookie settings to match. No same-site configuration or successful staging deployment is claimed until that decision and the required platform settings are in place.
 
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Typecheck, then build for production |
+| `npm run lint` | Run ESLint over the repository |
+| `npm test` | Run the Vitest suite (API client, mocks, production build) |
+| `npm run typecheck` | Typecheck the app and the tools/tests configs |
+| `npm run api:types` | Regenerate `src/apis/schema.d.ts` from `openapi.yaml` |
+
+## Design system (TL-106)
+
+Tailwind CSS v4 with all design decisions expressed as tokens in `src/styles/tokens.css` (`@theme`): brand, neutral and semantic colours with subtle surface variants, task **status** tokens (`todo`, `in-progress`, `in-review`, `done`), task **priority** tokens (`low`, `medium`, `high`, `urgent`), the type scale (Inter for body, Space Grotesk for headings) and control/card radii. Components use token-backed utilities only — no raw Tailwind palette classes.
+
+Reusable components live in `src/components/ui`: Button, IconButton, Input, Textarea, Select, Checkbox, Avatar, AvatarGroup, Badge, Modal, Drawer, Dropdown, Tooltip, Toast, Skeleton and EmptyState. Interactive components are built on Radix primitives and sonner.
+
+Accessibility: every control has a visible focus ring and accessible name; Modal and Drawer trap focus and return focus to the element that opened them; toasts and all badge/status colours meet WCAG AA contrast; menu highlight states are clearly visible.
+
+A component showcase is available at `/dev/components` **in development only**. The route and its chunk are excluded from production bundles.
+
 ## API contract and client
 
 `openapi.yaml` is a provisional OpenAPI 3.1 draft (JSON is valid YAML). TL-102 has not merged into this repository. The draft covers authentication, workspaces, members, projects, columns, tasks, task moves, task comments, budgets and expenses. Replace it with Karine's TL-102 file **unchanged** when that merges. Raise disagreements in her PR, then adapt client calls, mocks and tests to the agreed contract rather than editing only a local copy.
-
-```sh
-npm run api:types
-npm run typecheck
-npm test
-npm run build
-```
 
 `api:types` generates `src/apis/schema.d.ts` using openapi-typescript. The shared client in `src/apis/client.ts` constrains paths, methods, path parameters, request bodies, query filters and response envelopes to those types. `src/apis/client.typecheck.ts` contains positive and negative compile-time checks. `src/types/apiTypes.ts` exposes the project screen's aliases; there is no duplicate handwritten model file.
 
@@ -64,10 +78,10 @@ Atlas Studio has three members, one Website redesign project, four columns, twel
 
 The tests exercise actual validation, permissions/session expiry, missing resources, conflicts, pagination, task moves, comments and financial writes. There is no `X-Mock-Error` shortcut. Client tests use controlled responses to cover network failures and refresh races. The production test invokes a real Vite build with `VITE_USE_MOCKS=true` and checks that neither the worker nor mock code ships. Tests/tooling have a separate Node-enabled `tsconfig.tools.json`; the app config only includes browser types.
 
-## TypeScript compatibility and integration
+## TypeScript compatibility and coordination
 
-openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the JavaScript compiler API (`ts.factory`). Generating with the original TypeScript 7.0.2 failed because that API was unavailable. This branch uses TypeScript 5.9.3 to make generation work. Habib's agreement on this shared compiler change is still required before merge; it is not implied by passing tests. Vitest replaces the previous tsx/node:test setup.
+openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the JavaScript compiler API (`ts.factory`), so the repository uses TypeScript 5.9.3. Habib's agreement on this shared compiler choice is still required; it is not implied by passing tests.
 
-The reviewer specified merge order #3 (Hassan), #2 (this branch), then #4 (Habib). This branch must rebase on main after #3 merges; #4 then rebases after #2. Confirm the compiler choice and order with Habib. Do not merge the competing PRs into this branch or claim agreement before he responds.
+The agreed merge order is #3 (design system), then #2 (Ali), then #4 (Habib); each later branch rebases on main after the previous one merges. Confirm the order and the compiler choice at standup. Do not merge the competing PRs into this branch or claim agreement before the others respond.
 
-The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace that constant when workspace selection is implemented. This app currently has a project screen; other resources are ready for later screens.
+The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace that constant when workspace selection is implemented. The app currently has a project screen at `/`; other resources are ready for later screens.
