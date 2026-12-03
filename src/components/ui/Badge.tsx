@@ -78,7 +78,7 @@ export function Badge({
     <span
       {...props}
       className={`
-        inline-flex h-[22px] items-center rounded-full
+        inline-flex h-5.5 items-center rounded-full
         px-2 text-cap font-medium whitespace-nowrap
         ${PriorityIcon ? "gap-1 pl-1.5" : "gap-1.5"}
         ${variants[variant]} ${className}

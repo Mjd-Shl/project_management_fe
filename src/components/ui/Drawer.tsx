@@ -45,7 +45,7 @@ export function Drawer({
             openerRef.current?.focus();
           }}
           className={`
-            fixed inset-y-0 z-50 flex w-full max-w-[600px]
+            fixed inset-y-0 z-50 flex w-full max-w-150
             flex-col bg-surface shadow-overlay
             ${side === "right" ? "right-0 border-l" : "left-0 border-r"}
             border-line

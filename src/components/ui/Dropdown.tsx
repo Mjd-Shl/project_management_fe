@@ -32,7 +32,7 @@ export function Dropdown({
           align={align}
           sideOffset={6}
           className="
-            z-50 min-w-[200px] rounded-menu border
+            z-50 min-w-50 rounded-menu border
             border-line bg-surface p-1.5 shadow-raised
           "
         >

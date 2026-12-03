@@ -16,7 +16,7 @@ interface ModalProps {
 
 const sizes = {
   sm: "max-w-sm",
-  md: "max-w-[560px]",
+  md: "max-w-140",
   lg: "max-w-2xl",
 };
 
@@ -51,7 +51,7 @@ export function Modal({
             openerRef.current?.focus();
           }}
           className={`
-            fixed left-1/2 top-[72px] z-50
+            fixed left-1/2 top-18 z-50
             flex max-h-[calc(100dvh-96px)] w-[calc(100%-2rem)]
             -translate-x-1/2 flex-col
             rounded-dialog bg-surface shadow-overlay
