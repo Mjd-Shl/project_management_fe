@@ -50,9 +50,9 @@ TL-111's same-site decision is still pending. Confirm its chosen domain arrangem
 | `npm run typecheck` | Typecheck the app and the tools/tests configs |
 | `npm run api:types` | Regenerate `src/apis/schema.d.ts` from `openapi.yaml` |
 
-## Design system (TL-106)
+## Design system
 
-Tailwind CSS v4 with all design decisions expressed as tokens in `src/styles/tokens.css` (`@theme`): brand, neutral and semantic colours with subtle surface variants, task **status** tokens (`todo`, `in-progress`, `in-review`, `done`), task **priority** tokens (`low`, `medium`, `high`, `urgent`), the type scale (Inter for body, Space Grotesk for headings) and control/card radii. Components use token-backed utilities only — no raw Tailwind palette classes.
+Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only — no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
 
 Reusable components live in `src/components/ui`: Button, IconButton, Input, Textarea, Select, Checkbox, Avatar, AvatarGroup, Badge, Modal, Drawer, Dropdown, Tooltip, Toast, Skeleton and EmptyState. Interactive components are built on Radix primitives and sonner.
 

@@ -26,7 +26,7 @@ export function Input({
       {label && (
         <label
           htmlFor={inputId}
-          className="text-sm font-medium text-content"
+          className="text-sm font-medium text-ink-2"
         >
           {label}
         </label>
@@ -42,15 +42,15 @@ export function Input({
           error || helperText ? descriptionId : undefined
         }
         className={`
-          w-full rounded-control border bg-surface
-          px-3 py-2 text-sm text-content
-          placeholder:text-muted
-          focus-visible:outline-2
-          focus-visible:outline-offset-2
-          focus-visible:outline-primary
-          disabled:cursor-not-allowed
-          disabled:bg-neutral-subtle disabled:opacity-60
-          ${error ? "border-danger" : "border-muted"}
+          h-9 w-full rounded-control border bg-surface
+          px-3 text-body text-ink outline-none
+          transition-[border-color,box-shadow]
+          placeholder:text-ink-3
+          read-only:bg-surface-2 read-only:text-ink-2
+          disabled:cursor-not-allowed disabled:opacity-50
+          ${error
+            ? "border-negative focus:ring-[3px] focus:ring-negative-soft"
+            : "border-line-strong focus:border-primary focus:ring-[3px] focus:ring-gold/30"}
           ${className}
         `}
       />
@@ -58,8 +58,8 @@ export function Input({
       {(error || helperText) && (
         <p
           id={descriptionId}
-          className={`text-xs ${
-            error ? "text-danger" : "text-muted"
+          className={`text-cap ${
+            error ? "font-medium text-negative" : "text-ink-3"
           }`}
         >
           {error || helperText}

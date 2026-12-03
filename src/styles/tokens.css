@@ -1,69 +1,121 @@
+/* Taskline tokens — from the Taskline design file v1.0 (Design tokens page).
+   Navy leads, gold marks what is active or focused, soft tints carry status.
+   Light theme only for now; the design file holds the dark values.
+   Use the semantic names; never hard-code hex in components. */
+
+:root {
+  /* Surfaces */
+  --c-canvas: #f3f5f7;
+  --c-surface: #ffffff;
+  --c-surface-2: #f6f8f9;
+  --c-surface-3: #edf1f3;
+  --c-line: #e3e8eb;
+  --c-line-strong: #cdd6db;
+
+  /* Text */
+  --c-ink: #15232b;
+  --c-ink-2: #44565f;
+  --c-ink-3: #586a74;
+
+  /* Brand */
+  --c-primary: #102b38;
+  --c-primary-hover: #173d49;
+  --c-gold: #d7a34a;
+  --c-gold-ink: #87601a;
+  --c-gold-soft: #f8efdc;
+
+  /* Navigation */
+  --c-nav: #0e2631;
+  --c-nav-2: #143341;
+  --c-nav-ink: #d5e0e5;
+  --c-nav-muted: #8aa3ae;
+
+  /* Feedback */
+  --c-positive: #1d7a52;
+  --c-warning: #965d0e;
+  --c-warning-fill: #d48c27;
+  --c-negative: #b94141;
+  --c-info: #1f72a8;
+
+  /* Workflow */
+  --c-violet: #6a46b3;
+  --c-orange: #a9480f;
+  --c-positive-soft: #e5f3ec;
+  --c-info-soft: #e5f0f8;
+  --c-violet-soft: #efeaf8;
+  --c-orange-soft: #fbe9dc;
+  --c-negative-soft: #f9e8e8;
+  --c-warning-soft: #fbf0df;
+
+  /* Support (from the design file's ui.css) */
+  --c-primary-ink: #ffffff;
+  --c-scrim: rgb(7 24 32 / 0.45);
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-surface-3: var(--c-surface-3);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-ink: var(--c-primary-ink);
+  --color-gold: var(--c-gold);
+  --color-gold-ink: var(--c-gold-ink);
+  --color-gold-soft: var(--c-gold-soft);
+  --color-nav: var(--c-nav);
+  --color-nav-2: var(--c-nav-2);
+  --color-nav-ink: var(--c-nav-ink);
+  --color-nav-muted: var(--c-nav-muted);
+  --color-positive: var(--c-positive);
+  --color-warning: var(--c-warning);
+  --color-warning-fill: var(--c-warning-fill);
+  --color-negative: var(--c-negative);
+  --color-info: var(--c-info);
+  --color-violet: var(--c-violet);
+  --color-orange: var(--c-orange);
+  --color-positive-soft: var(--c-positive-soft);
+  --color-info-soft: var(--c-info-soft);
+  --color-violet-soft: var(--c-violet-soft);
+  --color-orange-soft: var(--c-orange-soft);
+  --color-negative-soft: var(--c-negative-soft);
+  --color-warning-soft: var(--c-warning-soft);
+  --color-scrim: var(--c-scrim);
+}
+
 @theme {
-  /* Brand colors */
-  --color-primary: #3b5bdb;
-  --color-primary-hover: #2f49b5;
-  --color-primary-subtle: #e8edfb;
+  /* Typography: Inter for everything */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Neutral colors */
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-content: #1e293b;
-  --color-muted: #64748b;
-  --color-border: #cbd5e1;
+  /* Shape: cards and panels 12px, controls 8px, pills fully round */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-control: 8px;
+  --radius-menu: 10px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
 
-  /* Neutral interaction surfaces */
-  --color-neutral-subtle: #f1f5f9;
-  --color-neutral: #e2e8f0;
-  --color-neutral-strong: #cbd5e1;
-
-  /* Semantic colors */
-  --color-success: #15803d;
-  --color-success-subtle: #dcfce7;
-  --color-warning: #92400e;
-  --color-warning-subtle: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-hover: #991b1b;
-  --color-danger-subtle: #fee2e2;
-  --color-info: #1d4ed8;
-  --color-info-subtle: #dbeafe;
-
-  /* Task status (text passes WCAG AA on its subtle surface) */
-  --color-status-todo: #475569;
-  --color-status-todo-subtle: #f1f5f9;
-  --color-status-in-progress: #1d4ed8;
-  --color-status-in-progress-subtle: #dbeafe;
-  --color-status-in-review: #92400e;
-  --color-status-in-review-subtle: #fef3c7;
-  --color-status-done: #15803d;
-  --color-status-done-subtle: #dcfce7;
-
-  /* Task priority (text passes WCAG AA on its subtle surface) */
-  --color-priority-low: #475569;
-  --color-priority-low-subtle: #f1f5f9;
-  --color-priority-medium: #1d4ed8;
-  --color-priority-medium-subtle: #dbeafe;
-  --color-priority-high: #92400e;
-  --color-priority-high-subtle: #fef3c7;
-  --color-priority-urgent: #b91c1c;
-  --color-priority-urgent-subtle: #fee2e2;
-
-  /* Typography */
-  --font-sans: "Inter", sans-serif;
-  --font-heading: "Space Grotesk", sans-serif;
+  /* Elevation: three shadows, tinted with navy */
+  --shadow-card: 0 1px 2px rgb(16 43 56 / 0.05), 0 1px 1px rgb(16 43 56 / 0.03);
+  --shadow-raised: 0 12px 32px -12px rgb(16 43 56 / 0.22), 0 2px 6px rgb(16 43 56 / 0.06);
+  --shadow-overlay: 0 24px 64px -16px rgb(16 43 56 / 0.35), 0 4px 12px rgb(16 43 56 / 0.08);
 
   /* Type scale */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.875rem;
-
-  /* Spacing */
-  --spacing: 0.25rem;
-
-  /* Border radius */
-  --radius-control: 6px;
-  --radius-card: 12px;
+  --text-display: 28px;
+  --text-display--line-height: 36px;
+  --text-title: 24px;
+  --text-title--line-height: 32px;
+  --text-h2: 16px;
+  --text-h2--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-cap: 12px;
+  --text-cap--line-height: 16px;
 }

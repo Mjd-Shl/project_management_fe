@@ -26,8 +26,8 @@ interface SectionProps {
 
 function Section({ title, children }: SectionProps) {
   return (
-    <section className="rounded-card border border-border bg-surface p-6">
-      <h2 className="mb-5 border-b border-border pb-3 text-xl font-semibold">
+    <section className="rounded-card border border-line bg-surface p-6 shadow-card">
+      <h2 className="mb-5 border-b border-line pb-3 text-h2 font-semibold">
         {title}
       </h2>
 
@@ -35,6 +35,52 @@ function Section({ title, children }: SectionProps) {
     </section>
   );
 }
+
+const tokenGroups: [string, [string, string, string][]][] = [
+  ["Surfaces", [
+    ["Canvas", "bg-canvas", "#F3F5F7"],
+    ["Surface", "bg-surface", "#FFFFFF"],
+    ["Surface 2", "bg-surface-2", "#F6F8F9"],
+    ["Surface 3", "bg-surface-3", "#EDF1F3"],
+    ["Line", "bg-line", "#E3E8EB"],
+    ["Line strong", "bg-line-strong", "#CDD6DB"],
+  ]],
+  ["Text", [
+    ["Ink", "bg-ink", "#15232B"],
+    ["Ink 2", "bg-ink-2", "#44565F"],
+    ["Ink 3", "bg-ink-3", "#586A74"],
+  ]],
+  ["Brand", [
+    ["Primary (navy)", "bg-primary", "#102B38"],
+    ["Primary hover", "bg-primary-hover", "#173D49"],
+    ["Gold", "bg-gold", "#D7A34A"],
+    ["Gold ink", "bg-gold-ink", "#87601A"],
+    ["Gold soft", "bg-gold-soft", "#F8EFDC"],
+  ]],
+  ["Navigation", [
+    ["Nav", "bg-nav", "#0E2631"],
+    ["Nav 2", "bg-nav-2", "#143341"],
+    ["Nav ink", "bg-nav-ink", "#D5E0E5"],
+    ["Nav muted", "bg-nav-muted", "#8AA3AE"],
+  ]],
+  ["Feedback", [
+    ["Positive", "bg-positive", "#1D7A52"],
+    ["Warning text", "bg-warning", "#965D0E"],
+    ["Warning fill", "bg-warning-fill", "#D48C27"],
+    ["Negative", "bg-negative", "#B94141"],
+    ["Info", "bg-info", "#1F72A8"],
+  ]],
+  ["Workflow", [
+    ["Violet", "bg-violet", "#6A46B3"],
+    ["Orange", "bg-orange", "#A9480F"],
+    ["Positive soft", "bg-positive-soft", "#E5F3EC"],
+    ["Info soft", "bg-info-soft", "#E5F0F8"],
+    ["Violet soft", "bg-violet-soft", "#EFEAF8"],
+    ["Orange soft", "bg-orange-soft", "#FBE9DC"],
+    ["Negative soft", "bg-negative-soft", "#F9E8E8"],
+    ["Warning soft", "bg-warning-soft", "#FBF0DF"],
+  ]],
+];
 
 export default function ComponentShowcase() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -60,75 +106,48 @@ export default function ComponentShowcase() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
       <header className="mb-8">
-        <p className="mb-2 text-sm font-medium text-primary">
-          TASKLINE / DEVELOPMENT
+        <p className="mb-2 text-cap font-semibold uppercase tracking-[.08em] text-gold-ink">
+          Taskline / Development
         </p>
 
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-title font-semibold tracking-tight">
           Design System
         </h1>
 
-        <p className="mt-2 text-muted">
-          Design tokens, reusable components and interactive states.
+        <p className="mt-2 text-ink-3">
+          Design tokens, reusable components and interactive states —
+          navy, gold and Inter.
         </p>
       </header>
 
       {/* Design Tokens */}
 
       <Section title="Design Tokens — Colours">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[
-            ["Primary", "bg-primary", "#3B5BDB"],
-            ["Background", "bg-background", "#F8FAFC"],
-            ["Surface", "bg-surface", "#FFFFFF"],
-            ["Content", "bg-content", "#1E293B"],
-            ["Muted", "bg-muted", "#64748B"],
-            ["Border", "bg-border", "#CBD5E1"],
-            ["Success", "bg-success", "#15803D"],
-            ["Warning", "bg-warning", "#92400E"],
-            ["Danger", "bg-danger", "#B91C1C"],
-            ["Info", "bg-info", "#1D4ED8"],
-          ].map(([name, color, hex]) => (
-            <div key={name}>
-              <div
-                className={`h-16 rounded-control border border-border ${color}`}
-              />
-              <p className="mt-2 text-sm font-medium">{name}</p>
-              <p className="text-xs text-muted">{hex}</p>
+        {tokenGroups.map(([group, items]) => (
+          <div key={group}>
+            <p className="mb-2 text-sm font-semibold">{group}</p>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {items.map(([name, color, hex]) => (
+                <div key={name}>
+                  <div
+                    className={`h-14 rounded-control border border-line ${color}`}
+                  />
+                  <p className="mt-2 text-sm font-medium">{name}</p>
+                  <p className="text-cap text-ink-3">{hex}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Design Tokens — Status & Priority">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[
-            ["Status / To do", "bg-status-todo"],
-            ["Status / In progress", "bg-status-in-progress"],
-            ["Status / In review", "bg-status-in-review"],
-            ["Status / Done", "bg-status-done"],
-            ["Priority / Low", "bg-priority-low"],
-            ["Priority / Medium", "bg-priority-medium"],
-            ["Priority / High", "bg-priority-high"],
-            ["Priority / Urgent", "bg-priority-urgent"],
-          ].map(([name, color]) => (
-            <div key={name}>
-              <div
-                className={`h-16 rounded-control border border-border ${color}`}
-              />
-              <p className="mt-2 text-sm font-medium">{name}</p>
-            </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </Section>
 
       <Section title="Design Tokens — Typography">
-        <h1 className="text-3xl font-bold">Heading 1</h1>
-        <h2 className="text-2xl font-semibold">Heading 2</h2>
-        <h3 className="text-xl font-semibold">Heading 3</h3>
-        <p className="text-base">Body text — Inter</p>
-        <p className="text-sm">Small text</p>
-        <p className="text-xs text-muted">Extra small text</p>
+        <p className="text-display">Display — 28/36</p>
+        <p className="text-title">Page title — 24/32</p>
+        <h3 className="text-h2 font-semibold">Heading — 16/24</h3>
+        <p className="text-body">Body — Inter 14/20</p>
+        <p className="text-sm">Small — 13/18</p>
+        <p className="text-cap text-ink-3">Caption — 12/16</p>
       </Section>
 
       {/* 1. Button */}
@@ -354,13 +373,16 @@ export default function ComponentShowcase() {
           <Badge variant="done">Done</Badge>
         </div>
 
-        <p className="text-sm font-medium">Task priorities</p>
+        <p className="text-sm font-medium">
+          Task priorities — one colour per API value
+        </p>
 
         <div className="flex flex-wrap gap-2">
-          <Badge variant="urgent">Urgent</Badge>
+          <Badge variant="highest">Highest</Badge>
           <Badge variant="high">High</Badge>
           <Badge variant="medium">Medium</Badge>
           <Badge variant="low">Low</Badge>
+          <Badge variant="lowest">Lowest</Badge>
         </div>
       </Section>
 
@@ -571,8 +593,8 @@ export default function ComponentShowcase() {
         />
       </Section>
 
-      <footer className="py-6 text-center text-sm text-muted">
-        Taskline Design System — TL-106
+      <footer className="py-6 text-center text-sm text-ink-3">
+        Taskline Design System — navy, gold and Inter
       </footer>
     </main>
   );

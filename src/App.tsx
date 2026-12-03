@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import ProjectsPage from "./pages/ProjectsPage";
 import { Toast } from "./components/ui/Toast";
+import { TooltipProvider } from "./components/ui/Tooltip";
 
 // Dead-code eliminated in production builds: the showcase and its chunk
 // never ship. `import.meta.env.DEV` is statically replaced by Vite.
@@ -12,26 +13,28 @@ const ComponentShowcase = import.meta.env.DEV
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<ProjectsPage />} />
+    <TooltipProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<ProjectsPage />} />
 
-        {ComponentShowcase && (
-          <Route
-            path="/dev/components"
-            element={
-              <Suspense fallback={null}>
-                <ComponentShowcase />
-              </Suspense>
-            }
-          />
-        )}
+          {ComponentShowcase && (
+            <Route
+              path="/dev/components"
+              element={
+                <Suspense fallback={null}>
+                  <ComponentShowcase />
+                </Suspense>
+              }
+            />
+          )}
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
 
-      <Toast />
-    </BrowserRouter>
+        <Toast />
+      </BrowserRouter>
+    </TooltipProvider>
   );
 }
 
