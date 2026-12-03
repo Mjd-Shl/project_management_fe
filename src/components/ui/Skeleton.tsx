@@ -5,7 +5,7 @@ interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const variants = {
-  text: "h-4 w-full rounded-control",
+  text: "h-4 w-full rounded-sm",
   rectangle: "h-24 w-full rounded-card",
   circle: "size-10 rounded-full",
 };
@@ -19,10 +19,7 @@ export function Skeleton({
     <div
       {...props}
       aria-hidden="true"
-      className={`
-        bg-neutral motion-safe:animate-pulse
-        ${variants[variant]} ${className}
-      `}
+      className={`skeleton ${variants[variant]} ${className}`}
     />
   );
 }

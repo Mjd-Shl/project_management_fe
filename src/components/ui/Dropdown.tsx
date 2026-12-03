@@ -32,8 +32,8 @@ export function Dropdown({
           align={align}
           sideOffset={6}
           className="
-            z-50 min-w-40 rounded-control border
-            border-border bg-surface p-1 shadow-lg
+            z-50 min-w-[200px] rounded-menu border
+            border-line bg-surface p-1.5 shadow-raised
           "
         >
           {items.map((item) => (
@@ -42,18 +42,21 @@ export function Dropdown({
               disabled={item.disabled}
               onSelect={item.onSelect}
               className={`
-                flex cursor-pointer select-none items-center gap-2
-                rounded-control px-3 py-2 text-sm outline-none
-                data-highlighted:text-white
+                flex h-8 cursor-pointer select-none items-center gap-2.5
+                rounded-sm px-2.5 text-[13.5px] outline-none
+                data-highlighted:bg-surface-2
                 data-disabled:pointer-events-none
-                data-disabled:opacity-50
-                ${item.danger
-                  ? "text-danger data-highlighted:bg-danger"
-                  : "text-content data-highlighted:bg-primary"}
+                data-disabled:opacity-40
+                ${item.danger ? "text-negative" : "text-ink"}
               `}
             >
               {item.icon && (
-                <span aria-hidden="true">{item.icon}</span>
+                <span
+                  aria-hidden="true"
+                  className={item.danger ? "text-negative" : "text-ink-3"}
+                >
+                  {item.icon}
+                </span>
               )}
 
               {item.label}

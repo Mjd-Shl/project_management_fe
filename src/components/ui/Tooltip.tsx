@@ -33,14 +33,14 @@ export function Tooltip({
           side={side}
           sideOffset={6}
           className="
-            z-50 max-w-xs rounded-control
-            bg-content px-3 py-1.5 text-xs
-            text-white shadow-md
+            z-50 max-w-xs rounded-sm bg-ink
+            px-2 py-[5px] text-cap font-medium
+            text-surface shadow-raised
           "
         >
           {content}
 
-          <TooltipPrimitive.Arrow className="fill-content" />
+          <TooltipPrimitive.Arrow className="fill-ink" />
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

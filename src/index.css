@@ -2,57 +2,56 @@
 @import "./styles/tokens.css";
 
 body {
-  @apply bg-background text-content font-sans;
+  @apply bg-canvas text-ink font-sans text-body;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  @apply font-heading;
+/* Focus is always a 2px gold ring with a 2px offset */
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
-/* Sonner toasts: token colours that meet WCAG AA contrast.
-   Body stays content-on-surface (≈14:1); the type is signalled by
-   the coloured accent border and icon. Base colours go through
-   sonner's own variables; the accent rules are scoped under the
-   toaster to outrank sonner's runtime-injected stylesheet. */
-[data-sonner-toaster] {
-  --normal-bg: var(--color-surface);
-  --normal-text: var(--color-content);
-  --normal-border: var(--color-border);
-}
-
+/* Sonner toasts, matching the design file: navy surface, gold icon,
+   fully token-driven. Base colours go through sonner's own variables;
+   the rest is scoped under the toaster to outrank sonner's
+   runtime-injected stylesheet. */
 [data-sonner-toaster] [data-sonner-toast][data-styled] {
-  border-left-width: 4px;
+  border-radius: var(--radius-menu);
+  box-shadow: var(--shadow-raised);
+  font-size: 13.5px;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
-  border-left-color: var(--color-success);
-}
-[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
-  color: var(--color-success);
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+  color: var(--color-gold);
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
-  border-left-color: var(--color-danger);
-}
 [data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
-  color: var(--color-danger);
+  /* light red that stays readable on navy, derived from the negative token */
+  color: color-mix(in srgb, var(--color-negative) 55%, var(--color-surface));
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
-  border-left-color: var(--color-warning);
-}
-[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] {
-  color: var(--color-warning);
+/* Skeleton shimmer: 1.6s linear, off under prefers-reduced-motion */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-3) 0px,
+    var(--color-surface-2) 80px,
+    var(--color-surface-3) 160px
+  );
+  background-size: 800px 100%;
+  animation: tl-shimmer 1.6s linear infinite;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="info"] {
-  border-left-color: var(--color-info);
+@keyframes tl-shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
 }
-[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] {
-  color: var(--color-info);
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--color-surface-3);
+  }
 }

@@ -15,7 +15,7 @@ type ProjectFormProps = {
 const defaultValues: ProjectFormValues = {
   name: '',
   key: '',
-  color: '#6965db',
+  color: '#1f72a8',
   description: '',
   memberIds: [],
 }

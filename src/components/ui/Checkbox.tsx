@@ -20,8 +20,8 @@ export function Checkbox({
     <label
       htmlFor={checkboxId}
       className={`
-        inline-flex items-center gap-2 text-sm
-        ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
+        inline-flex items-center gap-2 text-sm text-ink
+        ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
       `}
     >
       <input
@@ -30,10 +30,10 @@ export function Checkbox({
         type="checkbox"
         disabled={disabled}
         className={`
-          size-4 shrink-0 accent-primary
+          size-4 shrink-0 rounded-xs accent-primary
           focus-visible:outline-2
           focus-visible:outline-offset-2
-          focus-visible:outline-primary
+          focus-visible:outline-gold
           disabled:cursor-not-allowed
           ${className}
         `}

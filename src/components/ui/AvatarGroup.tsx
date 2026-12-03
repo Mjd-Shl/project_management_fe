@@ -8,9 +8,9 @@ interface AvatarGroupProps {
 }
 
 const sizes = {
-  sm: "size-8 text-xs",
-  md: "size-10 text-sm",
-  lg: "size-12 text-base",
+  sm: "size-6 text-[10px]",
+  md: "size-8 text-cap",
+  lg: "size-10 text-body",
 };
 
 export function AvatarGroup({
@@ -26,7 +26,7 @@ export function AvatarGroup({
     <div
       role="group"
       aria-label="Team members"
-      className="flex items-center -space-x-2"
+      className="flex items-center -space-x-1.5"
     >
       {visibleUsers.map((user) => (
         <Avatar
@@ -43,8 +43,8 @@ export function AvatarGroup({
           aria-label={`${remaining} more members`}
           className={`
             inline-flex items-center justify-center
-            rounded-full bg-neutral font-medium
-            text-content ring-2 ring-surface
+            rounded-full bg-surface-3 font-semibold
+            text-ink-2 ring-2 ring-surface
             ${sizes[size]}
           `}
         >

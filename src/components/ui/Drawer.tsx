@@ -36,7 +36,7 @@ export function Drawer({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
 
         <Dialog.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
@@ -45,35 +45,36 @@ export function Drawer({
             openerRef.current?.focus();
           }}
           className={`
-            fixed inset-y-0 z-50 flex w-full max-w-md
-            flex-col bg-surface shadow-xl
-            ${side === "right" ? "right-0" : "left-0"}
+            fixed inset-y-0 z-50 flex w-full max-w-[600px]
+            flex-col bg-surface shadow-overlay
+            ${side === "right" ? "right-0 border-l" : "left-0 border-r"}
+            border-line
           `}
         >
-          <div className="border-b border-border p-5">
-            <div className="flex items-center justify-between gap-4">
-              <Dialog.Title className="font-heading text-xl font-semibold">
-                {title}
-              </Dialog.Title>
+          <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line pl-6 pr-3">
+            <Dialog.Title className="text-h2 font-semibold">
+              {title}
+            </Dialog.Title>
 
-              <Dialog.Close asChild>
-                <IconButton icon={<X size={18} />} label="Close drawer" />
-              </Dialog.Close>
-            </div>
+            <span className="flex-1" />
 
+            <Dialog.Close asChild>
+              <IconButton icon={<X size={16} />} label="Close drawer" />
+            </Dialog.Close>
+          </div>
+
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-7 pt-5">
             {description && (
-              <Dialog.Description className="mt-2 text-sm text-muted">
+              <Dialog.Description className="text-sm text-ink-3">
                 {description}
               </Dialog.Description>
             )}
-          </div>
 
-          <div className="flex-1 overflow-y-auto p-5">
             {children}
           </div>
 
           {footer && (
-            <div className="flex justify-end gap-2 border-t border-border p-5">
+            <div className="flex justify-end gap-2 border-t border-line bg-surface-2 px-6 py-3.5">
               {footer}
             </div>
           )}

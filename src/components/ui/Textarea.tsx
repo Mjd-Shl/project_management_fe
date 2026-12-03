@@ -24,7 +24,10 @@ export function Textarea({
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={textareaId} className="text-sm font-medium">
+        <label
+          htmlFor={textareaId}
+          className="text-sm font-medium text-ink-2"
+        >
           {label}
         </label>
       )}
@@ -39,13 +42,14 @@ export function Textarea({
         }
         className={`
           w-full resize-y rounded-control border bg-surface
-          px-3 py-2 text-sm text-content
-          placeholder:text-muted
-          focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-primary
-          disabled:cursor-not-allowed disabled:bg-neutral-subtle
-          disabled:opacity-60
-          ${error ? "border-danger" : "border-muted"}
+          px-3 py-2.5 text-body text-ink outline-none
+          transition-[border-color,box-shadow]
+          placeholder:text-ink-3
+          read-only:bg-surface-2 read-only:text-ink-2
+          disabled:cursor-not-allowed disabled:opacity-50
+          ${error
+            ? "border-negative focus:ring-[3px] focus:ring-negative-soft"
+            : "border-line-strong focus:border-primary focus:ring-[3px] focus:ring-gold/30"}
           ${className}
         `}
       />
@@ -53,7 +57,9 @@ export function Textarea({
       {(error || helperText) && (
         <p
           id={descriptionId}
-          className={`text-xs ${error ? "text-danger" : "text-muted"}`}
+          className={`text-cap ${
+            error ? "font-medium text-negative" : "text-ink-3"
+          }`}
         >
           {error || helperText}
         </p>

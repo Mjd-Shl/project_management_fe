@@ -16,7 +16,7 @@ interface ModalProps {
 
 const sizes = {
   sm: "max-w-sm",
-  md: "max-w-lg",
+  md: "max-w-[560px]",
   lg: "max-w-2xl",
 };
 
@@ -42,7 +42,7 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
 
         <Dialog.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
@@ -51,33 +51,41 @@ export function Modal({
             openerRef.current?.focus();
           }}
           className={`
-            fixed left-1/2 top-1/2 z-50
-            max-h-[90dvh] w-[calc(100%-2rem)]
-            -translate-x-1/2 -translate-y-1/2
-            overflow-y-auto rounded-card bg-surface
-            p-6 shadow-xl ${sizes[size]}
+            fixed left-1/2 top-[72px] z-50
+            flex max-h-[calc(100dvh-96px)] w-[calc(100%-2rem)]
+            -translate-x-1/2 flex-col
+            rounded-dialog bg-surface shadow-overlay
+            ${sizes[size]}
           `}
         >
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <Dialog.Title className="font-heading text-xl font-semibold">
+          <div className="flex items-start justify-between gap-3 px-6 pb-1 pt-5">
+            <Dialog.Title className="text-h2 font-semibold">
               {title}
             </Dialog.Title>
 
             <Dialog.Close asChild>
-              <IconButton icon={<X size={18} />} label="Close modal" />
+              <IconButton icon={<X size={16} />} label="Close modal" />
             </Dialog.Close>
           </div>
 
-          {description && (
-            <Dialog.Description className="mb-4 text-sm text-muted">
-              {description}
-            </Dialog.Description>
-          )}
+          <div className="flex flex-col gap-4 overflow-y-auto px-6 pb-5 pt-4">
+            {description && (
+              <Dialog.Description className="text-sm text-ink-3">
+                {description}
+              </Dialog.Description>
+            )}
 
-          <div>{children}</div>
+            {children}
+          </div>
 
           {footer && (
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <div
+              className="
+                flex flex-wrap items-center justify-end gap-2
+                rounded-b-dialog border-t border-line
+                bg-surface-2 px-6 py-3.5
+              "
+            >
               {footer}
             </div>
           )}

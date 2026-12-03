@@ -34,7 +34,10 @@ export function Select({
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={selectId} className="text-sm font-medium">
+        <label
+          htmlFor={selectId}
+          className="text-sm font-medium text-ink-2"
+        >
           {label}
         </label>
       )}
@@ -48,13 +51,12 @@ export function Select({
             error || helperText ? descriptionId : props["aria-describedby"]
           }
           className={`
-            w-full appearance-none rounded-control border
-            bg-surface px-3 py-2 pr-9 text-sm text-content
-            focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-primary
-            disabled:cursor-not-allowed disabled:bg-neutral-subtle
-            disabled:opacity-60
-            ${error ? "border-danger" : "border-muted"}
+            h-9 w-full appearance-none rounded-control border
+            bg-surface px-3 pr-9 text-body text-ink outline-none
+            transition-[border-color,box-shadow]
+            focus:border-primary focus:ring-[3px] focus:ring-gold/30
+            disabled:cursor-not-allowed disabled:opacity-50
+            ${error ? "border-negative" : "border-line-strong"}
             ${className}
           `}
         >
@@ -78,14 +80,16 @@ export function Select({
         <ChevronDown
           aria-hidden="true"
           className="pointer-events-none absolute right-3 top-1/2
-                     size-4 -translate-y-1/2 text-muted"
+                     size-4 -translate-y-1/2 text-ink-3"
         />
       </div>
 
       {(error || helperText) && (
         <p
           id={descriptionId}
-          className={`text-xs ${error ? "text-danger" : "text-muted"}`}
+          className={`text-cap ${
+            error ? "font-medium text-negative" : "text-ink-3"
+          }`}
         >
           {error || helperText}
         </p>

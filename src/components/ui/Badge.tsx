@@ -1,4 +1,23 @@
 import type { HTMLAttributes } from "react";
+import {
+  ChevronsUp,
+  ChevronUp,
+  Equal,
+  ChevronDown,
+  ChevronsDown,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
+/** The five API priority values, LOWEST to HIGHEST.
+ *  "urgent" is a deprecated alias of "highest". */
+export type TaskPriority =
+  | "lowest"
+  | "low"
+  | "medium"
+  | "high"
+  | "highest"
+  | "urgent";
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?:
@@ -12,28 +31,38 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
     | TaskPriority;
 }
 
-export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
-export type TaskPriority = "low" | "medium" | "high" | "urgent";
+const variants: Record<string, string> = {
+  neutral: "bg-surface-3 text-ink-2",
+  primary: "bg-gold-soft text-gold-ink",
+  success: "bg-positive-soft text-positive",
+  warning: "bg-warning-soft text-warning",
+  danger: "bg-negative-soft text-negative",
+  info: "bg-info-soft text-info",
 
-const variants = {
-  neutral: "bg-neutral-subtle text-content",
-  primary: "bg-primary-subtle text-primary",
-  success: "bg-success-subtle text-success",
-  warning: "bg-warning-subtle text-warning",
-  danger: "bg-danger-subtle text-danger",
-  info: "bg-info-subtle text-info",
+  /* Task status: 6px dot, soft tint */
+  "todo": "bg-surface-3 text-ink-2",
+  "in-progress": "bg-info-soft text-info",
+  "in-review": "bg-violet-soft text-violet",
+  "done": "bg-positive-soft text-positive",
 
-  /* Task status */
-  "todo": "bg-status-todo-subtle text-status-todo",
-  "in-progress": "bg-status-in-progress-subtle text-status-in-progress",
-  "in-review": "bg-status-in-review-subtle text-status-in-review",
-  "done": "bg-status-done-subtle text-status-done",
+  /* Task priority: arrow icon, soft tint */
+  highest: "bg-negative-soft text-negative",
+  high: "bg-orange-soft text-orange",
+  medium: "bg-gold-soft text-gold-ink",
+  low: "bg-info-soft text-info",
+  lowest: "bg-surface-3 text-ink-3",
+  urgent: "bg-negative-soft text-negative",
+};
 
-  /* Task priority */
-  low: "bg-priority-low-subtle text-priority-low",
-  medium: "bg-priority-medium-subtle text-priority-medium",
-  high: "bg-priority-high-subtle text-priority-high",
-  urgent: "bg-priority-urgent-subtle text-priority-urgent",
+const statusDot: TaskStatus[] = ["todo", "in-progress", "in-review", "done"];
+
+const priorityIcons: Partial<Record<string, LucideIcon>> = {
+  highest: ChevronsUp,
+  urgent: ChevronsUp,
+  high: ChevronUp,
+  medium: Equal,
+  low: ChevronDown,
+  lowest: ChevronsDown,
 };
 
 export function Badge({
@@ -42,15 +71,26 @@ export function Badge({
   className = "",
   ...props
 }: BadgeProps) {
+  const PriorityIcon = priorityIcons[variant];
+  const hasDot = statusDot.includes(variant as TaskStatus);
+
   return (
     <span
       {...props}
       className={`
-        inline-flex items-center gap-1 rounded-full
-        px-2.5 py-1 text-xs font-medium
+        inline-flex h-[22px] items-center rounded-full
+        px-2 text-cap font-medium whitespace-nowrap
+        ${PriorityIcon ? "gap-1 pl-1.5" : "gap-1.5"}
         ${variants[variant]} ${className}
       `}
     >
+      {hasDot && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 rounded-full bg-current"
+        />
+      )}
+      {PriorityIcon && <PriorityIcon size={14} aria-hidden="true" />}
       {children}
     </span>
   );
