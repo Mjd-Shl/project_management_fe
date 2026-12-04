@@ -62,6 +62,44 @@ A component showcase is available at `/dev/components` **in development only**. 
 
 ## API contract and client
 
+Auth screens are available at `/login`, `/signup`, `/forgot-password`, and
+`/reset-password?token=…`. `/auth-preview` always shows the login design.
+They reuse the existing UI components with React Hook Form and Zod. Access tokens
+remain in memory; startup calls the refresh endpoint with cookies. Protected URLs
+are carried through login in a validated `returnTo` query parameter.
+
+For local auth checks, enable `VITE_USE_MOCKS=true` and restart Vite. Mock login
+accepts any valid email and nonempty password. Sign up with `maya@atlasstudio.co`
+to check the duplicate-email field error; another email succeeds. Forgot password
+returns the same confirmation for all emails. Use
+`/reset-password?token=mock-reset-token` for a successful mock reset and any other
+token for the expired-link state. The mock session cookie supports page reloads;
+it contains no access token and is only a development substitute for the backend's
+HttpOnly refresh cookie. Signup/forgot/reset calls and mocks are provisional until
+TL-107/TL-118 update the API contract. Real API verification is still pending.
+
+Each auth page owns its own form, schema, and submit handler under `src/pages/auth`.
+Only field-error mapping, page focus/title handling, and the visual layout are shared.
+New passwords require six characters (counted as Unicode code points), one number,
+and one special character. Login accepts existing passwords without imposing new
+password-creation rules.
+
+Run `npm run test:auth` for the auth regression suite, or `npm test` for the full
+suite. Auth checks cover rendered forms and keyboard behavior, Zod validation,
+field and network errors, safe return URLs, protected routing, mock API payloads,
+memory-only tokens, refresh/sign-out races, reset-token reuse, accessibility
+semantics, and theme contrast ratios. DOM accessibility checks use axe with its
+color-contrast rule disabled because jsdom cannot measure rendered contrast;
+token contrast is checked separately. Chrome viewport checks additionally covered
+all four forms at 320×568, login at 375×812 and 768×600, and the shared layout at
+1440×900. Validation errors can require internal scrolling on short screens.
+
+Mock-only limits: login accepts any syntactically valid credentials; invalid-login
+and rate-limit responses are injected by tests. The access token is a fixed string,
+not a signed JWT. Reset-token reuse is tracked only during the current mock runtime.
+These checks do not verify real email delivery, JWT signatures, refresh-cookie
+security flags, cross-device session revocation, or real backend authorization.
+
 `openapi.yaml` is a provisional OpenAPI 3.1 draft (JSON is valid YAML). TL-102 has not merged into this repository. The draft covers authentication, workspaces, members, projects, columns, tasks, task moves, task comments, budgets and expenses. Replace it with Karine's TL-102 file **unchanged** when that merges. Raise disagreements in her PR, then adapt client calls, mocks and tests to the agreed contract rather than editing only a local copy.
 
 `api:types` generates `src/apis/schema.d.ts` using openapi-typescript. The shared client in `src/apis/client.ts` constrains paths, methods, path parameters, request bodies, query filters and response envelopes to those types. `src/apis/client.typecheck.ts` contains positive and negative compile-time checks. `src/types/apiTypes.ts` exposes the project screen's aliases; there is no duplicate handwritten model file.

@@ -10,7 +10,7 @@ export function createSeed() {
   const columns: S['Column'][] = ['Backlog', 'In progress', 'Review', 'Done'].map((name, position) => ({ id: `column-${position}`, projectId: projects[0].id, name, position, isDone: position === 3 }))
   const tasks: S['Task'][] = ['Audit existing pages', 'Interview clients', 'Map navigation', 'Design homepage', 'Build design tokens', 'Create project gallery', 'Write studio story', 'Build enquiry form', 'Check accessibility', 'Review mobile layouts', 'Optimize images', 'Launch website'].map((title, i) => ({ id: `task-${i + 1}`, projectId: projects[0].id, title, description: `${title} for the Atlas Studio website launch.`, columnId: columns[Math.floor(i / 3)].id, assigneeId: members[i % 3].id, dueDate: `2026-12-${String(i + 1).padStart(2, '0')}` }))
   return {
-    session: { active: true },
+    session: { active: true, usedResetTokens: [] as string[] },
     comments: [{ id: 'comment-1', taskId: 'task-1', authorId: 'maya', body: 'The page inventory is ready for review.', createdAt: '2026-11-27T09:00:00Z' }] as S['Comment'][],
     workspace: { id: 'atlas-studio', name: 'Atlas Studio' } satisfies S['Workspace'], members, projects, columns, tasks,
     budgets: [{ id: 'budget-1', projectId: projects[0].id, amount: 15000, currency: 'USD' }] as S['Budget'][],

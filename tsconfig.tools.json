@@ -1,5 +1,5 @@
 ﻿{
   "extends": "./tsconfig.json",
-  "compilerOptions": { "types": ["node", "vitest/globals"], "allowSyntheticDefaultImports": true },
+  "compilerOptions": { "types": ["node", "vitest/globals", "vite/client"], "allowSyntheticDefaultImports": true },
   "include": ["tests", "vite.config.ts", "vitest.config.ts"]
 }
