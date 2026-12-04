@@ -162,10 +162,20 @@ export const renameBoardColumn = async (column: BoardColumn, name: string) =>
   ).data;
 export const deleteBoardColumn = (columnId: string) =>
   api.request("/api/v1/columns/{columnId}", "delete", { params: { columnId } });
-export const moveBoardTask = (taskId: string, columnId: string) =>
+export const moveBoardTask = (
+  taskId: string,
+  columnId: string,
+  beforeId: string | null = null,
+  afterId: string | null = null,
+) =>
   api.request("/api/v1/tasks/{taskId}/move", "post", {
     params: { taskId },
-    body: { columnId },
+    body: { columnId, beforeId, afterId },
+  });
+export const orderBoardColumns = (projectId: string, columnIds: string[]) =>
+  api.request("/api/v1/projects/{projectId}/columns/order", "patch", {
+    params: { projectId },
+    body: { columnIds },
   });
 export const validBoardDate = (date: unknown): date is string =>
   typeof date === "string" && z.iso.date().safeParse(date).success;

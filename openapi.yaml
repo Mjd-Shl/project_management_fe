@@ -2798,6 +2798,87 @@
           }
         }
       }
+    },
+    "/api/v1/projects/{projectId}/columns/order": {
+      "patch": {
+        "operationId": "patch__api_v1_projects_projectId_columns_order",
+        "summary": "Provisional TL-119: reorder all project columns",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnOrderInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Column order saved"
+          },
+          "400": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3252,6 +3333,20 @@
         "properties": {
           "columnId": {
             "type": "string"
+          },
+          "beforeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID immediately after the new position (insert before it). Null means no following card."
+          },
+          "afterId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID immediately before the new position (insert after it). Null means no preceding card."
           }
         },
         "required": [
@@ -3297,6 +3392,23 @@
           "body",
           "createdAt"
         ]
+      },
+      "ColumnOrderInput": {
+        "type": "object",
+        "required": [
+          "columnIds"
+        ],
+        "properties": {
+          "columnIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Provisional TL-119 ticket mock schema, approved pending backend contract alignment."
       }
     }
   }

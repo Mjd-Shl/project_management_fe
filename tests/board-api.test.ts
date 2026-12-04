@@ -23,6 +23,7 @@ import {
   loadBoard,
   moveBoardTask,
   renameBoardColumn,
+  orderBoardColumns,
   taskTitleSchema,
 } from "../src/services/boardApi";
 
@@ -235,5 +236,114 @@ describe("calendar date safety", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("TL-119 ordering mock contracts", () => {
+  it("persists a neighbor-based move and returns the ordered list on reload", async () => {
+    await moveBoardTask("task-1", "column-1", "task-5", "task-4");
+    expect(
+      (await loadBoard("website-redesign")).tasks
+        .filter((task) => task.columnId === "column-1")
+        .map((task) => task.id),
+    ).toEqual(["task-4", "task-1", "task-5", "task-6"]);
+  });
+  it.each([
+    { beforeId: "missing", afterId: null },
+    { beforeId: "task-1", afterId: null },
+    { beforeId: "task-7", afterId: null },
+    { beforeId: "task-6", afterId: "task-4" },
+    { beforeId: "task-5", afterId: null },
+    { beforeId: null, afterId: "task-5" },
+  ])(
+    "rejects invalid or stale neighbors without changing any task: %j",
+    async ({ beforeId, afterId }) => {
+      const original = structuredClone(db.tasks);
+      await expect(
+        moveBoardTask("task-1", "column-1", beforeId, afterId),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(db.tasks).toEqual(original);
+    },
+  );
+  it("supports the start, end, and an empty destination", async () => {
+    await moveBoardTask("task-1", "column-1", "task-4", null);
+    await moveBoardTask("task-1", "column-1", null, "task-6");
+    expect(
+      (await loadBoard("website-redesign")).tasks
+        .filter((task) => task.columnId === "column-1")
+        .at(-1)?.id,
+    ).toBe("task-1");
+    db.columns.push({
+      id: "empty",
+      name: "Empty",
+      projectId: "website-redesign",
+      position: 4,
+      isDone: false,
+    });
+    await moveBoardTask("task-1", "empty", null, null);
+    expect(
+      (await loadBoard("website-redesign")).tasks
+        .filter((task) => task.columnId === "empty")
+        .map((task) => task.id),
+    ).toEqual(["task-1"]);
+  });
+  it("persists all column positions without changing identities or tasks", async () => {
+    const tasks = structuredClone(db.tasks);
+    await orderBoardColumns("website-redesign", [
+      "column-3",
+      "column-1",
+      "column-0",
+      "column-2",
+    ]);
+    const result = await loadBoard("website-redesign");
+    expect(
+      result.columns.map((column) => [column.id, column.position]),
+    ).toEqual([
+      ["column-3", 0],
+      ["column-1", 1],
+      ["column-0", 2],
+      ["column-2", 3],
+    ]);
+    expect(db.tasks).toEqual(tasks);
+  });
+  it.each([
+    { ids: [] },
+    { ids: ["column-0"] },
+    { ids: ["column-0", "column-1", "column-2", "column-2"] },
+    { ids: ["foreign", "column-1", "column-2", "column-3"] },
+  ])(
+    "rejects incomplete/duplicate/foreign column IDs atomically: %j",
+    async ({ ids: columnIds }) => {
+      const original = structuredClone(db.columns);
+      await expect(
+        orderBoardColumns("website-redesign", columnIds),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(db.columns).toEqual(original);
+    },
+  );
+  it("rejects Viewer ordering even if called outside the UI", async () => {
+    db.session.role = "Viewer";
+    await expect(
+      orderBoardColumns("website-redesign", [
+        "column-3",
+        "column-2",
+        "column-1",
+        "column-0",
+      ]),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+  it("rejects archived project moves and ordering", async () => {
+    db.projects[0].archived = true;
+    await expect(
+      moveBoardTask("task-1", "column-1", "task-4", null),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      orderBoardColumns("website-redesign", [
+        "column-3",
+        "column-2",
+        "column-1",
+        "column-0",
+      ]),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });

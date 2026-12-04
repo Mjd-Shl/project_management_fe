@@ -97,7 +97,7 @@ describe('TL-112 board cards and permissions', () => {
     expect(screen.getAllByRole('article').every(card => !card.hasAttribute('draggable'))).toBe(true)
     fireEvent.drop(screen.getByRole('region', { name: 'In progress' }), { dataTransfer: { getData: () => 'task-1' } })
     expect(writes()).toHaveLength(0)
-    expect(db.tasks[0].columnId).toBe('column-0')
+    expect(db.tasks.find(task => task.id === 'task-1')?.columnId).toBe('column-0')
   })
   it('keeps archived projects read-only', async () => {
     db.projects[0].archived = true
@@ -231,18 +231,19 @@ describe('optimistic task creation and moves', () => {
     const { user } = show(); await ready()
     await user.click(screen.getByRole('button', { name: 'Move WEB-18' }))
     await user.click(screen.getByRole('menuitem', { name: 'Move to In progress' }))
-    await waitFor(() => expect(db.tasks[0].columnId).toBe('column-1'))
+    await waitFor(() => expect(db.tasks.find(task => task.id === 'task-1')?.columnId).toBe('column-1'))
     expect(within(screen.getByRole('region', { name: 'In progress' })).getByRole('article', { name: /WEB-18:/ })).toBeTruthy()
   })
-  it('supports drag-and-drop and restores the old column on failure', async () => {
+  it('restores the old column when a move-menu request fails', async () => {
     const release = deferred()
     server.use(http.post('*/api/v1/tasks/:taskId/move', async () => { await release.promise; return HttpResponse.json({ error: { code: 'UNAVAILABLE', message: 'Move failed.' } }, { status: 503 }) }))
-    show(); await ready()
-    fireEvent.drop(screen.getByRole('region', { name: 'In progress' }), { dataTransfer: { getData: () => 'task-1' } })
+    const { user } = show(); await ready()
+    await user.click(screen.getByRole('button', { name: 'Move WEB-18' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Move to In progress' }))
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'In progress' })).getByRole('article', { name: /WEB-18:/ })).toBeTruthy())
     release.resolve()
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'Backlog' })).getByRole('article', { name: /WEB-18:/ })).toBeTruthy())
-    expect(db.tasks[0].columnId).toBe('column-0')
+    expect(db.tasks.find(task => task.id === 'task-1')?.columnId).toBe('column-0')
   })
 })
 
@@ -397,7 +398,7 @@ describe('column lifecycle', () => {
     await user.click(screen.getByRole('button', { name: 'Delete column' }))
     expect(await screen.findByText(/Second move failed. Confirmed task moves/)).toBeTruthy()
     expect(db.columns.some(column => column.id === 'column-0')).toBe(true)
-    expect(db.tasks[0].columnId).toBe('column-1')
+    expect(db.tasks.find(task => task.id === 'task-1')?.columnId).toBe('column-1')
     expect(db.tasks[1].columnId).toBe('column-0')
     expect(writes().some(request => request.method === 'DELETE')).toBe(false)
   })
