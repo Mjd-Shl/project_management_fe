@@ -38,7 +38,12 @@ export async function body<S extends z.ZodType>(request: Request, schema: S): Pr
   }
   return parsed.data
 }
-export const permissions = { canCreate: true, canEdit: true, canArchive: true, canViewArchived: true }
+export const permissions = {
+  get canCreate() { return db.session.role !== 'Viewer' },
+  get canEdit() { return db.session.role !== 'Viewer' },
+  get canArchive() { return db.session.role !== 'Viewer' },
+  get canViewArchived() { return db.session.role !== 'Viewer' },
+}
 export function paginate<T>(request: Request, rows: T[]) {
   const query = new URL(request.url).searchParams
   const integer = (key: string, fallback: number, max: number) => {
@@ -60,6 +65,7 @@ export function endpoint<P extends keyof paths>(method: Extract<keyof paths[P], 
       if (authenticated && (!db.session.active || (info.request.headers.has('Authorization') && info.request.headers.get('Authorization') !== 'Bearer atlas-access-token'))) {
         refuse(401, 'UNAUTHORIZED', 'Your session has expired.')
       }
+      if (authenticated && method !== 'get' && db.session.role === 'Viewer') refuse(403, 'FORBIDDEN', 'Viewers cannot change this project.')
       return await resolver(info)
     } catch (error) {
       if (!(error instanceof MockError)) throw error

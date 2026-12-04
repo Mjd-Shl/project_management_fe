@@ -20,7 +20,8 @@ export const taskHandlers = [
     const project = requireProject(String(params.projectId))
     const input = await body(request, taskInput)
     validateColumn(input.columnId, project.id); validateAssignee(input.assigneeId)
-    const created = { ...input, id: crypto.randomUUID(), projectId: project.id }
+    const next = Math.max(0, ...db.tasks.filter(task => task.projectId === project.id).map(task => Number(task.reference?.split('-').at(-1)) || 0)) + 1
+    const created = { ...input, id: crypto.randomUUID(), projectId: project.id, reference: `${project.key}-${next}`, priority: 'medium' as const, labels: [], assigneeIds: input.assigneeId ? [input.assigneeId] : [], checklist: [] }
     db.tasks.push(created)
     return ok(created)
   }),

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import ProjectsPage from "./pages/ProjectsPage";
+import BoardPage from "./pages/project/BoardPage";
 import { Toast } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
 
@@ -17,6 +18,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<ProjectsPage />} />
+          <Route path="/projects/:projectId/board" element={<BoardPage />} />
 
           {ComponentShowcase && (
             <Route
