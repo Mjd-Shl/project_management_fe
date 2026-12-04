@@ -2,6 +2,18 @@
 
 Date: 2026-12-04. This supplements the historical `TL-108-TEST-REPORT.md`.
 
+## Follow-up: workspace identifier fix (BUG-001)
+
+Implemented separately after the authentication review fixes below. Workspace URLs now pass their ID to initialization. API mode requests that exact workspace rather than selecting the first workspace. Switching IDs clears prior workspace data and invalidates pending loads. The shell withholds the previous workspace's content while switching, and uses the existing empty-state component for 404/not-found and 403/access-denied results. Mock mode rejects unknown IDs instead of serving Atlas Studio under an arbitrary URL. This frontend check does not replace server authorization.
+
+- Focused workspace/state/navigation tests: **75 passed, 0 failed**, 6 filtered — [evidence](test-results/tl108-workspace-routing-fix.json).
+- Final functional suite: **385 passed, 2 failed**, 12 filtered — [evidence](test-results/tl108-workspace-fix-full.json). The only remaining failures are BUG-002 (invitation identity) and BUG-004 (network-failed logout).
+- App/tooling TypeScript, changed-file ESLint, and production build: **PASS**. Existing build warnings remain.
+- Added ten workspace identity cases covering every workspace route, valid-to-invalid navigation and return, 403/404, an explicitly requested different API workspace, and stale-response isolation. Updated the original BUG-001 case to await the load result before checking that the error page exposes no prior account/workspace chrome.
+- Browser/live backend verification: **not performed**. API outcomes were simulated with isolated test responses; the two unrelated defects remain unchanged.
+
+The sections below retain the earlier authentication-review results as a chronological record.
+
 ## Changes
 
 - Copied `openapi.yaml` unchanged from `project_management_be/main`, commit `89920df24d8557be0ab9cb42754fccfab811a495`, then regenerated `src/apis/schema.d.ts` using the existing openapi-typescript CLI. SHA-256 of both source and copied contract: `7DBEBF6D3E68418E59B0CDF44C8AA9A865AF475233D652988EA6C26EBD2BC765`.

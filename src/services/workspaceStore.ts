@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { TaskPriority } from '../components/ui/Badge'
+import { ApiError } from '../apis/client'
 
 export type Role = 'Owner' | 'Admin' | 'Member' | 'Viewer'
 export type Person = { id: string; name: string; email: string; role: Role; joined: string; color: string }
@@ -13,7 +14,7 @@ export const priorityOptions = ['highest', 'high', 'medium', 'low', 'lowest'].ma
 export const labelOptions = ['Design', 'Frontend', 'Content', 'Bug', 'SEO', 'Research']
 export const projectColors = ['#1F72A8', '#0E6E77', '#1D7A52', '#B8862F', '#A9480F', '#B94141', '#6A46B3', '#44565F']
 
-export type WorkspaceState = ReturnType<typeof import('../apis/mocks/designData').createDesignWorkspace>
+export type WorkspaceState = ReturnType<typeof import('../apis/mocks/designData').createDesignWorkspace> & { requestedWorkspaceId?: string; errorStatus?: number }
 const emptyState: WorkspaceState = {
   ready: false, error: '', workspace: { id: '', name: 'Workspace', slug: '' },
   members: [], projects: [], tasks: [], expenses: [], columns, invitations: [], notifications: [],
@@ -44,23 +45,34 @@ export function updateWorkspace(change: (draft: WorkspaceState) => void) {
   state = next
   listeners.forEach(listener => listener())
 }
-export function resetWorkspace(next: WorkspaceState = emptyState) { workspaceVersion++; initializing = undefined; state = structuredClone(next); listeners.forEach(listener => listener()) }
+export function resetWorkspace(next: WorkspaceState = emptyState) { workspaceVersion++; initializing = undefined; initializingWorkspaceId = undefined; state = structuredClone(next); listeners.forEach(listener => listener()) }
 let initializing: Promise<void> | undefined
-export function initializeWorkspace() {
-  if (state.ready) return Promise.resolve()
+let initializingWorkspaceId: string | undefined
+export function initializeWorkspace(requestedWorkspaceId?: string) {
+  if (state.ready && (!requestedWorkspaceId || requestedWorkspaceId === state.workspace.id)) return Promise.resolve()
+  const switchingRequest = initializing && initializingWorkspaceId !== requestedWorkspaceId
+  const switchingWorkspace = state.ready && requestedWorkspaceId !== state.workspace.id
+  if (switchingRequest || switchingWorkspace) resetWorkspace()
+  initializingWorkspaceId = requestedWorkspaceId
   const version = workspaceVersion
   if (!initializing) initializing = (async () => {
+    updateWorkspace(draft => { draft.error = ''; draft.errorStatus = undefined; draft.requestedWorkspaceId = requestedWorkspaceId })
     try {
       if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === 'true') {
         const { createDesignWorkspace } = await import('../apis/mocks/designData')
         if (version !== workspaceVersion) return
-        state = createDesignWorkspace()
+        const seed = createDesignWorkspace()
+        state = requestedWorkspaceId && requestedWorkspaceId !== seed.workspace.id
+          ? { ...structuredClone(emptyState), requestedWorkspaceId, errorStatus: 404, error: 'Workspace not found.' }
+          : { ...seed, requestedWorkspaceId }
         listeners.forEach(listener => listener())
       } else {
         const { api } = await import('../apis')
-        const result = await api.request('/api/v1/workspaces', 'get', { query: { perPage: 100 } })
+        const workspace = requestedWorkspaceId
+          ? (await api.request('/api/v1/workspaces/{workspaceId}', 'get', { params: { workspaceId: requestedWorkspaceId } })).data
+          : (await api.request('/api/v1/workspaces', 'get', { query: { perPage: 100 } })).data[0]
         if (version !== workspaceVersion) return
-        const workspace = result.data[0]
+        if (requestedWorkspaceId && workspace?.id !== requestedWorkspaceId) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Workspace not found.' })
         if (!workspace) { updateWorkspace(draft => { draft.ready = true }); return }
         const [projectResult, memberResult] = await Promise.all([
           api.request('/api/v1/workspaces/{workspaceId}/projects', 'get', { params: { workspaceId: workspace.id }, query: { perPage: 100 } }),
@@ -69,12 +81,13 @@ export function initializeWorkspace() {
         if (version !== workspaceVersion) return
         updateWorkspace(draft => {
           draft.workspace = { ...workspace, slug: workspace.id }
+          draft.requestedWorkspaceId = requestedWorkspaceId
           draft.members = memberResult.data.map(member => ({ ...member, email: '', role: 'Member', joined: '', color: projectColors[0] }))
           draft.projects = projectResult.data.map(project => ({ ...project, memberIds: project.members.map(member => member.id), open: project.openTaskCount, done: 0, budget: null }))
           draft.ready = true
         })
       }
-    } catch (error) { if (version === workspaceVersion) updateWorkspace(draft => { draft.error = error instanceof Error ? error.message : 'Could not load workspace.' }) }
+    } catch (error) { if (version === workspaceVersion) updateWorkspace(draft => { draft.requestedWorkspaceId = requestedWorkspaceId; draft.errorStatus = error instanceof ApiError ? error.status : undefined; draft.error = error instanceof Error ? error.message : 'Could not load workspace.' }) }
   })().finally(() => { if (version === workspaceVersion) initializing = undefined })
   return initializing
 }

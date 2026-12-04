@@ -20,6 +20,7 @@ function Probe() {
 }
 function show(path: string) { return { user: userEvent.setup(), ...render(<MemoryRouter initialEntries={[path]}><App /><Probe /></MemoryRouter>) } }
 beforeEach(() => {
+  vi.stubEnv('VITE_USE_MOCKS', 'true')
   resetWorkspace(createDesignWorkspace())
   auth.status = 'anonymous'
   auth.login.mockReset().mockImplementation(async () => { auth.status = 'authenticated' })
@@ -29,7 +30,7 @@ beforeEach(() => {
   auth.publicAuthRequest.mockReset().mockResolvedValue(undefined)
   if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
 })
-afterEach(() => { cleanup(); resetWorkspace() })
+afterEach(() => { cleanup(); resetWorkspace(); vi.unstubAllEnvs() })
 
 describe('TL108 complete destination routing audit', () => {
   it.each(['/profile', '/w/atlas-studio', '/w/atlas-studio/projects', '/w/atlas-studio/my-tasks', '/w/atlas-studio/members', '/w/atlas-studio/settings', '/projects/website-redesign/board', '/projects/website-redesign/list', '/projects/website-redesign/calendar', '/projects/website-redesign/expenses', '/projects/website-redesign/tasks/WEB-18'])('returns to %s after two failed attempts and then success', async path => {
@@ -82,11 +83,11 @@ describe('TL108 complete destination routing audit', () => {
 })
 
 describe('TL108 requirements regressions (failures retained)', () => {
-  it('BUG-001: nonexistent workspace must not render another workspace data', () => {
+  it('BUG-001: nonexistent workspace must not render another workspace data', async () => {
     auth.status = 'authenticated'
     show('/w/nonexistent-workspace/members')
+    expect(await screen.findByText(/workspace not found/i)).toBeTruthy()
     expect(screen.queryAllByText('Maya Haddad')).toHaveLength(0)
-    expect(screen.getByText(/workspace not found/i)).toBeTruthy()
   })
   it('BUG-002: a different authenticated account must not accept an email-specific invite', () => {
     auth.status = 'authenticated'

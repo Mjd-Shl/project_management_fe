@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { Bell, ChevronDown, ChevronRight, ChevronsUpDown, CircleHelp, FolderKanban, LayoutDashboard, ListTodo, LogOut, Menu, PanelLeftClose, Plus, Search, Settings, TriangleAlert, Users } from 'lucide-react'
 import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
@@ -21,6 +21,7 @@ export default function AppLayout() {
   const session = useSession()
   const location = useLocation()
   const navigate = useNavigate()
+  const requestedWorkspaceId = useMatch('/w/:workspaceId/*')?.params.workspaceId
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -38,7 +39,8 @@ export default function AppLayout() {
     { label: 'Dashboard', path: base, icon: LayoutDashboard }, { label: 'My Tasks', path: `${base}/my-tasks`, icon: ListTodo },
     { label: 'Projects', path: `${base}/projects`, icon: FolderKanban }, { label: 'Members', path: `${base}/members`, icon: Users }, { label: 'Settings', path: `${base}/settings`, icon: Settings },
   ]
-  useEffect(() => { void initializeWorkspace(); return () => resetWorkspace() }, [])
+  useEffect(() => { void initializeWorkspace(requestedWorkspaceId) }, [requestedWorkspaceId])
+  useEffect(() => () => resetWorkspace(), [])
   useEffect(() => {
     document.title = `${pageTitle} · Taskline`
     // A navigation closes transient chrome; it must not cover the next screen.
@@ -54,6 +56,14 @@ export default function AppLayout() {
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   }, [])
+
+  if (requestedWorkspaceId && state.ready && state.workspace.id !== requestedWorkspaceId) {
+    return <div role="status">Loading workspace…</div>
+  }
+  const workspaceUnavailable = requestedWorkspaceId && state.requestedWorkspaceId === requestedWorkspaceId && [403, 404].includes(state.errorStatus ?? 0)
+  if (workspaceUnavailable) {
+    return <EmptyState title={state.errorStatus === 403 ? 'Access denied' : 'Workspace not found'} description="This workspace does not exist or you do not have access to it." action={<Link to="/"><Button variant="secondary">Back to home</Button></Link>} />
+  }
 
   const sidebar = <div className="flex h-full min-h-0 flex-col bg-nav text-nav-ink">
     <div className="flex h-16 shrink-0 items-center gap-2 border-b border-surface/6 pr-3 pl-4">
@@ -92,7 +102,7 @@ export default function AppLayout() {
       {accountError && <div role="alert" className="bg-negative-soft px-8 py-3 text-negative">{accountError}</div>}
       <main id="workspace-content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto outline-none [&_:focus-visible]:outline-gold-ink!">
         <div className="mx-auto min-h-full w-full max-w-[1440px]">
-        {!state.ready ? state.error ? <EmptyState title="Could not load workspace" description={state.error} icon={<CircleHelp size={22} />} action={<Button onClick={() => void initializeWorkspace()}>Retry</Button>} /> : <div role="status" aria-label="Loading workspace" className="grid gap-5 p-8"><Skeleton className="h-9 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div> : <Outlet />}
+        {!state.ready ? state.error ? <EmptyState title="Could not load workspace" description={state.error} icon={<CircleHelp size={22} />} action={<Button onClick={() => void initializeWorkspace(requestedWorkspaceId)}>Retry</Button>} /> : <div role="status" aria-label="Loading workspace" className="grid gap-5 p-8"><Skeleton className="h-9 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div> : <Outlet />}
         </div>
       </main>
     </div>
