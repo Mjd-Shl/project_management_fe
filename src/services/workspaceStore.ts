@@ -92,6 +92,18 @@ export function initializeWorkspace(requestedWorkspaceId?: string) {
   return initializing
 }
 export const useWorkspace = () => useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, getWorkspace)
+export function findInvitation(token: string) {
+  return state.invitations.find(invite => invite.id === (token === 'mock-invite-token' ? 'invite-sara' : token))
+}
+export function invitationMatchesAccount(invitedEmail: unknown, accountEmail: unknown) {
+  return typeof invitedEmail === 'string' && typeof accountEmail === 'string' && !!invitedEmail.trim() && invitedEmail.trim().toLowerCase() === accountEmail.trim().toLowerCase()
+}
+export function acceptInvitation(token: string, accountEmail: unknown) {
+  const invite = findInvitation(token)
+  if (!invite || invite.status !== 'Pending' || !invitationMatchesAccount(invite.email, accountEmail)) return false
+  updateWorkspace(draft => { draft.invitations.find(item => item.id === invite.id)!.status = 'Accepted' })
+  return true
+}
 export const money = (value: number, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value)
 export const dateLabel = (value: string) => value ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(value + 'T12:00:00')) : 'No date'
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())

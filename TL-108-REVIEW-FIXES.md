@@ -2,6 +2,36 @@
 
 Date: 2026-12-04. This supplements the historical `TL-108-TEST-REPORT.md`.
 
+## Current result: invitation and failed-logout fixes (BUG-002 / BUG-004)
+
+Both remaining frontend defects are fixed. The earlier sections below retain historical test totals and findings.
+
+- Invitation eligibility uses `session.user.email`, not `state.profile.email`. Missing/empty identities fail closed; email case and outer whitespace are normalized. The store rechecks the current record and its Pending status at action time. Acceptance marks the invitation consumed; cancelled, unknown, mismatched and repeated attempts are refused. The mock alias resolves to the actual invitation record so consumption is tracked. Actual backend invitation authorization remains required; this local prototype does not grant server membership.
+- Logout immediately clears the access token and private workspace cache. A non-sensitive localStorage marker, `taskline.logout-intent`, stores only `pending` or `signed-out`. Startup suppresses refresh while marked. Failed invalidation retries on startup/online and before a new explicit login/signup, with one shared logout request. Login/signup waits for pending invalidation to finish and clears the marker only after successful authentication. Existing late-login/restore/profile response guards remain effective. Cross-tab storage events clear local authenticated/private state.
+- No access token, refresh token, password, email or user information is persisted by the marker. With blocked/unwritable browser storage, current-tab suppression still works; persistence across reload cannot be guaranteed. A failed server request cannot itself revoke the server credential, and server invalidation remains pending until a successful retry. This is not cross-tab refresh-token rotation coordination.
+
+### Verification checklist
+
+| Check | Result |
+|---|---|
+| Focused auth/invitation/state regressions | **116 PASS, 0 FAIL** — [evidence](test-results/tl108-invite-logout-fix.json) |
+| Full applicable functional suite | **406 PASS, 0 FAIL**, 12 filtered — [evidence](test-results/tl108-all-fixes-final.json) |
+| Former BUG-001 / BUG-002 / BUG-003 / BUG-004 regressions | **PASS**, retained and executed |
+| Wrong/missing account and editable profile spoofing | **PASS** |
+| Matching-account acceptance, consumption, cancellation and re-use refusal | **PASS** |
+| Failed logout followed by module reload | **PASS**, no refresh request sent; server logout retried |
+| Online retry and concurrent logout deduplication | **PASS** |
+| New login waits for pending logout; failed login preserves marker | **PASS** |
+| Successful explicit login/signup clears marker | **PASS** |
+| Private cache clearing and other-tab sign-out event | **PASS** |
+| Storage-unavailable current-tab fallback | **PASS** |
+| TypeScript app/tooling, ESLint, production build | **PASS**; existing build warnings remain |
+| Visual/responsive/contrast tests | **EXCLUDED**, per existing testing restriction |
+| Actual browser reload/storage inspection and live backend verification | **NOT RUN**; module reload and storage events are simulated, not a real-browser claim |
+| Academy submission | **NOT DONE**; live backend/browser verification is still pending |
+
+Reproduction uses the same compatible Node executable and filtered full Vitest command documented below, with output file `test-results/tl108-all-fixes-final.json`. Focused command: `vitest run tests/auth-session.test.ts tests/tl108-routing-audit.test.tsx tests/workspace-store.test.ts --reporter=json --outputFile=test-results/tl108-invite-logout-fix.json`. No backend or design changes were made.
+
 ## Follow-up: workspace identifier fix (BUG-001)
 
 Implemented separately after the authentication review fixes below. Workspace URLs now pass their ID to initialization. API mode requests that exact workspace rather than selecting the first workspace. Switching IDs clears prior workspace data and invalidates pending loads. The shell withholds the previous workspace's content while switching, and uses the existing empty-state component for 404/not-found and 403/access-denied results. Mock mode rejects unknown IDs instead of serving Atlas Studio under an arbitrary URL. This frontend check does not replace server authorization.

@@ -5,13 +5,13 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import App from '../src/App'
 import { createDesignWorkspace } from '../src/apis/mocks/designData'
-import { resetWorkspace } from '../src/services/workspaceStore'
+import { findInvitation, getWorkspace, resetWorkspace, updateWorkspace } from '../src/services/workspaceStore'
 import { ApiError } from '../src/apis/client'
 import { applyAuthError } from '../src/services/authErrors'
 
-const auth = vi.hoisted(() => ({ status: 'anonymous', login: vi.fn(), signup: vi.fn(), restoreSession: vi.fn(), logout: vi.fn(), publicAuthRequest: vi.fn() }))
+const auth = vi.hoisted(() => ({ status: 'anonymous', email: 'maya@atlasstudio.co' as string | undefined, login: vi.fn(), signup: vi.fn(), restoreSession: vi.fn(), logout: vi.fn(), publicAuthRequest: vi.fn() }))
 vi.mock('../src/services/authSession', () => ({
-  useSession: () => ({ status: auth.status, user: auth.status === 'authenticated' ? { id: 'mh', name: 'Maya Haddad' } : null }),
+  useSession: () => ({ status: auth.status, user: auth.status === 'authenticated' ? { id: 'mh', name: 'Maya Haddad', email: auth.email } : null }),
   login: auth.login, signup: auth.signup, restoreSession: auth.restoreSession, logout: auth.logout, publicAuthRequest: auth.publicAuthRequest,
 }))
 function Probe() {
@@ -23,6 +23,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCKS', 'true')
   resetWorkspace(createDesignWorkspace())
   auth.status = 'anonymous'
+  auth.email = 'maya@atlasstudio.co'
   auth.login.mockReset().mockImplementation(async () => { auth.status = 'authenticated' })
   auth.signup.mockReset().mockResolvedValue(undefined)
   auth.restoreSession.mockReset().mockResolvedValue(undefined)
@@ -83,6 +84,23 @@ describe('TL108 complete destination routing audit', () => {
 })
 
 describe('TL108 requirements regressions (failures retained)', () => {
+  it('accepts a matching signed-in email with case/whitespace normalization and marks the invite used', async () => {
+    auth.status = 'authenticated'
+    auth.email = ' SARA@NORTHWIND.IO '
+    const { user } = show('/invite/mock-invite-token')
+    await user.click(screen.getByRole('button', { name: 'Accept and join Atlas Studio' }))
+    await waitFor(() => expect(screen.getByTestId('qa-route').textContent).toBe('/w/atlas-studio'))
+    expect(findInvitation('mock-invite-token')?.status).toBe('Accepted')
+  })
+  it.each(['maya@atlasstudio.co', undefined, ''])('refuses invitation acceptance for session email %j even when profile email matches', email => {
+    auth.status = 'authenticated'
+    auth.email = email
+    updateWorkspace(draft => { draft.profile.email = 'sara@northwind.io' })
+    show('/invite/mock-invite-token')
+    expect(screen.queryByRole('button', { name: /Accept and join/ })).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('This invitation is for sara@northwind.io')
+    expect(getWorkspace().invitations.find(invite => invite.id === 'invite-sara')?.status).toBe('Pending')
+  })
   it('BUG-001: nonexistent workspace must not render another workspace data', async () => {
     auth.status = 'authenticated'
     show('/w/nonexistent-workspace/members')

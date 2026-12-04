@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDesignWorkspace } from '../src/apis/mocks/designData'
-import { addTask, getWorkspace, resetWorkspace, updateWorkspace } from '../src/services/workspaceStore'
+import { acceptInvitation, addTask, findInvitation, getWorkspace, resetWorkspace, updateWorkspace } from '../src/services/workspaceStore'
 import { filterProjectTasks } from '../src/services/projectView'
 import { expenseSchema, invitationSchema, projectDraftSchema } from '../src/services/workspaceSchema'
 
@@ -8,6 +8,22 @@ beforeEach(() => resetWorkspace(createDesignWorkspace()))
 afterEach(() => resetWorkspace())
 
 describe('shared workspace state', () => {
+  it.each(['maya@atlasstudio.co', '', undefined, null])('rejects invitation acceptance by a different or missing identity: %j', email => {
+    expect(acceptInvitation('invite-sara', email)).toBe(false)
+    expect(findInvitation('invite-sara')?.status).toBe('Pending')
+  })
+  it('allows only the matching invited identity and rejects repeated acceptance', () => {
+    expect(acceptInvitation('mock-invite-token', ' SARA@NORTHWIND.IO ')).toBe(true)
+    expect(findInvitation('invite-sara')?.status).toBe('Accepted')
+    expect(acceptInvitation('invite-sara', 'sara@northwind.io')).toBe(false)
+  })
+  it('checks the current invitation at action time and rejects cancelled or missing invitations', () => {
+    updateWorkspace(draft => { draft.invitations.find(invite => invite.id === 'invite-sara')!.email = 'changed@example.com' })
+    expect(acceptInvitation('invite-sara', 'sara@northwind.io')).toBe(false)
+    updateWorkspace(draft => { draft.invitations.find(invite => invite.id === 'invite-sara')!.status = 'Cancelled' })
+    expect(acceptInvitation('invite-sara', 'changed@example.com')).toBe(false)
+    expect(acceptInvitation('missing', 'sara@northwind.io')).toBe(false)
+  })
   it('starts with the design projects, budgets and member data', () => {
     const state = getWorkspace()
     expect(state.projects.filter(project => !project.archived)).toHaveLength(4)
