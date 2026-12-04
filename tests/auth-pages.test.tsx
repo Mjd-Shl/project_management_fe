@@ -39,7 +39,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-async function fillSignup(user: ReturnType<typeof userEvent.setup>, email = 'new@example.com', password = 'Test1!') {
+async function fillSignup(user: ReturnType<typeof userEvent.setup>, email = 'new@example.com', password = 'Test123!') {
   await user.type(screen.getByLabelText('Full name'), 'Maya Haddad')
   await user.type(screen.getByLabelText('Work email'), email)
   await user.type(screen.getByLabelText('Password'), password)
@@ -166,6 +166,20 @@ describe('login form and navigation', () => {
 })
 
 describe('signup form', () => {
+  it('shows the complete real API string field errors and allows email correction', async () => {
+    session.signup.mockRejectedValueOnce(new ApiError(409, { code: 'EMAIL_TAKEN', message: 'Validation failed', fields: { email: 'Email already exists', password: 'Password rejected' } }))
+    const { user } = show(<SignupPage />, '/signup')
+    await fillSignup(user, 'maya@atlasstudio.co')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByText('Email already exists')).toBeTruthy()
+    expect(screen.getByText('Password rejected')).toBeTruthy()
+    expect(screen.getByLabelText('Work email').getAttribute('aria-invalid')).toBe('true')
+    await user.clear(screen.getByLabelText('Work email'))
+    await user.type(screen.getByLabelText('Work email'), 'new@example.com')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await screen.findByTestId('destination')
+    expect(session.signup).toHaveBeenLastCalledWith('Maya Haddad', 'new@example.com', 'Test123!')
+  })
   it.each(['a1!', 'abcdef!', 'abcdef1', 'abc1  '])('blocks weak passwords: %s', async password => {
     const { user } = show(<SignupPage />, '/signup')
     await fillSignup(user, 'new@example.com', password)
@@ -185,14 +199,14 @@ describe('signup form', () => {
     const { user } = show(<SignupPage />, '/signup')
     const field = screen.getByLabelText('Password')
     expect(field.getAttribute('aria-describedby')).toContain('signup-rules')
-    await user.type(field, 'Test1!')
+    await user.type(field, 'Test123!')
     expect(screen.getAllByText('Met:').length).toBe(3)
     expect(session.signup).not.toHaveBeenCalled()
   })
   it('keeps password rules and validation errors both associated with the field', async () => {
     const { user } = show(<SignupPage />, '/signup')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
-    const error = await screen.findByText('At least 6 characters.')
+    const error = await screen.findByText('At least 8 characters.')
     expect(screen.getByLabelText('Password').getAttribute('aria-describedby')?.split(' ')).toEqual(['signup-rules', error.id])
     expect(error.getAttribute('role')).toBe('alert')
   })
@@ -208,7 +222,7 @@ describe('signup form', () => {
     await user.type(screen.getByLabelText('Work email'), 'other@example.com')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     await screen.findByTestId('destination')
-    expect(session.signup).toHaveBeenLastCalledWith('Maya Haddad', 'other@example.com', 'Test1!')
+    expect(session.signup).toHaveBeenLastCalledWith('Maya Haddad', 'other@example.com', 'Test123!')
   })
   it('maps the server fullName alias without attaching errors to unrelated fields', async () => {
     session.signup.mockRejectedValueOnce(new ApiError(400, { code: 'VALIDATION', message: 'Invalid name.', fields: { fullName: ['Choose another name.'] } }))
@@ -266,7 +280,7 @@ describe('reset-password form', () => {
   })
   it('focuses mismatching confirmation and never sends the invalid reset', async () => {
     const { user } = show(<ResetPasswordPage />, '/reset-password?token=mock-reset-token')
-    await user.type(screen.getByLabelText('New password'), 'Test1!')
+    await user.type(screen.getByLabelText('New password'), 'Test123!')
     await user.type(screen.getByLabelText('Confirm new password'), 'Test2!')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
     expect(await screen.findByText('Passwords must match.')).toBeTruthy()
@@ -285,19 +299,19 @@ describe('reset-password form', () => {
   it.each(['TOKEN_EXPIRED', 'TOKEN_USED', 'INVALID_LINK'])('replaces the form when the server reports %s', async code => {
     session.publicAuthRequest.mockRejectedValueOnce(new ApiError(400, { code, message: 'Invalid reset token.' }))
     const { user } = show(<ResetPasswordPage />, '/reset-password?token=expired')
-    await user.type(screen.getByLabelText('New password'), 'Test1!')
-    await user.type(screen.getByLabelText('Confirm new password'), 'Test1!')
+    await user.type(screen.getByLabelText('New password'), 'Test123!')
+    await user.type(screen.getByLabelText('Confirm new password'), 'Test123!')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
     expect((await screen.findByRole('alert')).textContent).toContain('expired')
     expect(screen.queryByRole('button', { name: 'Set new password' })).toBeNull()
   })
   it('sends only token and new password and replaces the form after success', async () => {
     const { user } = show(<ResetPasswordPage />, '/reset-password?token=mock-reset-token')
-    await user.type(screen.getByLabelText('New password'), 'Test1!')
-    await user.type(screen.getByLabelText('Confirm new password'), 'Test1!')
+    await user.type(screen.getByLabelText('New password'), 'Test123!')
+    await user.type(screen.getByLabelText('Confirm new password'), 'Test123!')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
     expect((await screen.findByRole('status')).textContent).toContain('Your password has been reset.')
-    expect(session.publicAuthRequest).toHaveBeenCalledWith('reset-password', { token: 'mock-reset-token', password: 'Test1!' })
+    expect(session.publicAuthRequest).toHaveBeenCalledWith('reset-password', { token: 'mock-reset-token', password: 'Test123!' })
     expect(screen.queryByLabelText('New password')).toBeNull()
     expect(screen.getByRole('link', { name: 'Back to log in' }).getAttribute('href')).toBe('/login')
   })
@@ -313,8 +327,8 @@ describe('checklist public-form request lifecycle', () => {
     if (name === 'signup') await fillSignup(user)
     else if (name === 'forgot password') await user.type(screen.getByLabelText('Email'), 'qa@example.com')
     else {
-      await user.type(screen.getByLabelText('New password'), 'Test1!')
-      await user.type(screen.getByLabelText('Confirm new password'), 'Test1!')
+      await user.type(screen.getByLabelText('New password'), 'Test123!')
+      await user.type(screen.getByLabelText('Confirm new password'), 'Test123!')
     }
   }
   it.each(cases)('$name suppresses duplicate click and Enter submissions while slow', async ({ name, page, path, button }) => {

@@ -1,5 +1,7 @@
 # TL-108 — Functional and Technical Test Report
 
+> Historical audit snapshot. Subsequent authentication compatibility fixes and current results are documented in [TL-108-REVIEW-FIXES.md](TL-108-REVIEW-FIXES.md). The results and source references below describe the earlier audited revision.
+
 Date: 2026-12-04 (Asia/Beirut). Scope: current uncommitted working tree on feature/TL-108-shell-and-auth. No production source or mock behavior changed during this audit. Only tests and report/evidence files changed. Existing development data was not mutated by tests; MSW fixtures are isolated in test processes. No visual, CSS, Tailwind, responsive, viewport or screenshot evaluation was performed.
 
 ## Executive summary

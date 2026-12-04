@@ -1,14 +1,20 @@
 import type { FieldPath, FieldValues, UseFormSetError } from 'react-hook-form'
 import { ApiError } from '../apis/client'
 
+export function authFieldMessage(value: unknown): string | undefined {
+  const message = Array.isArray(value) ? value[0] : value
+  return typeof message === 'string' && message ? message : undefined
+}
+
 /** Only map fields present on this form; unexpected server fields become a form error. */
 export function applyAuthError<T extends FieldValues>(error: unknown, setError: UseFormSetError<T>, fields: FieldPath<T>[]) {
   let mapped = false
   if (error instanceof ApiError && error.fields) {
     for (const [key, messages] of Object.entries(error.fields)) {
       const field = key === 'fullName' ? 'name' : key === 'newPassword' ? 'password' : key
-      if (fields.includes(field as FieldPath<T>) && typeof messages[0] === 'string' && messages[0]) {
-        setError(field as FieldPath<T>, { type: 'server', message: messages[0] }, { shouldFocus: !mapped })
+      const message = authFieldMessage(messages)
+      if (fields.includes(field as FieldPath<T>) && message) {
+        setError(field as FieldPath<T>, { type: 'server', message }, { shouldFocus: !mapped })
         mapped = true
       }
     }

@@ -61,7 +61,7 @@ describe('application auth routing', () => {
   it('returns to the protected page after login', async () => {
     const { user } = show('/w/atlas-studio/projects?archived=true#projects')
     await user.type(screen.getByLabelText('Email'), 'user@example.com')
-    await user.type(screen.getByLabelText('Password'), 'Test1!')
+    await user.type(screen.getByLabelText('Password'), 'Test123!')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByText('Protected projects content')).toBeTruthy()
     expect(screen.getByTestId('route').textContent).toBe('/w/atlas-studio/projects?archived=true#projects')
@@ -71,7 +71,7 @@ describe('application auth routing', () => {
     await user.click(screen.getByRole('link', { name: 'Create an account' }))
     await user.type(screen.getByLabelText('Full name'), 'Maya')
     await user.type(screen.getByLabelText('Work email'), 'new@example.com')
-    await user.type(screen.getByLabelText('Password'), 'Test1!')
+    await user.type(screen.getByLabelText('Password'), 'Test123!')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByTestId('route')).toBeTruthy()
     await waitFor(() => expect(screen.getByTestId('route').textContent).toBe('/profile'))
@@ -99,8 +99,8 @@ describe('application auth routing', () => {
   it('resets an expired-link screen when another token is opened', async () => {
     session.publicAuthRequest.mockRejectedValueOnce(new ApiError(400, { code: 'TOKEN_EXPIRED', message: 'Expired.' }))
     const { user } = show('/reset-password?token=expired')
-    await user.type(screen.getByLabelText('New password'), 'Test1!')
-    await user.type(screen.getByLabelText('Confirm new password'), 'Test1!')
+    await user.type(screen.getByLabelText('New password'), 'Test123!')
+    await user.type(screen.getByLabelText('Confirm new password'), 'Test123!')
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Open another reset token' }))

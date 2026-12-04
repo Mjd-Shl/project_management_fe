@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const passwordRules = [
-  { message: 'At least 6 characters', test: (value: string) => Array.from(value).length >= 6 },
+  { message: 'At least 8 characters', test: (value: string) => Array.from(value).length >= 8 },
   { message: 'At least one number', test: (value: string) => /\d/.test(value) },
   { message: 'At least one special character', test: (value: string) => /[^\p{L}\p{N}\s]/u.test(value) },
 ]

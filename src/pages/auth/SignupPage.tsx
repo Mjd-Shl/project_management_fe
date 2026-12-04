@@ -11,7 +11,7 @@ import { ApiError } from '../../apis/client'
 import { passwordRules, signupSchema } from '../../services/authSchema'
 import type { SignupValues } from '../../services/authSchema'
 import { signup, useSession } from '../../services/authSession'
-import { applyAuthError } from '../../services/authErrors'
+import { applyAuthError, authFieldMessage } from '../../services/authErrors'
 import { useAuthPage } from './useAuthPage'
 
 export default function SignupPage() {
@@ -31,7 +31,8 @@ export default function SignupPage() {
       navigate(returnTo, { replace: true })
     } catch (error) {
       if (error instanceof ApiError && (error.status === 409 || ['EMAIL_TAKEN', 'EMAIL_EXISTS', 'EMAIL_ALREADY_EXISTS'].includes(error.code))) {
-        setError('email', { type: 'server', message: error.fields?.email?.[0] ?? error.message }, { shouldFocus: true })
+        const fields = { ...error.fields, email: authFieldMessage(error.fields?.email) ?? error.message }
+        applyAuthError(new ApiError(error.status, { code: error.code, message: error.message, fields }), setError, ['name', 'email', 'password'])
       } else applyAuthError(error, setError, ['name', 'email', 'password'])
     }
   })

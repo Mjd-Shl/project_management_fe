@@ -1,4 +1,4 @@
-import type { components } from '../schema'
+import type { components } from '../prototype-schema'
 type S = components['schemas']
 export function createSeed() {
   const members: S['Member'][] = [

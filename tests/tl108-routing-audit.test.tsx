@@ -37,7 +37,7 @@ describe('TL108 complete destination routing audit', () => {
     const target = path + '?qa=retained#section'
     const { user } = show(target)
     await user.type(screen.getByLabelText('Email'), 'qa@example.com')
-    await user.type(screen.getByLabelText('Password'), 'Test1!')
+    await user.type(screen.getByLabelText('Password'), 'Test123!')
     for (const message of ['Attempt one', 'Attempt two']) {
       await user.click(screen.getByRole('button', { name: 'Log in' }))
       expect(await screen.findByText(message)).toBeTruthy()
@@ -62,10 +62,10 @@ describe('TL108 complete destination routing audit', () => {
   })
   it('uses first token query parameter deterministically without persisting it', async () => {
     const { user } = show('/reset-password?token=first&token=second')
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'Test1!' } })
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Test1!' } })
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'Test123!' } })
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Test123!' } })
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
-    await waitFor(() => expect(auth.publicAuthRequest).toHaveBeenCalledWith('reset-password', { token: 'first', password: 'Test1!' }))
+    await waitFor(() => expect(auth.publicAuthRequest).toHaveBeenCalledWith('reset-password', { token: 'first', password: 'Test123!' }))
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
   })

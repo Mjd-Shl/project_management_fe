@@ -11,6 +11,20 @@ npm run dev
 
 Copy `.env.example` to `.env.local`. Set `VITE_USE_MOCKS=true` for development without a backend. Mocking requires both `import.meta.env.DEV` and this flag. The worker starts before React. Production builds never start MSW, exclude the mock code, and remove `mockServiceWorker.js` from the output, even with the flag set to true.
 
+Use Node 22.22.2 (`.nvmrc`) or a compatible newer runtime; `package.json` declares the minimum. The installed jsdom release specifically supports Node `^22.22.2 || ^24.15.0 || >=26.0.0`.
+
+## Backend authentication contract
+
+`openapi.yaml` is copied unchanged from `project_management_be` main at commit `89920df24d8557be0ab9cb42754fccfab811a495`. Regenerate `src/apis/schema.d.ts` with `npm run api:types`. The backend spec uses server-relative paths; `src/apis/contract.ts` adds `/api/v1` for existing client call sites.
+
+Session restoration calls `POST /api/v1/auth/refresh`, stores its access token in memory, then authenticates `GET /api/v1/me` before publishing the restored user. Logout/newer-login version checks also cover the profile request. Field errors support backend strings and older mock arrays. Signup and reset require at least eight characters; the previously requested number/special-character rules remain frontend policy and are not enforced by backend main.
+
+The current backend register controller returns a session envelope, while its OpenAPI register response documents a user-only envelope. Registration accepts the session when present, otherwise logs in after the user-only result. This upstream discrepancy is not silently edited in the copied contract.
+
+The unrelated TL-105 product models and handlers are still prototypes: `prototype-schema.d.ts` and `mocks/prototype-operations.json` preserve their supported shapes/operation inventory explicitly. `contract.ts` uses the new generated contract for authentication and the archived prototype types for those product operations. Their tests verify prototype coverage, not full current-backend coverage. Migrating the entire product API is separate work; no compatibility with new backend product responses is claimed here.
+
+The original `TL-108-TEST-REPORT.md` is a historical audit snapshot. See `TL-108-REVIEW-FIXES.md` for the subsequent authentication review fixes and current verification.
+
 ## Staging build and deployment
 
 The frontend is a Vite single-page application hosted on Netlify. The GitHub Actions workflow builds it with Node.js 22 and `npm ci`, then deploys the `dist` directory. Disable Netlify's automatic Git builds for the staging site; GitHub Actions must be the only deployment mechanism.
@@ -75,12 +89,12 @@ returns the same confirmation for all emails. Use
 `/reset-password?token=mock-reset-token` for a successful mock reset and any other
 token for the expired-link state. The mock session cookie supports page reloads;
 it contains no access token and is only a development substitute for the backend's
-HttpOnly refresh cookie. Signup/forgot/reset calls and mocks are provisional until
-TL-107/TL-118 update the API contract. Real API verification is still pending.
+HttpOnly refresh cookie. Auth shapes now follow backend main; forgot/reset runtime
+integration still awaits TL-118. Real API verification of these fixes is pending.
 
 Each auth page owns its own form, schema, and submit handler under `src/pages/auth`.
 Only field-error mapping, page focus/title handling, and the visual layout are shared.
-New passwords require six characters (counted as Unicode code points), one number,
+New passwords require eight characters (counted as Unicode code points), one number,
 and one special character. Login accepts existing passwords without imposing new
 password-creation rules.
 
@@ -100,17 +114,17 @@ not a signed JWT. Reset-token reuse is tracked only during the current mock runt
 These checks do not verify real email delivery, JWT signatures, refresh-cookie
 security flags, cross-device session revocation, or real backend authorization.
 
-`openapi.yaml` is a provisional OpenAPI 3.1 draft (JSON is valid YAML). TL-102 has not merged into this repository. The draft covers authentication, workspaces, members, projects, columns, tasks, task moves, task comments, budgets and expenses. Replace it with Karine's TL-102 file **unchanged** when that merges. Raise disagreements in her PR, then adapt client calls, mocks and tests to the agreed contract rather than editing only a local copy.
+`openapi.yaml` is the unchanged backend main contract described above. The archived TL-105 prototype schema is kept separately for product mocks that have not yet migrated.
 
-`api:types` generates `src/apis/schema.d.ts` using openapi-typescript. The shared client in `src/apis/client.ts` constrains paths, methods, path parameters, request bodies, query filters and response envelopes to those types. `src/apis/client.typecheck.ts` contains positive and negative compile-time checks. `src/types/apiTypes.ts` exposes the project screen's aliases; there is no duplicate handwritten model file.
+`api:types` generates `src/apis/schema.d.ts` using openapi-typescript. The shared client constrains authentication calls to the regenerated types and product prototype calls to their explicitly archived types through `contract.ts`. `src/apis/client.typecheck.ts` contains positive and negative compile-time checks. `src/types/apiTypes.ts` exposes the prototype project screen's aliases.
 
 Successful responses retain `{ data }`; lists retain `{ data, meta }`. List queries accept typed `page`, `perPage` and resource-specific filters. `src/services/projectsApi.ts` unwraps the envelopes and collects pages for the current screen. API failures become `ApiError` with `status`, `code`, `message` and optional `fields` from `{ error: { code, message, fields } }`. The project form displays server field errors.
 
-The access token stays in memory. Set it with `api.setAccessToken(session.data.accessToken)` after login. Cookies are included for refresh. `/auth/me` refreshes on a 401; only login, refresh and logout skip automatic refresh. Concurrent 401s share one refresh. A request remembers its session version, so a late 401 uses an already-updated token without another refresh. Each request retries at most once. Refresh 401/403 or a retried 401 signs out once per session. Network errors, 5xx responses and malformed refresh responses propagate without discarding the token. No automatic offline loop runs; a later explicit request can retry. An in-flight refresh cannot restore a signed-out session. Sign-out emits `auth:signout` and clears the project screen.
+The access token stays in memory. Set it with `api.setAccessToken(session.data.accessToken)` after login. Cookies are included for refresh. `/api/v1/me` refreshes on a 401; only login, refresh and logout skip automatic refresh. Concurrent 401s share one refresh. A request remembers its session version, so a late 401 uses an already-updated token without another refresh. Each request retries at most once. Refresh 401/403 or a retried 401 signs out once per session. Network errors, 5xx responses and malformed refresh responses propagate without discarding the token. No automatic offline loop runs; a later explicit request can retry. An in-flight refresh cannot restore a signed-out session. Sign-out emits `auth:signout` and clears the project screen.
 
 ## In-memory mocks and tests
 
-`src/apis/mocks/resources` contains explicit MSW handlers grouped by resource. They share the db in `src/apis/mocks/db.ts` and validation/envelope helpers. The application does not load the contract at runtime. Adding a contract operation requires adding a real handler; the Vitest coverage test compares all contract methods and paths against registered handlers and fails for missing, duplicate or extra operations. A final API-only fallback returns a typed 500 for unimplemented calls.
+`src/apis/mocks/resources` contains explicit MSW handlers grouped by resource. They share the db in `src/apis/mocks/db.ts` and validation/envelope helpers. The application does not load the contract at runtime. Coverage checks the supported prototype inventory for missing, duplicate or extra handlers, and separately verifies supported auth paths/methods against backend main. It does not claim to implement every new backend operation. A final API-only fallback returns a typed 500 for unimplemented calls.
 
 Atlas Studio has three members, one Website redesign project, four columns, twelve tasks, a comment, a USD budget and expenses. Writes persist in memory and reset on reload. Test setup imports `resetDb` directly from the db module. Done columns have `isDone`; project task counts and progress are derived from tasks and these columns on every read. Moving or deleting tasks updates the next project response. A populated column cannot be deleted (409).
 
