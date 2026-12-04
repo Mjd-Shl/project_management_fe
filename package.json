@@ -11,6 +11,7 @@
     "api:types": "openapi-typescript openapi.yaml -o src/apis/schema.d.ts",
     "test": "vitest run",
     "test:auth": "vitest run tests/auth.test.ts tests/auth-pages.test.tsx tests/auth-routing.test.tsx tests/auth-session.test.ts tests/auth-contrast.test.ts",
+    "test:workspace": "vitest run tests/workspace-ui.test.tsx tests/workspace-store.test.ts",
     "test:api": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json --noEmit"
   },

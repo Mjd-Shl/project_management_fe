@@ -41,6 +41,69 @@ afterEach(() => {
 })
 
 describe('auth service with mock backend', () => {
+  it.each(['register', 'forgot-password', 'reset-password'] as const)('checklist: %s handles all requested failure statuses without authentication', async action => {
+    for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 503]) {
+      server.use(http.post(`${base}/${action}`, () => HttpResponse.json({ error: { code: 'QA_FAILURE', message: 'Try again.' } }, { status })))
+      await expect(auth.publicAuthRequest(action, {})).rejects.toMatchObject({ status })
+      expect(auth.getSessionSnapshot().user).toBeNull()
+    }
+    expect(requests).toHaveLength(9)
+  })
+  it.each(['register', 'forgot-password', 'reset-password'] as const)('checklist: %s handles interrupted transport and invalid JSON', async action => {
+    server.use(http.post(`${base}/${action}`, () => new HttpResponse('{broken', { status: 200 })))
+    await expect(auth.publicAuthRequest(action, {})).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('Timed out', 'TimeoutError')))
+    await expect(auth.publicAuthRequest(action, {})).rejects.toMatchObject({ name: 'TimeoutError' })
+    expect(auth.getSessionSnapshot().user).toBeNull()
+  })
+  it('checklist: login network failure does not authenticate', async () => {
+    server.use(http.post(`${base}/login`, () => HttpResponse.error()))
+    await expect(auth.login('user@example.com', 'Test1!')).rejects.toThrow()
+    expect(auth.getSessionSnapshot().user).toBeNull()
+  })
+  it.each([400, 401, 403, 404, 409, 422, 429, 500, 503])('checklist: failed login HTTP %i never establishes a session and can retry', async status => {
+    server.use(http.post(`${base}/login`, () => HttpResponse.json({ error: { code: 'QA_FAILURE', message: 'Try again.' } }, { status })))
+    await expect(auth.login('user@example.com', 'Test1!')).rejects.toMatchObject({ status })
+    expect(auth.getSessionSnapshot().user).toBeNull()
+    expect(requests).toHaveLength(1)
+    server.resetHandlers()
+    await auth.login('user@example.com', 'Test1!')
+    expect(auth.getSessionSnapshot().status).toBe('authenticated')
+  })
+  it.each(['register', 'forgot-password', 'reset-password'] as const)('checklist: %s network rejection is retryable', async action => {
+    server.use(http.post(`${base}/${action}`, () => HttpResponse.error()))
+    await expect(auth.publicAuthRequest(action, {})).rejects.toThrow()
+    expect(auth.getSessionSnapshot().user).toBeNull()
+    server.use(http.post(`${base}/${action}`, () => new HttpResponse(null, { status: 204 })))
+    await expect(auth.publicAuthRequest(action, {})).resolves.toBeUndefined()
+  })
+  it.each([{}, { data: {} }, { data: { accessToken: '', user: { id: 'x' } } }, { data: { accessToken: 'x' } }])('checklist: malformed startup refresh produces a retryable error: %j', async payload => {
+    server.use(http.post(`${base}/refresh`, () => HttpResponse.json(payload)))
+    await auth.restoreSession()
+    expect(auth.getSessionSnapshot()).toEqual({ status: 'error', user: null })
+    server.resetHandlers()
+    await auth.restoreSession()
+    expect(auth.getSessionSnapshot().status).toBe('authenticated')
+  })
+  it('checklist: navigation-independent delayed login settles after release', async () => {
+    const started = deferred(), release = deferred()
+    server.use(http.post(`${base}/login`, async () => { started.resolve(); await release.promise; return HttpResponse.json(returnedSession) }))
+    const request = auth.login('user@example.com', 'Test1!')
+    await started.promise
+    expect(auth.getSessionSnapshot().user).toBeNull()
+    release.resolve()
+    await request
+    expect(auth.getSessionSnapshot().status).toBe('authenticated')
+  })
+  it('BUG-004: failed logout must not silently restore an intentionally terminated local session', async () => {
+    await auth.login('user@example.com', 'Test1!')
+    server.use(http.post(`${base}/logout`, () => HttpResponse.error()))
+    await expect(auth.logout()).rejects.toThrow()
+    expect(auth.getSessionSnapshot().status).toBe('anonymous')
+    server.resetHandlers()
+    await auth.restoreSession()
+    expect(auth.getSessionSnapshot().status).toBe('anonymous')
+  })
   it('sends login as JSON with cookies and attaches its token to protected calls', async () => {
     await auth.login('user@example.com', 'Test1!')
     expect(auth.getSessionSnapshot().status).toBe('authenticated')

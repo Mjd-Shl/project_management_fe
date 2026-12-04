@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
@@ -16,11 +16,12 @@ import { useAuthPage } from './useAuthPage'
 
 export default function SignupPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const session = useSession()
   const { headingRef, returnTo, destination } = useAuthPage('Create your account')
   const [showPassword, setShowPassword] = useState(false)
   const { control, register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<SignupValues>({
-    resolver: zodResolver(signupSchema), defaultValues: { name: '', email: '', password: '' },
+    resolver: zodResolver(signupSchema), defaultValues: { name: '', email: params.get('email') ?? '', password: '' },
   })
   const password = useWatch({ control, name: 'password' })
 

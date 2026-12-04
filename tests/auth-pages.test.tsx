@@ -303,6 +303,51 @@ describe('reset-password form', () => {
   })
 })
 
+describe('checklist public-form request lifecycle', () => {
+  const cases = [
+    { name: 'signup', page: <SignupPage />, path: '/signup', button: 'Create account' },
+    { name: 'forgot password', page: <ForgotPasswordPage />, path: '/forgot-password', button: 'Send reset link' },
+    { name: 'reset password', page: <ResetPasswordPage />, path: '/reset-password?token=mock-reset-token', button: 'Set new password' },
+  ]
+  async function fill(name: string, user: ReturnType<typeof userEvent.setup>) {
+    if (name === 'signup') await fillSignup(user)
+    else if (name === 'forgot password') await user.type(screen.getByLabelText('Email'), 'qa@example.com')
+    else {
+      await user.type(screen.getByLabelText('New password'), 'Test1!')
+      await user.type(screen.getByLabelText('Confirm new password'), 'Test1!')
+    }
+  }
+  it.each(cases)('$name suppresses duplicate click and Enter submissions while slow', async ({ name, page, path, button }) => {
+    let release!: () => void
+    const request = name === 'signup' ? session.signup : session.publicAuthRequest
+    request.mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve }))
+    const { user } = show(page, path)
+    await fill(name, user)
+    await user.click(screen.getByRole('button', { name: button }))
+    const loading = await screen.findByRole('button', { name: 'Loading...' })
+    expect(loading.hasAttribute('disabled')).toBe(true)
+    await user.click(loading)
+    await user.keyboard('{Enter}')
+    expect(request).toHaveBeenCalledTimes(1)
+    release()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Loading...' })).toBeNull())
+  })
+  it.each(cases)('$name terminates loading on timeout rejection and supports retry', async ({ name, page, path, button }) => {
+    const request = name === 'signup' ? session.signup : session.publicAuthRequest
+    request.mockRejectedValueOnce(new DOMException('Request timed out.', 'TimeoutError'))
+    const { user } = show(page, path)
+    await fill(name, user)
+    await user.click(screen.getByRole('button', { name: button }))
+    // DOMException is not an Error instance in jsdom; the current mapper uses its safe fallback.
+    const message = 'Something went wrong. Please try again.'
+    expect(await screen.findByText(message)).toBeTruthy()
+    expect(screen.getByRole('button', { name: button }).hasAttribute('disabled')).toBe(false)
+    await user.click(screen.getByRole('button', { name: button }))
+    await waitFor(() => expect(screen.queryByText(message)).toBeNull())
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('automated accessibility checks (DOM only)', () => {
   it('checks the signup validation-error state', async () => {
     const { user, container } = show(<SignupPage />, '/signup')

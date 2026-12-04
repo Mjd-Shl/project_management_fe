@@ -122,4 +122,29 @@ openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the
 
 The agreed merge order is #3 (design system), then #2 (Ali), then #4 (Habib); each later branch rebases on main after the previous one merges. Confirm the order and the compiler choice at standup. Do not merge the competing PRs into this branch or claim agreement before the others respond.
 
-The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace that constant when workspace selection is implemented. The app currently has a project screen at `/`; other resources are ready for later screens.
+The product UI now uses `src/layout/AppLayout.tsx` for the sidebar, top bar,
+breadcrumbs, search, notifications and mobile menu. Project pages share
+`src/layout/ProjectLayout.tsx`. Pages are under `src/pages`; routes are declared
+in `App.tsx`. `/` opens the workspace dashboard.
+
+Implemented design routes include `/w/:workspaceId` (dashboard), `/projects`,
+`/my-tasks`, `/members`, and `/settings` under that workspace; `/profile`;
+`/projects/:projectId/board`, `/list`, `/calendar`, `/expenses`, and
+`/tasks/:reference`; `/onboarding`; and the invitation states at `/invite/:token`.
+For the invitation prototype, use `mock-invite-token`, `expired`, `used`, or `wrong`.
+
+With `VITE_USE_MOCKS=true`, the UI loads the original design's Atlas Studio data
+from a development-only fixture. Project creation/editing/archiving, task moves,
+task properties, checklists, attachment metadata, comments, expense decisions,
+member roles, invitations and workspace/profile settings update shared in-memory
+state. These product workflows reset on reload and are frontend prototypes;
+they do not replace the server's persistence, authorization, file upload or email
+endpoints. Authentication continues to use the existing mock API/session flow.
+Without mocks, workspace/project/member reads use the existing API contract;
+the richer product mutations still need backend integration. No prototype write
+is sent to a real backend.
+
+Run `npm run test:workspace` for product routes, shared state, interaction,
+permission-display and accessibility checks. `npm test` runs those alongside the
+auth and API regression suites. Browser pixel comparison and responsive checks
+must be completed separately from the jsdom tests.

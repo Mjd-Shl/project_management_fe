@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
+import { MemoryRouter, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import App from '../src/App'
 import { ApiError } from '../src/apis/client'
 
 const session = vi.hoisted(() => ({ current: { status: 'anonymous', user: null }, restoreSession: vi.fn(), login: vi.fn(), signup: vi.fn(), publicAuthRequest: vi.fn() }))
 vi.mock('../src/services/authSession', () => ({ useSession: () => session.current, restoreSession: session.restoreSession, login: session.login, signup: session.signup, publicAuthRequest: session.publicAuthRequest }))
 vi.mock('../src/pages/ProjectsPage', () => ({ default: () => <p>Protected projects content</p> }))
+vi.mock('../src/layout/AppLayout', () => ({ default: () => <Outlet /> }))
 function Probe() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -73,7 +74,7 @@ describe('application auth routing', () => {
     await user.type(screen.getByLabelText('Password'), 'Test1!')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByTestId('route')).toBeTruthy()
-    expect(screen.getByTestId('route').textContent).toBe('/profile')
+    await waitFor(() => expect(screen.getByTestId('route').textContent).toBe('/profile'))
   })
   it('redirects an expired live session back to login with its destination', () => {
     session.current.status = 'authenticated'

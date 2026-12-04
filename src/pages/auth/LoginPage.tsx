@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff } from 'lucide-react'
@@ -15,11 +15,12 @@ import { useAuthPage } from './useAuthPage'
 
 export default function LoginPage({ preview = false }: { preview?: boolean }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const session = useSession()
   const { headingRef, returnTo, destination } = useAuthPage('Log in to Taskline')
   const [showPassword, setShowPassword] = useState(false)
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' },
+    resolver: zodResolver(loginSchema), defaultValues: { email: params.get('email') ?? '', password: '' },
   })
 
   const submit = handleSubmit(async values => {

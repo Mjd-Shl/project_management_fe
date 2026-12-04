@@ -1,13 +1,25 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import ProjectsPage from './pages/ProjectsPage'
+import DashboardPage from './pages/DashboardPage'
+import MyTasksPage from './pages/MyTasksPage'
+import MembersPage from './pages/MembersPage'
+import WorkspaceSettingsPage from './pages/WorkspaceSettingsPage'
+import ProfilePage from './pages/ProfilePage'
+import OnboardingPage from './pages/OnboardingPage'
+import BoardPage from './pages/project/BoardPage'
+import ListPage from './pages/project/ListPage'
+import CalendarPage from './pages/project/CalendarPage'
+import ExpensesPage from './pages/project/ExpensesPage'
+import TaskPanelPage from './pages/project/TaskPanelPage'
+import AppLayout from './layout/AppLayout'
+import ProjectLayout from './layout/ProjectLayout'
 import LoginPage from './pages/auth/LoginPage'
 import SignupPage from './pages/auth/SignupPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage'
 import InvitePage from './pages/auth/InvitePage'
 import { Button } from './components/ui/Button'
-import { EmptyState } from './components/ui/EmptyState'
 import { Toast } from './components/ui/Toast'
 import { TooltipProvider } from './components/ui/Tooltip'
 import { restoreSession, useSession } from './services/authSession'
@@ -35,11 +47,24 @@ function App() {
         <Route path="/reset-password" element={<ResetPasswordPage key={location.search} />} />
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route element={protectedLayout}>
-          <Route path="/" element={<Navigate to="/w/atlas-studio/projects" replace />} />
-          <Route path="/w/:workspaceId/projects" element={<ProjectsPage />} />
-          {['/w/:workspaceId', '/w/:workspaceId/my-tasks', '/w/:workspaceId/members', '/w/:workspaceId/settings', '/profile', '/projects/:projectId/board', '/projects/:projectId/list', '/projects/:projectId/calendar', '/projects/:projectId/expenses', '/projects/:projectId/tasks/:reference'].map(path => (
-            <Route key={path} path={path} element={<EmptyState title="Workspace" description="This page is ready for its feature implementation." />} />
-          ))}
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Navigate to="/w/atlas-studio" replace />} />
+            <Route path="/w/:workspaceId" element={<DashboardPage />} />
+            <Route path="/w/:workspaceId/projects" element={<ProjectsPage />} />
+            <Route path="/w/:workspaceId/my-tasks" element={<MyTasksPage />} />
+            <Route path="/w/:workspaceId/members" element={<MembersPage />} />
+            <Route path="/w/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/projects/:projectId" element={<ProjectLayout />}>
+              <Route index element={<Navigate to="board" replace />} />
+              <Route path="board" element={<BoardPage />} />
+              <Route path="list" element={<ListPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="expenses" element={<ExpensesPage />} />
+              <Route path="tasks/:reference" element={<TaskPanelPage key={location.pathname} />} />
+            </Route>
+          </Route>
         </Route>
         {ComponentShowcase && <Route path="/dev/components" element={<Suspense fallback={null}><ComponentShowcase /></Suspense>} />}
         <Route path="*" element={<Navigate to="/" replace />} />
