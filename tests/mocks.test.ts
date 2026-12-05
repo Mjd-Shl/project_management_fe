@@ -32,6 +32,7 @@ const fixtures: { method: string; path: string; body?: unknown; setup?: () => vo
   { method: 'POST', path: projectPath + '/archive' }, { method: 'POST', path: projectPath + '/restore' },
   { method: 'GET', path: projectPath + '/columns' }, { method: 'POST', path: projectPath + '/columns', body: column },
   { method: 'PATCH', path: '/columns/column-0', body: column },
+  { method: 'PATCH', path: projectPath + '/columns/order', body: { columnIds: ['column-3','column-2','column-1','column-0'] } },
   { method: 'DELETE', path: '/columns/empty', setup: () => { db.columns.push({ ...column, id: 'empty', projectId: 'website-redesign' }) } },
   { method: 'GET', path: projectPath + '/tasks' }, { method: 'POST', path: projectPath + '/tasks', body: task },
   { method: 'PATCH', path: '/tasks/task-1', body: task }, { method: 'DELETE', path: '/tasks/task-1' },
@@ -62,7 +63,7 @@ describe('supported prototype operation coverage', () => {
     it(`${fixture.method} ${fixture.path} returns its own response shape`, async () => {
       fixture.setup?.()
       const response = await request(fixture.path, fixture.method, fixture.body)
-      expect(response.status).toBe(fixture.method === 'DELETE' || /\/(archive|restore)$/.test(fixture.path) ? 204 : 200)
+      expect(response.status).toBe(fixture.method === 'DELETE' || fixture.path.endsWith('/columns/order') || /\/(archive|restore)$/.test(fixture.path) ? 204 : 200)
       if (response.status === 204) { expect(await response.text()).toBe(''); return }
       const payload = await response.json()
       expect(payload).toHaveProperty('data')

@@ -70,7 +70,7 @@ TL-111's same-site decision is still pending. Confirm its chosen domain arrangem
 
 ## Design system
 
-Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only — no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
+Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only â€” no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
 
 Reusable components live in `src/components/ui`: Button, IconButton, Input, Textarea, Select, Checkbox, Avatar, AvatarGroup, Badge, Modal, Drawer, Dropdown, Tooltip, Toast, Skeleton and EmptyState. Interactive components are built on Radix primitives and sonner.
 
@@ -81,7 +81,7 @@ A component showcase is available at `/dev/components` **in development only**. 
 ## API contract and client
 
 Auth screens are available at `/login`, `/signup`, `/forgot-password`, and
-`/reset-password?token=…`. `/auth-preview` always shows the login design.
+`/reset-password?token=â€¦`. `/auth-preview` always shows the login design.
 They reuse the existing UI components with React Hook Form and Zod. Access tokens
 remain in memory; startup calls the refresh endpoint with cookies. Protected URLs
 are carried through login in a validated `returnTo` query parameter.
@@ -109,8 +109,8 @@ memory-only tokens, refresh/sign-out races, reset-token reuse, accessibility
 semantics, and theme contrast ratios. DOM accessibility checks use axe with its
 color-contrast rule disabled because jsdom cannot measure rendered contrast;
 token contrast is checked separately. Chrome viewport checks additionally covered
-all four forms at 320×568, login at 375×812 and 768×600, and the shared layout at
-1440×900. Validation errors can require internal scrolling on short screens.
+all four forms at 320Ã—568, login at 375Ã—812 and 768Ã—600, and the shared layout at
+1440Ã—900. Validation errors can require internal scrolling on short screens.
 
 Mock-only limits: login accepts any syntactically valid credentials; invalid-login
 and rate-limit responses are injected by tests. The access token is a fixed string,
@@ -166,3 +166,22 @@ Run `npm run test:workspace` for product routes, shared state, interaction,
 permission-display and accessibility checks. `npm test` runs those alongside the
 auth and API regression suites. Browser pixel comparison and responsive checks
 must be completed separately from the jsdom tests.
+
+## TL-119 board drag and drop
+
+Open `/projects/website-redesign/board` with `VITE_USE_MOCKS=true`. Drag the grip on a card or column using a mouse; on touch, hold the grip briefly before moving. Keyboard: focus a grip, press Space, use Up/Down for card order and Left/Right to change columns (or reorder columns), then Space to drop or Escape to cancel. Normal page scrolling remains available outside the touch grips. Viewers have no drag handles.
+
+The UI updates optimistically on drop, saves through the typed API client/MSW, and restores the previous order with a toast on failure. Ordering saves are serialized. Original elements stay in place while the overlay moves, and auto-scroll is restricted to the board. Mock ordering survives a board remount/refetch; the existing MSW seed resets on a full browser reload.
+
+**Contract alignment pending TL-121:** this branch follows the TL-119 ticket with an explicitly approved provisional contract: `POST /api/v1/tasks/{taskId}/move` takes `{ columnId, beforeId, afterId }`; `PATCH /api/v1/projects/{projectId}/columns/order` takes `{ columnIds }` containing every project column exactly once. `beforeId` names the following task (insert before it); `afterId` names the preceding task (insert after it). Null represents a column boundary; an unanchored move appends. Mocks reject foreign/self/stale neighbors and invalid column sets before mutating state.
+
+Backend `main` currently documents `PATCH /tasks/{taskId}/move` with `{ columnId, position }` and has no column-order operation. The ticket-shaped schemas and MSW handlers here are provisional, not a claim that backend main already supports them. Confirm the agreed contract, regenerate types and adapt the isolated board API boundary before real API verification after TL-121. No backend changes are included.
+
+`npm run test:board` runs the board API, component, ordering and actual dnd-kit sensor tests. Browser/device checks remain necessary for painted drag appearance and physical touch behavior; DOM geometry tests do not replace those checks.
+
+
+## Main integration on the auth branch
+
+The merged TL-112/TL-119 board uses its existing typed API/MSW transport and dnd-kit implementation inside the auth branch's shared AppLayout/ProjectLayout. Its standalone shell is retained for isolated previews and component tests, so the normal app does not render duplicate sidebars or headers. The project header's prototype task creator and filters are hidden on the API-backed board; board creation uses its API-backed per-column inputs. Query parameters remain on links between project views.
+
+Backend authentication remains generated from the unchanged backend OpenAPI document. Product mocks use `prototype-schema.d.ts`, now incorporating main's explicitly provisional column-order and neighbor-move types, with operation coverage tracked separately. Other workspace/design prototype screens have not been migrated to the backend product contract. Real API checks and that broader product-data migration remain separate work.

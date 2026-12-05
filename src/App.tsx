@@ -87,7 +87,7 @@ function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/projects/:projectId" element={<ProjectLayout />}>
               <Route index element={<Navigate to="board" replace />} />
-              <Route path="board" element={<BoardPage />} />
+              <Route path="board" element={<BoardPage embedded />} />
               <Route path="list" element={<ListPage />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="expenses" element={<ExpensesPage />} />
