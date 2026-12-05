@@ -4,7 +4,7 @@ import type { components } from "../apis/schema";
 import type { ProjectShellData } from "../layout/BoardLayout";
 import { expenseCategories, expenseStatuses } from "./expenseValidation";
 import type { ExpenseFilters } from "./expenseValidation";
-import { receiptSchema } from "./expenseReceipts";
+import { readReceipt, receiptSchema } from "./expenseReceipts";
 import { z } from "zod";
 export type Expense = components["schemas"]["Expense"];
 export type ExpenseInput = components["schemas"]["ExpenseInput"];
@@ -15,9 +15,9 @@ export type ExpenseContext = ProjectShellData & {
 const expenseSchema = z.object({
   id: z.string(),
   projectId: z.string(),
-  description: z.string(),
-  amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  date: z.iso.date(),
+  note: z.string(),
+  amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  spentOn: z.iso.date(),
   category: z.enum(expenseCategories),
   status: z.enum(expenseStatuses),
   createdById: z.string(),
@@ -53,7 +53,7 @@ export async function loadExpenseContext(
       params: { workspaceId },
       signal,
     }),
-    api.request("/api/v1/auth/me", "get", { signal }),
+    api.request("/api/v1/me", "get", { signal }),
     api
       .request("/api/v1/projects/{projectId}/budget", "get", {
         params: { projectId },
@@ -134,4 +134,25 @@ export const saveExpense = async (
 export const deleteExpense = (expenseId: string) =>
   api.request("/api/v1/expenses/{expenseId}", "delete", {
     params: { expenseId },
+  });
+
+export async function uploadExpenseReceipt(expenseId: string, file: File) {
+  await readReceipt(file);
+  const body = new FormData();
+  body.append("file", file, file.name);
+  const result = await api.request(
+    "/api/v1/expenses/{expenseId}/receipt",
+    "post",
+    { params: { expenseId }, body },
+  );
+  return receiptSchema.parse(result.data);
+}
+export const downloadExpenseReceipt = (
+  expenseId: string,
+  signal?: AbortSignal,
+) =>
+  api.request("/api/v1/expenses/{expenseId}/receipt", "get", {
+    params: { expenseId },
+    responseType: "blob",
+    signal,
   });

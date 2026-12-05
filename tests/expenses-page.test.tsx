@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { File as NativeFile, Blob as NativeBlob } from "node:buffer";
 import {
   afterAll,
   afterEach,
@@ -39,14 +40,40 @@ let writes: {
   path: string;
   body: Record<string, unknown> | null;
 }[] = [];
-beforeAll(() => {
+beforeAll(async () => {
+  const nativeForm = await new Request("http://localhost", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "",
+  }).formData();
+  vi.stubGlobal("FormData", nativeForm.constructor);
+  vi.stubGlobal("File", NativeFile);
+  vi.stubGlobal("Blob", NativeBlob);
+
+  let blobSequence = 0;
+  Object.defineProperty(URL, "createObjectURL", {
+    configurable: true,
+    value: vi.fn(() => `blob:receipt-${++blobSequence}`),
+  });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    configurable: true,
+    value: vi.fn(),
+  });
+
   server.listen({ onUnhandledFrame: "error" });
   server.events.on("request:start", async ({ request }) => {
     if (request.method !== "GET")
       writes.push({
         method: request.method,
         path: new URL(request.url).pathname,
-        body: request.method === "DELETE" ? null : await request.clone().json(),
+        body:
+          request.method === "DELETE"
+            ? null
+            : request.headers
+                  .get("Content-Type")
+                  ?.startsWith("multipart/form-data")
+              ? { file: (await request.clone().formData()).get("file") }
+              : await request.clone().json(),
       });
   });
   Element.prototype.scrollIntoView = () => {};
@@ -91,7 +118,7 @@ async function fill(
   note = "Team lunch",
 ) {
   await user.type(form.getByLabelText("Amount (USD)"), "12.34");
-  await user.selectOptions(form.getByLabelText("Category"), "office");
+  await user.selectOptions(form.getByLabelText("Category"), "CONTRACTORS");
   fireEvent.change(form.getByLabelText("Date"), {
     target: { value: "2026-12-05" },
   });
@@ -106,28 +133,28 @@ describe("TL-141 expenses page", () => {
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(screen.getAllByRole("article")).toHaveLength(5);
-    for (const value of ["$150.00", "$51.20", "$31.50", "$67.30"])
+    for (const value of ["$15,000.00", "$170.00", "$477.00", "$14,353.00"])
       expect(budget().getByText(value)).toBeTruthy();
     expect(
       screen
         .getByRole("progressbar", { name: "Budget committed" })
         .getAttribute("aria-valuetext"),
-    ).toContain("$82.70");
+    ).toContain("$647.00");
   });
   it("round trips all URL filters without changing the budget summary", async () => {
     await show(
-      "?status=pending&category=other&from=2026-11-01&to=2026-12-31&loggedBy=ali",
+      "?status=PENDING&category=OTHER&from=2026-11-01&to=2026-12-31&loggedBy=ali",
     );
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(
       screen.getByRole("article", { name: "User research incentives" }),
     ).toBeTruthy();
-    expect(budget().getByText("$67.30")).toBeTruthy();
+    expect(budget().getByText("$14,353.00")).toBeTruthy();
     expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe(
-      "pending",
+      "PENDING",
     );
     expect((screen.getByLabelText("Category") as HTMLSelectElement).value).toBe(
-      "other",
+      "OTHER",
     );
     expect((screen.getByLabelText("From date") as HTMLInputElement).value).toBe(
       "2026-11-01",
@@ -141,9 +168,9 @@ describe("TL-141 expenses page", () => {
   });
   it("changes filters in the URL and supports clearing them", async () => {
     const { user } = await show("?unrelated=keep");
-    await user.selectOptions(screen.getByLabelText("Status"), "rejected");
+    await user.selectOptions(screen.getByLabelText("Status"), "REJECTED");
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
-    expect(window.location.search).toContain("status=rejected");
+    expect(window.location.search).toContain("status=REJECTED");
     expect(window.location.search).toContain("unrelated=keep");
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(5));
@@ -167,18 +194,18 @@ describe("TL-141 expenses page", () => {
       await screen.findByRole("article", { name: "Team lunch" }),
     ).toBeTruthy();
     expect(
-      db.expenses.find((item) => item.description === "Team lunch"),
+      db.expenses.find((item) => item.note === "Team lunch"),
     ).toMatchObject({
-      amount: 1234,
+      amountCents: 1234,
       currency: "USD",
-      status: "pending",
+      status: "PENDING",
       createdById: "ali",
-      category: "office",
+      category: "CONTRACTORS",
     });
     expect(writes.find((item) => item.method === "POST")?.body).toMatchObject({
-      amount: 1234,
+      amountCents: 1234,
     });
-    expect(budget().getByText("$43.84")).toBeTruthy();
+    expect(budget().getByText("$14,340.66")).toBeTruthy();
   });
   it("uses a non-USD project currency", async () => {
     db.budgets[0].currency = "EUR";
@@ -209,8 +236,8 @@ describe("TL-141 expenses page", () => {
           {
             error: {
               code: "VALIDATION",
-              message: "Fix amount",
-              fields: { amount: "Amount is too large." },
+              message: "Fix amountCents",
+              fields: { amountCents: "Amount is too large." },
             },
           },
           { status: 400 },
@@ -240,14 +267,14 @@ describe("TL-141 expenses page", () => {
     const form = within(screen.getByRole("dialog", { name: "Edit expense" }));
     expect(
       (form.getByLabelText("Amount (USD)") as HTMLInputElement).value,
-    ).toBe("4.50");
+    ).toBe("450.00");
     await user.clear(form.getByLabelText("Amount (USD)"));
     await user.type(form.getByLabelText("Amount (USD)"), "8.25");
     await user.click(form.getByRole("button", { name: "Save expense" }));
     await waitFor(() =>
-      expect(db.expenses.find((item) => item.id === "expense-1")?.amount).toBe(
-        825,
-      ),
+      expect(
+        db.expenses.find((item) => item.id === "expense-1")?.amountCents,
+      ).toBe(825),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
@@ -371,10 +398,10 @@ describe("TL-141 expenses page", () => {
     const large = new File(["%PDF-1.7"], "large.pdf", {
       type: "application/pdf",
     });
-    Object.defineProperty(large, "size", { value: 5242881 });
+    Object.defineProperty(large, "size", { value: 10485761 });
     fireEvent.change(input, { target: { files: [large] } });
     expect(
-      await form.findByText("Choose a nonempty file up to 5 MB."),
+      await form.findByText("Choose a nonempty file up to 10 MB."),
     ).toBeTruthy();
     expect(writes).toHaveLength(0);
   });
@@ -392,11 +419,11 @@ describe("TL-141 expenses page", () => {
     await user.click(form.getByRole("button", { name: "Save expense" }));
     const card = await screen.findByRole("article", { name: "PDF purchase" });
     expect(
-      within(card).getByRole("link", { name: "Download receipt.pdf" }),
+      await within(card).findByRole("link", { name: "Download receipt.pdf" }),
     ).toBeTruthy();
-    expect(within(card).getByText("PDF receipt")).toBeTruthy();
+    expect(await within(card).findByText("PDF receipt")).toBeTruthy();
     expect(
-      db.expenses.find((item) => item.description === "PDF purchase")?.receipt
+      db.expenses.find((item) => item.note === "PDF purchase")?.receipt
         ?.mimeType,
     ).toBe("application/pdf");
   });
@@ -422,8 +449,7 @@ describe("TL-141 expenses page", () => {
     await user.click(form.getByRole("button", { name: "Save expense" }));
     await screen.findByRole("article", { name: "Image purchase" });
     expect(
-      db.expenses.find((item) => item.description === "Image purchase")
-        ?.receipt,
+      db.expenses.find((item) => item.note === "Image purchase")?.receipt,
     ).toBeNull();
   });
 });
@@ -457,21 +483,21 @@ describe("expense async state and receipts", () => {
     });
     server.use(
       http.get("*/api/v1/projects/:projectId/expenses", async ({ request }) => {
-        if (new URL(request.url).searchParams.get("status") === "pending")
+        if (new URL(request.url).searchParams.get("status") === "PENDING")
           await gate;
         return undefined;
       }),
     );
-    await user.selectOptions(screen.getByLabelText("Status"), "pending");
+    await user.selectOptions(screen.getByLabelText("Status"), "PENDING");
     await screen.findByRole("status", { name: "Loading expenses" });
-    await user.selectOptions(screen.getByLabelText("Status"), "approved");
+    await user.selectOptions(screen.getByLabelText("Status"), "APPROVED");
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
     release();
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
     expect(
       screen.queryByRole("article", { name: "User research incentives" }),
     ).toBeNull();
-    expect(window.location.search).toContain("status=approved");
+    expect(window.location.search).toContain("status=APPROVED");
   });
   it("sends only one request for simultaneous submissions", async () => {
     let release!: () => void;
@@ -495,7 +521,7 @@ describe("expense async state and receipts", () => {
     release();
     await screen.findByRole("article", { name: "Team lunch" });
     expect(
-      db.expenses.filter((item) => item.description === "Team lunch"),
+      db.expenses.filter((item) => item.note === "Team lunch"),
     ).toHaveLength(1);
   });
   it("retains an uploaded image as a list thumbnail", async () => {
@@ -516,19 +542,106 @@ describe("expense async state and receipts", () => {
     await user.click(form.getByRole("button", { name: "Save expense" }));
     const card = await screen.findByRole("article", { name: "Receipt image" });
     expect(
-      within(card)
-        .getByRole("img", { name: "Receipt image.png" })
-        .getAttribute("src"),
-    ).toContain("data:image/png;base64,");
+      (
+        await within(card).findByRole("img", { name: "Receipt image.png" })
+      ).getAttribute("src"),
+    ).toContain("blob:receipt-");
   });
   it("shows over-budget remaining values without a broken progress bar", async () => {
     db.budgets[0].amount = 100;
     await show();
-    expect(budget().getByText("-$81.70")).toBeTruthy();
+    expect(budget().getByText("-$646.00")).toBeTruthy();
     expect(
       screen
         .getByRole("progressbar", { name: "Budget committed" })
         .getAttribute("aria-valuenow"),
     ).toBe("100");
+  });
+});
+
+describe("separate receipt save lifecycle", () => {
+  const pdf = () =>
+    new File(["%PDF-1.7\nreceipt"], "receipt.pdf", { type: "application/pdf" });
+  it("retries a failed upload without creating a second expense", async () => {
+    let attempts = 0;
+    server.use(
+      http.post("*/api/v1/expenses/:expenseId/receipt", async ({ request }) => {
+        attempts++;
+        if (attempts === 1) await request.formData();
+        return attempts === 1
+          ? HttpResponse.json(
+              { error: { code: "FAIL", message: "Upload unavailable." } },
+              { status: 503 },
+            )
+          : undefined;
+      }),
+    );
+    const { user } = await show();
+    const form = await openForm(user);
+    await fill(form, user, "Retry receipt");
+    await user.upload(form.getByLabelText("Receipt (optional)"), pdf());
+    await form.findByRole("link", { name: "Download receipt.pdf" });
+    await user.click(form.getByRole("button", { name: "Save expense" }));
+    expect(
+      await form.findByText(/Expense saved. The receipt could not be uploaded/),
+    ).toBeTruthy();
+    expect(
+      db.expenses.filter((item) => item.note === "Retry receipt"),
+    ).toHaveLength(1);
+    await user.click(form.getByRole("button", { name: "Save expense" }));
+    const card = await screen.findByRole("article", { name: "Retry receipt" });
+    await within(card).findByRole("link", { name: "Download receipt.pdf" });
+    expect(
+      db.expenses.filter((item) => item.note === "Retry receipt"),
+    ).toHaveLength(1);
+    expect(attempts).toBe(2);
+    expect(
+      writes.filter(
+        (item) => item.method === "POST" && item.path.endsWith("/expenses"),
+      ),
+    ).toHaveLength(1);
+  });
+  it("revokes local and downloaded object URLs on unmount", async () => {
+    const { user, unmount } = await show();
+    const form = await openForm(user);
+    await fill(form, user, "Cleanup receipt");
+    await user.upload(form.getByLabelText("Receipt (optional)"), pdf());
+    const preview = await form.findByRole("link", {
+      name: "Download receipt.pdf",
+    });
+    const local = preview.getAttribute("href");
+    await user.click(form.getByRole("button", { name: "Save expense" }));
+    const card = await screen.findByRole("article", {
+      name: "Cleanup receipt",
+    });
+    const link = await within(card).findByRole("link", {
+      name: "Download receipt.pdf",
+    });
+    const remote = link.getAttribute("href");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(local);
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(remote);
+  });
+  it("retains saved receipt metadata when editing fields without a replacement", async () => {
+    const { user } = await show();
+    const form = await openForm(user);
+    await fill(form, user, "Retain receipt");
+    await user.upload(form.getByLabelText("Receipt (optional)"), pdf());
+    await form.findByRole("link", { name: "Download receipt.pdf" });
+    await user.click(form.getByRole("button", { name: "Save expense" }));
+    await screen.findByRole("article", { name: "Retain receipt" });
+    await user.click(
+      screen.getByRole("button", { name: "Edit Retain receipt" }),
+    );
+    const edit = within(screen.getByRole("dialog", { name: "Edit expense" }));
+    await edit.findByRole("link", { name: "Download receipt.pdf" });
+    await user.clear(edit.getByLabelText("Note"));
+    await user.type(edit.getByLabelText("Note"), "Edited receipt");
+    await user.click(edit.getByRole("button", { name: "Save expense" }));
+    const card = await screen.findByRole("article", { name: "Edited receipt" });
+    await within(card).findByRole("link", { name: "Download receipt.pdf" });
+    expect(
+      writes.filter((item) => item.path.endsWith("/receipt")),
+    ).toHaveLength(1);
   });
 });

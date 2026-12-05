@@ -18,7 +18,8 @@ describe("receipt validation before upload", () => {
       const receipt = await readReceipt(
         new File([png], "receipt.png", { type: "image/png" }),
       );
-      expect(receipt.dataUrl).toContain("data:image/png;base64,");
+      expect(receipt.type).toBe("image/png");
+      expect("dataUrl" in receipt).toBe(false);
       expect(receipt.size).toBe(png.length);
       expect(fetch).not.toHaveBeenCalled();
     } finally {
@@ -33,7 +34,7 @@ describe("receipt validation before upload", () => {
             type: "application/pdf",
           }),
         )
-      ).mimeType,
+      ).type,
     ).toBe("application/pdf");
   });
   it.each([
@@ -53,9 +54,9 @@ describe("receipt validation before upload", () => {
       type: "application/pdf",
     });
     Object.defineProperty(file, "size", { value: receiptLimit + 1 });
-    const reader = vi.spyOn(FileReader.prototype, "readAsDataURL");
+    const reader = vi.spyOn(FileReader.prototype, "readAsArrayBuffer");
     try {
-      await expect(readReceipt(file)).rejects.toThrow("5 MB");
+      await expect(readReceipt(file)).rejects.toThrow("10 MB");
       expect(reader).not.toHaveBeenCalled();
     } finally {
       reader.mockRestore();
@@ -71,4 +72,11 @@ describe("receipt validation before upload", () => {
       }).success,
     ).toBe(false);
   });
+});
+
+it("accepts a receipt larger than the old 5 MB limit but within 10 MB", async () => {
+  const bytes = new Uint8Array(6 * 1024 * 1024);
+  bytes.set(new TextEncoder().encode("%PDF-1.7"));
+  const file = new File([bytes], "larger.pdf", { type: "application/pdf" });
+  expect(await readReceipt(file)).toBe(file);
 });

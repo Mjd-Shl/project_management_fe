@@ -53,14 +53,14 @@ TL-111's same-site decision is still pending. Confirm its chosen domain arrangem
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Typecheck, then build for production |
-| `npm run lint` | Run ESLint over the repository |
-| `npm test` | Run the Vitest suite (API client, mocks, production build) |
-| `npm run typecheck` | Typecheck the app and the tools/tests configs |
-| `npm run api:types` | Regenerate `src/apis/schema.d.ts` from `openapi.yaml` |
+| Script              | What it does                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `npm run dev`       | Start the Vite dev server                                  |
+| `npm run build`     | Typecheck, then build for production                       |
+| `npm run lint`      | Run ESLint over the repository                             |
+| `npm test`          | Run the Vitest suite (API client, mocks, production build) |
+| `npm run typecheck` | Typecheck the app and the tools/tests configs              |
+| `npm run api:types` | Regenerate `src/apis/schema.d.ts` from `openapi.yaml`      |
 
 ## Design system
 
@@ -80,7 +80,7 @@ A component showcase is available at `/dev/components` **in development only**. 
 
 Successful responses retain `{ data }`; lists retain `{ data, meta }`. List queries accept typed `page`, `perPage` and resource-specific filters. `src/services/projectsApi.ts` unwraps the envelopes and collects pages for the current screen. API failures become `ApiError` with `status`, `code`, `message` and optional `fields` from `{ error: { code, message, fields } }`. The project form displays server field errors.
 
-The access token stays in memory. Set it with `api.setAccessToken(session.data.accessToken)` after login. Cookies are included for refresh. `/auth/me` refreshes on a 401; only login, refresh and logout skip automatic refresh. Concurrent 401s share one refresh. A request remembers its session version, so a late 401 uses an already-updated token without another refresh. Each request retries at most once. Refresh 401/403 or a retried 401 signs out once per session. Network errors, 5xx responses and malformed refresh responses propagate without discarding the token. No automatic offline loop runs; a later explicit request can retry. An in-flight refresh cannot restore a signed-out session. Sign-out emits `auth:signout` and clears the project screen.
+The access token stays in memory. Set it with `api.setAccessToken(session.data.accessToken)` after login. Cookies are included for refresh. `/me` refreshes on a 401; only login, refresh and logout skip automatic refresh. Concurrent 401s share one refresh. A request remembers its session version, so a late 401 uses an already-updated token without another refresh. Each request retries at most once. Refresh 401/403 or a retried 401 signs out once per session. Network errors, 5xx responses and malformed refresh responses propagate without discarding the token. No automatic offline loop runs; a later explicit request can retry. An in-flight refresh cannot restore a signed-out session. Sign-out emits `auth:signout` and clears the project screen.
 
 ## In-memory mocks and tests
 
@@ -102,13 +102,12 @@ The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace
 
 Open `/projects/website-redesign/expenses` with `VITE_USE_MOCKS=true`. The Expenses tab reuses the merged project shell and existing core components. List and Calendar remain unavailable until their pages merge; no code was imported from unmerged branches.
 
-Amounts and budget totals in the provisional mock contract are integer cents. The form displays the project budget currency and supports two decimal places. Remaining is budget minus approved and pending spending; rejected expenses are excluded. With no budget/currency configured, logging is disabled rather than assuming a currency. URL filters are `status`, `category`, `from`, `to` (inclusive) and `loggedBy`; unrelated query parameters are preserved. Categories currently are software, equipment, travel, office and other.
+Amounts and budget totals in the provisional mock contract are integer cents. The form displays the project budget currency and supports two decimal places. Remaining is budget minus approved and pending spending; rejected expenses are excluded. With no budget/currency configured, logging is disabled rather than assuming a currency. URL filters are `status`, `category`, `from`, `to` (inclusive) and `loggedBy`; unrelated query parameters are preserved. Categories are Software, Hardware, Travel, Contractors, Marketing and Other. Expense fields use `amountCents`, `spentOn` and `note`; statuses are `PENDING`, `APPROVED` and `REJECTED`.
 
 The existing MSW seed provides pending, approved, rejected, owned and other-member expenses. Only the logged-in member's pending expenses can be edited/deleted; the mocks enforce this independently of visible controls. Viewers and archived projects are read-only. Mock session identity comes from `session.userId`, returned by the existing mock profile endpoint.
 
-Optional JPEG/PNG/WebP/PDF receipts are limited to 5 MB and checked for extension, MIME type, size and file signatures before any save request. Images render as thumbnails; PDFs have a download icon. The mock embeds validated receipt data in the existing expense request; **this is not a real upload service**. The extended expense fields, filter/summary metadata, cents units and embedded receipt representation are provisional until the weeks 4?5 backend contract is agreed. Real integration should adapt `expensesApi.ts` and the agreed generated types; it is not yet verified.
+Optional JPEG/PNG/WebP/PDF receipts are limited to 10 MB and checked for extension, MIME type, size and file signatures before saving. The expense is created or updated first, then the file is uploaded as multipart FormData to `POST /expenses/{id}/receipt`. Expense responses contain receipt metadata only. Visible rows download receipts through the authenticated API client at `GET /expenses/{id}/receipt`, create blob URLs for thumbnails/downloads, and revoke those URLs on cleanup. A failed upload can be retried without creating a duplicate expense. MSW stores file bytes separately from expense records. Real backend integration remains unverified.
 
 The phone layout caps the filter/summary header, offers collapsible filters, and keeps the list in a separate scrolling container. Automated DOM tests check the containment classes; physical device/browser scrolling and visual checks remain separate.
 
 Use `npm run test:expenses` for expense validation, receipt, API/MSW and page tests, or `npm test` for the full suite. Requires Node >=22.22.2. No backend or database was added.
-

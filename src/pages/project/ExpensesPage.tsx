@@ -24,7 +24,12 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ApiError } from "../../apis/client";
 import { useExpenses } from "../../services/useExpenses";
-import { saveExpense, deleteExpense } from "../../services/expensesApi";
+import {
+  saveExpense,
+  deleteExpense,
+  uploadExpenseReceipt,
+  downloadExpenseReceipt,
+} from "../../services/expensesApi";
 import type { Expense, ExpenseContext } from "../../services/expensesApi";
 import {
   centsToInput,
@@ -36,7 +41,8 @@ import {
 } from "../../services/expenseValidation";
 import { readReceipt } from "../../services/expenseReceipts";
 import type { Receipt } from "../../services/expenseReceipts";
-const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const label = (value: string) =>
+  value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 const message = (error: unknown) =>
   error instanceof Error
     ? error.message
@@ -62,7 +68,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
     };
   }, []);
   useEffect(() => {
-    document.title = `${data?.project.name ?? "Project"} ? Expenses ? Taskline`;
+    document.title = `${data?.project.name ?? "Project"} \u00b7 Expenses \u00b7 Taskline`;
   }, [data?.project.name]);
   function changeFilter(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -151,7 +157,11 @@ function ExpensesContent({ projectId }: { projectId: string }) {
             >
               <Select
                 label="Status"
-                value={params.get("status") ?? ""}
+                value={
+                  page.filters.success
+                    ? (page.filters.data.status ?? "")
+                    : (params.get("status") ?? "")
+                }
                 onChange={(event) => changeFilter("status", event.target.value)}
                 options={[
                   { value: "", label: "All statuses" },
@@ -163,7 +173,11 @@ function ExpensesContent({ projectId }: { projectId: string }) {
               />
               <Select
                 label="Category"
-                value={params.get("category") ?? ""}
+                value={
+                  page.filters.success
+                    ? (page.filters.data.category ?? "")
+                    : (params.get("category") ?? "")
+                }
                 onChange={(event) =>
                   changeFilter("category", event.target.value)
                 }
@@ -254,16 +268,19 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                 {page.list.rows.map((expense) => {
                   const editable =
                     data.canEdit &&
-                    expense.status === "pending" &&
+                    expense.status === "PENDING" &&
                     expense.createdById === data.user.id;
                   return (
                     <li key={expense.id}>
                       <article
-                        aria-label={expense.description}
+                        aria-label={expense.note}
                         className="flex flex-wrap items-start gap-3 rounded-card border border-line bg-surface p-4 shadow-card"
                       >
                         {expense.receipt ? (
-                          <ReceiptPreview receipt={expense.receipt} />
+                          <ReceiptPreview
+                            receipt={expense.receipt}
+                            expenseId={expense.id}
+                          />
                         ) : (
                           <span
                             className="grid size-12 shrink-0 place-items-center rounded-control bg-surface-2 text-ink-3"
@@ -274,13 +291,19 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                         )}
                         <div className="min-w-0 flex-1 basis-40">
                           <h3 className="m-0! break-words text-body! font-semibold">
-                            {expense.description}
+                            {expense.note}
                           </h3>
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-3">
                             <span>{label(expense.category)}</span>
-                            <span aria-hidden="true">?</span>
-                            <time dateTime={expense.date}>{expense.date}</time>
-                            <span aria-hidden="true">?</span>
+                            <span aria-hidden="true">
+                              {String.fromCharCode(183)}
+                            </span>
+                            <time dateTime={expense.spentOn}>
+                              {expense.spentOn}
+                            </time>
+                            <span aria-hidden="true">
+                              {String.fromCharCode(183)}
+                            </span>
                             <span>
                               {data.project.members.find(
                                 (member) => member.id === expense.createdById,
@@ -290,13 +313,13 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                         </div>
                         <div className="flex items-center gap-3">
                           <strong className="whitespace-nowrap text-body">
-                            {formatMoney(expense.amount, expense.currency)}
+                            {formatMoney(expense.amountCents, expense.currency)}
                           </strong>
                           <Badge
                             variant={
-                              expense.status === "approved"
+                              expense.status === "APPROVED"
                                 ? "success"
-                                : expense.status === "rejected"
+                                : expense.status === "REJECTED"
                                   ? "danger"
                                   : "warning"
                             }
@@ -309,14 +332,14 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                             <IconButton
                               size="sm"
                               icon={<Pencil size={15} />}
-                              label={`Edit ${expense.description}`}
+                              label={`Edit ${expense.note}`}
                               disabled={deletingBusy}
                               onClick={() => setEditing(expense)}
                             />
                             <IconButton
                               size="sm"
                               icon={<Trash2 size={15} />}
-                              label={`Delete ${expense.description}`}
+                              label={`Delete ${expense.note}`}
                               disabled={deletingBusy}
                               onClick={() => {
                                 setDeleting(expense);
@@ -337,7 +360,10 @@ function ExpensesContent({ projectId }: { projectId: string }) {
               key={editing === "new" ? "new" : editing.id}
               context={data}
               expense={editing === "new" ? null : editing}
-              onClose={() => setEditing(null)}
+              onClose={() => {
+                setEditing(null);
+                page.reload();
+              }}
               onSaved={() => {
                 setEditing(null);
                 page.reload();
@@ -350,7 +376,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
               if (!open && !deletingBusy) setDeleting(null);
             }}
             title="Delete expense?"
-            description={`Delete ${deleting?.description ?? "this expense"}? This cannot be undone.`}
+            description={`Delete ${deleting?.note ?? "this expense"}? This cannot be undone.`}
             footer={
               <>
                 <Button
@@ -427,15 +453,15 @@ function BudgetSummary({
       className="mt-4 rounded-card border border-line bg-surface-2 p-4"
     >
       <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {values.map(([title, amount]) => (
+        {values.map(([title, amountCents]) => (
           <div key={title}>
             <dt className="text-sm text-ink-3">{title}</dt>
             <dd
-              className={`m-0 mt-1 font-semibold ${title === "Remaining" && amount < 0 ? "text-negative" : "text-ink"}`}
+              className={`m-0 mt-1 font-semibold ${title === "Remaining" && amountCents < 0 ? "text-negative" : "text-ink"}`}
             >
               {title !== "Budget" && (loading || unavailable)
                 ? "?"
-                : formatMoney(amount, data.budget!.currency)}
+                : formatMoney(amountCents, data.budget!.currency)}
             </dd>
           </div>
         ))}
@@ -469,27 +495,106 @@ function BudgetSummary({
     </section>
   );
 }
-function ReceiptPreview({ receipt }: { receipt: Receipt }) {
+function ReceiptPreview({
+  receipt,
+  expenseId,
+  file,
+}: {
+  receipt: Receipt;
+  expenseId?: string;
+  file?: File;
+}) {
+  const node = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  const [retry, setRetry] = useState(0);
+  const source =
+    file ?? `${expenseId}:${receipt.name}:${receipt.size}:${receipt.mimeType}`;
+  const [result, setResult] = useState<{
+    source: File | string;
+    url: string;
+    error: string;
+  } | null>(null);
+  useEffect(() => {
+    if (file || visible || !node.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "100px" },
+    );
+    observer.observe(node.current);
+    return () => observer.disconnect();
+  }, [file, visible]);
+  useEffect(() => {
+    if (!file && !visible) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    let settled = false;
+    void (
+      file
+        ? Promise.resolve(file)
+        : downloadExpenseReceipt(expenseId!, controller.signal)
+    )
+      .then((blob) => {
+        settled = true;
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setResult({ source, url, error: "" });
+      })
+      .catch(() => {
+        settled = true;
+        if (!controller.signal.aborted)
+          setResult({ source, url: "", error: "Could not load receipt." });
+      });
+    return () => {
+      if (!settled) controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [source, file, expenseId, retry, visible]);
+  const current = result?.source === source ? result : null;
   return (
-    <a
-      href={receipt.dataUrl}
-      download={receipt.name}
-      aria-label={`Download ${receipt.name}`}
-      className="inline-flex shrink-0 items-center gap-2 text-sm text-primary"
-    >
-      {receipt.mimeType.startsWith("image/") ? (
-        <img
-          src={receipt.dataUrl}
-          alt={`Receipt ${receipt.name}`}
-          className="size-12 rounded-control border border-line object-cover"
+    <span ref={node} className="inline-flex shrink-0">
+      {current?.error ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setRetry((value) => value + 1)}
+        >
+          Retry receipt
+        </Button>
+      ) : !current?.url ? (
+        <span
+          role="status"
+          aria-label="Loading receipt"
+          className="block size-12 animate-pulse rounded-control bg-surface-2"
         />
       ) : (
-        <span className="grid size-12 place-items-center rounded-control border border-line bg-surface-2">
-          <FileText size={22} />
-          <span className="sr-only">PDF receipt</span>
-        </span>
+        <a
+          href={current.url}
+          download={receipt.name}
+          aria-label={`Download ${receipt.name}`}
+          className="inline-flex shrink-0 items-center gap-2 text-sm text-primary"
+        >
+          {receipt.mimeType.startsWith("image/") ? (
+            <img
+              src={current.url}
+              alt={`Receipt ${receipt.name}`}
+              className="size-12 rounded-control border border-line object-cover"
+            />
+          ) : (
+            <span className="grid size-12 place-items-center rounded-control border border-line bg-surface-2">
+              <FileText size={22} />
+              <span className="sr-only">PDF receipt</span>
+            </span>
+          )}
+        </a>
       )}
-    </a>
+    </span>
   );
 }
 function ExpenseForm({
@@ -500,7 +605,7 @@ function ExpenseForm({
 }: {
   context: ExpenseContext;
   expense: Expense | null;
-  onClose: () => void;
+  onClose: (changed?: boolean) => void;
   onSaved: () => void;
 }) {
   const form = useForm<
@@ -510,15 +615,22 @@ function ExpenseForm({
   >({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: {
-      amount: expense ? centsToInput(expense.amount) : "",
-      category: expense?.category ?? "other",
-      date: expense?.date ?? new Date().toLocaleDateString("en-CA"),
-      description: expense?.description ?? "",
+      amountCents: expense ? centsToInput(expense.amountCents) : "",
+      category: expense?.category ?? "OTHER",
+      spentOn: expense?.spentOn ?? new Date().toLocaleDateString("en-CA"),
+      note: expense?.note ?? "",
     },
   });
-  const [receipt, setReceipt] = useState<Receipt | null>(
-    expense?.receipt ?? null,
-  );
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const receipt: Receipt | null = receiptFile
+    ? {
+        name: receiptFile.name,
+        mimeType: receiptFile.type as Receipt["mimeType"],
+        size: receiptFile.size,
+      }
+    : (expense?.receipt ?? null);
+  const savedId = useRef(expense?.id ?? null);
+  const [persisted, setPersisted] = useState(false);
   const [receiptError, setReceiptError] = useState("");
   const [reading, setReading] = useState(false);
   const readVersion = useRef(0);
@@ -539,10 +651,10 @@ function ExpenseForm({
     try {
       const result = await readReceipt(file);
       if (mounted.current && readVersion.current === version)
-        setReceipt(result);
+        setReceiptFile(result);
     } catch (error) {
       if (mounted.current && readVersion.current === version) {
-        setReceipt(null);
+        setReceiptFile(null);
         setReceiptError(message(error));
       }
     } finally {
@@ -552,21 +664,33 @@ function ExpenseForm({
   async function submit(values: z.output<typeof expenseFormSchema>) {
     if (reading || receiptError || saving.current) return;
     saving.current = true;
+    let fieldsSaved = false;
     try {
-      await saveExpense(context.project.id, expense?.id ?? null, {
-        ...values,
-        receipt,
-      });
+      const saved = await saveExpense(
+        context.project.id,
+        savedId.current,
+        values,
+      );
+      savedId.current = saved.id;
+      fieldsSaved = true;
+      setPersisted(true);
+      if (receiptFile) await uploadExpenseReceipt(saved.id, receiptFile);
       if (mounted.current) {
         toast.success(expense ? "Expense updated." : "Expense logged.");
         onSaved();
       }
     } catch (error) {
       if (!mounted.current) return;
+      if (fieldsSaved) {
+        form.setError("root", {
+          message: `Expense saved. The receipt could not be uploaded: ${message(error)} Retry to upload it without creating another expense.`,
+        });
+        return;
+      }
       let assigned = false;
       if (error instanceof ApiError && error.fields) {
         for (const [key, messages] of Object.entries(error.fields)) {
-          if (["amount", "category", "date", "description"].includes(key)) {
+          if (["amountCents", "category", "spentOn", "note"].includes(key)) {
             form.setError(key as keyof z.input<typeof expenseFormSchema>, {
               message: Array.isArray(messages) ? messages[0] : messages,
             });
@@ -583,14 +707,18 @@ function ExpenseForm({
     <Modal
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+        if (!open && !busy) onClose(persisted);
       }}
       title={expense ? "Edit expense" : "Log expense"}
       description={`Amounts are entered in ${context.budget?.currency ?? expense?.currency ?? ""}.`}
       footer={
         <>
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Cancel
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => onClose(persisted)}
+          >
+            {persisted ? "Close" : "Cancel"}
           </Button>
           <Button
             type="submit"
@@ -616,8 +744,8 @@ function ExpenseForm({
           inputMode="decimal"
           placeholder="0.00"
           disabled={busy}
-          {...form.register("amount")}
-          error={form.formState.errors.amount?.message}
+          {...form.register("amountCents")}
+          error={form.formState.errors.amountCents?.message}
         />
         <Select
           label="Category"
@@ -633,22 +761,22 @@ function ExpenseForm({
           label="Date"
           type="date"
           disabled={busy}
-          {...form.register("date")}
-          error={form.formState.errors.date?.message}
+          {...form.register("spentOn")}
+          error={form.formState.errors.spentOn?.message}
         />
         <Textarea
           label="Note"
           maxLength={2000}
           disabled={busy}
-          {...form.register("description")}
-          error={form.formState.errors.description?.message}
+          {...form.register("note")}
+          error={form.formState.errors.note?.message}
         />
         <Input
           label="Receipt (optional)"
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
           disabled={busy}
-          helperText="JPEG, PNG, WebP or PDF, up to 5 MB."
+          helperText="JPEG, PNG, WebP or PDF, up to 10 MB."
           error={receiptError}
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -663,20 +791,26 @@ function ExpenseForm({
         )}
         {receipt && (
           <div className="flex items-center gap-3">
-            <ReceiptPreview receipt={receipt} />
+            <ReceiptPreview
+              receipt={receipt}
+              expenseId={expense?.id}
+              file={receiptFile ?? undefined}
+            />
             <span className="min-w-0 flex-1 break-all text-sm">
               {receipt.name}
             </span>
-            <IconButton
-              icon={<X size={16} />}
-              label="Remove receipt"
-              disabled={busy}
-              onClick={() => {
-                readVersion.current++;
-                setReceipt(null);
-                setReceiptError("");
-              }}
-            />
+            {receiptFile && (
+              <IconButton
+                icon={<X size={16} />}
+                label="Remove receipt"
+                disabled={busy}
+                onClick={() => {
+                  readVersion.current++;
+                  setReceiptFile(null);
+                  setReceiptError("");
+                }}
+              />
+            )}
           </div>
         )}
         {receiptError && (

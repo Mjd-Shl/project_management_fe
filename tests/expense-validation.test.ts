@@ -30,7 +30,7 @@ describe("expense amounts and filters", () => {
     "",
     ".",
     "9007199254740992",
-  ])("rejects unsupported amount %s", (value) => {
+  ])("rejects unsupported amountCents %s", (value) => {
     expect(() => amountToCents(value)).toThrow();
   });
   it("shows the project currency", () => {
@@ -40,18 +40,18 @@ describe("expense amounts and filters", () => {
   it("validates required fields and calendar dates", () => {
     expect(
       expenseFormSchema.safeParse({
-        amount: "12.50",
-        category: "travel",
-        date: "2026-02-30",
-        description: "Note",
+        amountCents: "12.50",
+        category: "TRAVEL",
+        spentOn: "2026-02-30",
+        note: "Note",
       }).success,
     ).toBe(false);
     expect(
       expenseFormSchema.safeParse({
-        amount: "12.50",
-        category: "other",
-        date: "2026-12-05",
-        description: "   ",
+        amountCents: "12.50",
+        category: "OTHER",
+        spentOn: "2026-12-05",
+        note: "   ",
       }).success,
     ).toBe(false);
   });
@@ -62,8 +62,8 @@ describe("expense amounts and filters", () => {
       ),
     );
     expect(result.success && result.data).toEqual({
-      status: "pending",
-      category: "travel",
+      status: "PENDING",
+      category: "TRAVEL",
       from: "2026-12-01",
       to: "2026-12-31",
       loggedBy: "ali",

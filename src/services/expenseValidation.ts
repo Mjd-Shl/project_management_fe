@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-export const expenseStatuses = ["pending", "approved", "rejected"] as const;
+export const expenseStatuses = ["PENDING", "APPROVED", "REJECTED"] as const;
 export const expenseCategories = [
-  "software",
-  "equipment",
-  "travel",
-  "office",
-  "other",
+  "SOFTWARE",
+  "HARDWARE",
+  "TRAVEL",
+  "CONTRACTORS",
+  "MARKETING",
+  "OTHER",
 ] as const;
 export function amountToCents(value: string): number {
   if (value.trim().length > 24)
@@ -31,7 +32,7 @@ export const formatMoney = (cents: number, currency: string) =>
     maximumFractionDigits: 2,
   }).format(cents / 100);
 export const expenseFormSchema = z.object({
-  amount: z.string().transform((value, context) => {
+  amountCents: z.string().transform((value, context) => {
     try {
       return amountToCents(value);
     } catch (error) {
@@ -43,8 +44,8 @@ export const expenseFormSchema = z.object({
     }
   }),
   category: z.enum(expenseCategories, { error: "Choose a category." }),
-  date: z.iso.date({ error: "Enter a valid date." }),
-  description: z
+  spentOn: z.iso.date({ error: "Enter a valid date." }),
+  note: z
     .string()
     .trim()
     .min(1, "Enter a note.")
@@ -73,7 +74,12 @@ export const expenseFilterKeys = [
 export function readExpenseFilters(params: URLSearchParams) {
   return expenseFilterSchema.safeParse(
     Object.fromEntries(
-      expenseFilterKeys.map((key) => [key, params.get(key) || undefined]),
+      expenseFilterKeys.map((key) => [
+        key,
+        key === "status" || key === "category"
+          ? params.get(key)?.toUpperCase() || undefined
+          : params.get(key) || undefined,
+      ]),
     ),
   );
 }
