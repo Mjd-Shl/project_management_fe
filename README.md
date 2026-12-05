@@ -23,6 +23,10 @@ Backend `main` currently documents `PATCH /tasks/{taskId}/move` with `{ columnId
 
 `npm run test:board` runs the board API, component, ordering and actual dnd-kit sensor tests. Browser/device checks remain necessary for painted drag appearance and physical touch behavior; DOM geometry tests do not replace those checks.
 
+## Project task table
+
+Open `/projects/website-redesign/tasks` to view a project's tasks as a sortable, filterable table. Filters and sorting are represented in the URL query string and survive refresh and browser history navigation. Rows navigate to the task reference route; task details are reserved for TL-122. The table reuses the board's typed task API and mock data, applying filter and sort operations in the frontend until the backend query contract is delivered in TL-125.
+
 ## Staging build and deployment
 
 The frontend is a Vite single-page application hosted on Netlify. The GitHub Actions workflow builds it with Node.js 22 and `npm ci`, then deploys the `dist` directory. Disable Netlify's automatic Git builds for the staging site; GitHub Actions must be the only deployment mechanism.
