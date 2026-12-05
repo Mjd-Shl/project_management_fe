@@ -1,5 +1,6 @@
 import { Archive, ArrowUpRight, Pencil } from 'lucide-react'
 import type { Project } from '../types/apiTypes'
+import { Link } from 'react-router-dom'
 import { MemberAvatar } from './ProjectForm'
 
 type ProjectCardProps = {
@@ -53,7 +54,7 @@ export function ProjectCard({
       </div>
 
       <div className="card-title-row">
-        <h3>{project.name}</h3>
+        <h3><Link to={`/projects/${encodeURIComponent(project.id)}/board`}>{project.name}</Link></h3>
         <ArrowUpRight size={17} className="card-arrow" aria-hidden="true" />
       </div>
       {project.description && <p className="project-description">{project.description}</p>}

@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { db } from '../db'
 import { body, endpoint, noContent, ok, paginate, refuse, requireProject } from '../helpers'
-const columnInput = z.object({ name: z.string().trim().min(1), position: z.number().int().nonnegative(), isDone: z.boolean().default(false) })
+const columnInput = z.object({ name: z.string().trim().min(1).max(60), position: z.number().int().nonnegative(), isDone: z.boolean().default(false) })
 function column(id: string) { return db.columns.find(column => column.id === id) ?? refuse(404, 'NOT_FOUND', 'Column not found.') }
 export const columnHandlers = [
   endpoint('get', '/api/v1/projects/{projectId}/columns', ({ params, request }) => {
