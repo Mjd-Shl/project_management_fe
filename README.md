@@ -11,6 +11,18 @@ npm run dev
 
 Copy `.env.example` to `.env.local`. Set `VITE_USE_MOCKS=true` for development without a backend. Mocking requires both `import.meta.env.DEV` and this flag. The worker starts before React. Production builds never start MSW, exclude the mock code, and remove `mockServiceWorker.js` from the output, even with the flag set to true.
 
+## TL-119 board drag and drop
+
+Open `/projects/website-redesign/board` with `VITE_USE_MOCKS=true`. Drag the grip on a card or column using a mouse; on touch, hold the grip briefly before moving. Keyboard: focus a grip, press Space, use Up/Down for card order and Left/Right to change columns (or reorder columns), then Space to drop or Escape to cancel. Normal page scrolling remains available outside the touch grips. Viewers have no drag handles.
+
+The UI updates optimistically on drop, saves through the typed API client/MSW, and restores the previous order with a toast on failure. Ordering saves are serialized. Original elements stay in place while the overlay moves, and auto-scroll is restricted to the board. Mock ordering survives a board remount/refetch; the existing MSW seed resets on a full browser reload.
+
+**Contract alignment pending TL-121:** this branch follows the TL-119 ticket with an explicitly approved provisional contract: `POST /api/v1/tasks/{taskId}/move` takes `{ columnId, beforeId, afterId }`; `PATCH /api/v1/projects/{projectId}/columns/order` takes `{ columnIds }` containing every project column exactly once. `beforeId` names the following task (insert before it); `afterId` names the preceding task (insert after it). Null represents a column boundary; an unanchored move appends. Mocks reject foreign/self/stale neighbors and invalid column sets before mutating state.
+
+Backend `main` currently documents `PATCH /tasks/{taskId}/move` with `{ columnId, position }` and has no column-order operation. The ticket-shaped schemas and MSW handlers here are provisional, not a claim that backend main already supports them. Confirm the agreed contract, regenerate types and adapt the isolated board API boundary before real API verification after TL-121. No backend changes are included.
+
+`npm run test:board` runs the board API, component, ordering and actual dnd-kit sensor tests. Browser/device checks remain necessary for painted drag appearance and physical touch behavior; DOM geometry tests do not replace those checks.
+
 ## Staging build and deployment
 
 The frontend is a Vite single-page application hosted on Netlify. The GitHub Actions workflow builds it with Node.js 22 and `npm ci`, then deploys the `dist` directory. Disable Netlify's automatic Git builds for the staging site; GitHub Actions must be the only deployment mechanism.

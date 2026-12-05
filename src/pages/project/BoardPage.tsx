@@ -1,9 +1,25 @@
+import { DndContext, DragOverlay } from "@dnd-kit/core";
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import type { UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CheckSquare, MoreHorizontal, Plus } from "lucide-react";
+import {
+  Check,
+  CheckSquare,
+  GripVertical,
+  MoreHorizontal,
+  Plus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
@@ -22,6 +38,7 @@ import {
   taskTitleSchema,
   validBoardDate,
 } from "../../services/boardApi";
+import { useBoardDrag } from "../../services/useBoardDrag";
 import { useBoard } from "../../services/useBoard";
 import type { BoardColumn, BoardData, BoardTask } from "../../types/board";
 
@@ -56,6 +73,8 @@ export default function BoardPage() {
     defaultValues: { name: "" },
   });
   const { data } = board;
+  const drag = useBoardDrag(board);
+  const { dragging } = drag;
   useEffect(() => {
     document.title = `${data?.project.name ?? "Project"} · Board · Taskline`;
   }, [data?.project.name]);
@@ -85,103 +104,187 @@ export default function BoardPage() {
     }
   }
   return (
-    <BoardLayout data={data}>
-      {board.loading ? (
-        <div
-          role="status"
-          aria-label="Loading board"
-          className="flex gap-3 overflow-hidden p-8"
-        >
-          <Skeleton className="h-96 w-[272px] shrink-0" />
-          <Skeleton className="h-96 w-[272px] shrink-0" />
-        </div>
-      ) : !data ? (
-        <EmptyState
-          title="Could not load board"
-          description={board.error}
-          action={<Button onClick={board.reload}>Retry</Button>}
-        />
-      ) : (
-        <>
+    <DndContext
+      sensors={drag.sensors}
+      collisionDetection={drag.collisions}
+      autoScroll={{
+        threshold: { x: 0.15, y: 0.15 },
+        acceleration: 10,
+        canScroll: (element) =>
+          element instanceof HTMLElement &&
+          element.dataset.testid === "board-scroll",
+      }}
+      onDragStart={drag.start}
+      onDragCancel={drag.cancel}
+      onDragEnd={drag.drop}
+      accessibility={{
+        screenReaderInstructions: {
+          draggable:
+            "Press Space to pick up. Use arrow keys to move within or between columns. Press Space to drop, or Escape to cancel.",
+        },
+      }}
+    >
+      <BoardLayout data={data}>
+        {board.loading ? (
           <div
-            role="region"
-            aria-label="Project board"
-            tabIndex={0}
-            className="flex min-h-0 min-w-0 flex-1 items-start gap-3 overflow-auto overscroll-contain px-4 pt-5 pb-8 sm:px-8"
-            data-testid="board-scroll"
+            role="status"
+            aria-label="Loading board"
+            className="flex gap-3 overflow-hidden p-8"
           >
-            {data.columns.map((column, index) => (
-              <Column
-                key={column.id}
-                column={column}
-                index={index}
-                data={data}
-                board={board}
-                quick={quick}
-                editColumn={editColumn}
-                addTask={addTask}
-                onDelete={(column) => {
-                  setDialogProject(projectId);
-                  setDeleting(column);
-                  setDestination("");
-                  setDeleteError("");
-                }}
-              />
-            ))}
-            {data.canEdit && (
-              <Button
-                variant="ghost"
-                className="min-w-32 justify-start! text-ink-3!"
-                disabled={board.columnBusy}
-                onClick={() => editColumn("new")}
-              >
-                <Plus size={16} />
-                Add column
-              </Button>
-            )}
-            {!data.columns.length && !data.canEdit && (
-              <EmptyState
-                title="No columns yet"
-                description="A project editor can add columns and tasks."
-              />
-            )}
+            <Skeleton className="h-96 w-[272px] shrink-0" />
+            <Skeleton className="h-96 w-[272px] shrink-0" />
           </div>
-          <ColumnDialog
-            editing={editing}
-            dialogProject={dialogProject}
-            projectId={projectId}
-            data={data}
-            board={board}
-            setEditing={setEditing}
-            columnForm={columnForm}
-            saveColumn={saveColumn}
+        ) : !data ? (
+          <EmptyState
+            title="Could not load board"
+            description={board.error}
+            action={<Button onClick={board.reload}>Retry</Button>}
           />
-          <DeleteColumnDialog
-            deleting={deleting}
-            dialogProject={dialogProject}
-            projectId={projectId}
-            data={data}
-            board={board}
-            setDeleting={setDeleting}
-            destination={destination}
-            setDestination={setDestination}
-            deleteError={deleteError}
-            setDeleteError={setDeleteError}
-          />
-        </>
+        ) : (
+          <>
+            <div
+              role="region"
+              aria-label="Project board"
+              tabIndex={0}
+              className="flex min-h-0 min-w-0 flex-1 items-start gap-3 overflow-auto overscroll-contain px-4 pt-5 pb-8 sm:px-8"
+              data-testid="board-scroll"
+            >
+              <SortableContext
+                items={data.columns.map((column) => column.id)}
+                strategy={horizontalListSortingStrategy}
+              >
+                {data.columns.map((column, index) => (
+                  <Column
+                    key={column.id}
+                    column={column}
+                    index={index}
+                    data={data}
+                    board={board}
+                    quick={quick}
+                    editColumn={editColumn}
+                    addTask={addTask}
+                    onDelete={(column) => {
+                      setDialogProject(projectId);
+                      setDeleting(column);
+                      setDestination("");
+                      setDeleteError("");
+                    }}
+                  />
+                ))}
+              </SortableContext>
+              {data.canEdit && (
+                <Button
+                  variant="ghost"
+                  className="min-w-32 justify-start! text-ink-3!"
+                  disabled={board.columnBusy}
+                  onClick={() => editColumn("new")}
+                >
+                  <Plus size={16} />
+                  Add column
+                </Button>
+              )}
+              {!data.columns.length && !data.canEdit && (
+                <EmptyState
+                  title="No columns yet"
+                  description="A project editor can add columns and tasks."
+                />
+              )}
+            </div>
+            <ColumnDialog
+              editing={editing}
+              dialogProject={dialogProject}
+              projectId={projectId}
+              data={data}
+              board={board}
+              setEditing={setEditing}
+              columnForm={columnForm}
+              saveColumn={saveColumn}
+            />
+            <DeleteColumnDialog
+              deleting={deleting}
+              dialogProject={dialogProject}
+              projectId={projectId}
+              data={data}
+              board={board}
+              setDeleting={setDeleting}
+              destination={destination}
+              setDestination={setDestination}
+              deleteError={deleteError}
+              setDeleteError={setDeleteError}
+            />
+          </>
+        )}
+      </BoardLayout>
+      {createPortal(
+        <DragOverlay dropAnimation={null}>
+          {dragging && data && dragging.projectId === data.project.id && (
+            <div
+              style={{ width: dragging.width, height: dragging.height }}
+              className="pointer-events-none"
+              aria-hidden="true"
+            >
+              {dragging.kind === "task" ? (
+                <TaskCardContent
+                  task={data.tasks.find((task) => task.id === dragging.id)!}
+                  column={data.columns.find(
+                    (column) =>
+                      column.id ===
+                      data.tasks.find((task) => task.id === dragging.id)
+                        ?.columnId,
+                  )!}
+                  overlay
+                  data={data}
+                  board={board}
+                />
+              ) : (
+                <section
+                  style={{ height: dragging.height }}
+                  className="overflow-hidden rounded-card border border-line bg-surface-2"
+                >
+                  <header className="flex h-11 items-center px-3 text-sm font-semibold">
+                    {
+                      data.columns.find((column) => column.id === dragging.id)
+                        ?.name
+                    }
+                  </header>
+                  {data.tasks
+                    .filter((task) => task.columnId === dragging.id)
+                    .map((task) => (
+                      <div key={task.id} className="px-2 pb-2">
+                        <TaskCardContent
+                          task={task}
+                          column={data.columns.find(
+                            (column) => column.id === task.columnId,
+                          )!}
+                          overlay
+                          data={data}
+                          board={board}
+                        />
+                      </div>
+                    ))}
+                </section>
+              )}
+            </div>
+          )}
+        </DragOverlay>,
+        document.body,
       )}
-    </BoardLayout>
+    </DndContext>
   );
 }
 
 type BoardState = ReturnType<typeof useBoard>;
 type QuickForm = UseFormReturn<{ titles: Record<string, string> }>;
-function TaskCard({
+function TaskCardContent({
   task,
   column,
   data,
   board,
+  handle,
+  overlay = false,
 }: {
+  overlay?: boolean;
+  handle?: ReactNode;
   task: BoardTask;
   column: BoardColumn;
   data: BoardData;
@@ -194,16 +297,16 @@ function TaskCard({
       key={task.id}
       aria-label={`${task.reference}: ${task.title}`}
       aria-busy={pending}
-      {...(data.canEdit && !pending && !board.columnBusy
-        ? {
-            draggable: true,
-            onDragStart: (event: React.DragEvent) =>
-              event.dataTransfer.setData("text/plain", task.id),
-          }
-        : {})}
       className="rounded-control border border-line bg-surface p-3 shadow-card transition-shadow hover:shadow-raised"
     >
       <div className="flex items-center justify-between gap-2">
+        {overlay ? (
+          <span className="inline-flex size-8 shrink-0 items-center justify-center">
+            <GripVertical size={14} />
+          </span>
+        ) : (
+          handle
+        )}
         <span className="font-mono text-[11px] text-ink-3">
           {task.reference}
         </span>
@@ -286,29 +389,90 @@ function TaskCard({
       )}
       {data.canEdit && !pending && (
         <div className="mt-1 flex justify-end">
-          <Dropdown
-            trigger={
-              <IconButton
-                size="sm"
-                disabled={board.columnBusy}
-                icon={<MoreHorizontal size={13} />}
-                label={`Move ${task.reference}`}
-              />
-            }
-            items={data.columns.map((target) => ({
-              id: target.id,
-              label: `Move to ${target.name}`,
-              disabled: target.id === column.id,
-              onSelect: () => {
-                void board
-                  .moveTask(task.id, target.id)
-                  .catch((error) => toast.error(message(error)));
-              },
-            }))}
-          />
+          {overlay ? (
+            <span className="inline-flex size-8 items-center justify-center">
+              <MoreHorizontal size={13} />
+            </span>
+          ) : (
+            <Dropdown
+              trigger={
+                <IconButton
+                  size="sm"
+                  disabled={board.columnBusy}
+                  icon={<MoreHorizontal size={13} />}
+                  label={`Move ${task.reference}`}
+                />
+              }
+              items={data.columns.map((target) => ({
+                id: target.id,
+                label: `Move to ${target.name}`,
+                disabled: target.id === column.id,
+                onSelect: () => {
+                  void board
+                    .moveTask(task.id, target.id)
+                    .catch((error) => toast.error(message(error)));
+                },
+              }))}
+            />
+          )}
         </div>
       )}
     </article>
+  );
+}
+function TaskCard(props: {
+  task: BoardTask;
+  column: BoardColumn;
+  data: BoardData;
+  board: BoardState;
+}) {
+  const { task, data, board } = props;
+  const disabled =
+    !data.canEdit || board.columnBusy || board.pendingTasks.length > 0;
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+    attributes,
+    listeners,
+  } = useSortable({
+    id: task.id,
+    data: { kind: "task", columnId: task.columnId, projectId: data.project.id },
+    disabled,
+  });
+  return (
+    <div
+      ref={(node) => {
+        setNodeRef(node);
+        setActivatorNodeRef(node?.querySelector("button") ?? null);
+      }}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition: transition,
+        opacity: isDragging ? 0 : undefined,
+      }}
+    >
+      <TaskCardContent
+        {...props}
+        handle={
+          data.canEdit ? (
+            <IconButton
+              size="sm"
+              icon={<GripVertical size={14} />}
+              label={`Drag ${task.reference}`}
+              data-drag-id={task.id}
+              data-board-project={data.project.id}
+              className="touch-none cursor-grab"
+              disabled={disabled}
+              {...attributes}
+              {...listeners}
+            />
+          ) : undefined
+        }
+      />
+    </div>
   );
 }
 function Column({
@@ -330,27 +494,49 @@ function Column({
   addTask: (columnId: string) => Promise<void>;
   onDelete: (column: BoardColumn) => void;
 }) {
+  const disabled =
+    !data.canEdit || board.columnBusy || board.pendingTasks.length > 0;
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+    attributes,
+    listeners,
+  } = useSortable({
+    id: column.id,
+    data: { kind: "column", projectId: data.project.id },
+    disabled,
+  });
   return (
     <section
-      key={column.id}
+      ref={(node) => {
+        setNodeRef(node);
+        setActivatorNodeRef(node?.querySelector("button") ?? null);
+      }}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition: transition,
+        opacity: isDragging ? 0 : undefined,
+      }}
       aria-label={column.name}
       className="flex w-[272px] shrink-0 flex-col rounded-card border border-line bg-surface-2"
-      {...(data.canEdit
-        ? {
-            onDragOver: (event: React.DragEvent) => {
-              if (!board.columnBusy) event.preventDefault();
-            },
-            onDrop: (event: React.DragEvent) => {
-              event.preventDefault();
-              const taskId = event.dataTransfer.getData("text/plain");
-              void board
-                .moveTask(taskId, column.id)
-                .catch((error) => toast.error(message(error)));
-            },
-          }
-        : {})}
     >
       <header className="flex h-11 items-center gap-2 pr-1.5 pl-3">
+        {data.canEdit && (
+          <IconButton
+            size="sm"
+            icon={<GripVertical size={14} />}
+            label={`Drag ${column.name} column`}
+            data-drag-id={column.id}
+            data-board-project={data.project.id}
+            className="touch-none cursor-grab"
+            disabled={disabled}
+            {...attributes}
+            {...listeners}
+          />
+        )}
         <span
           className={`size-2 rounded-full ${["bg-ink-3", "bg-info", "bg-violet", "bg-positive"][index % 4]}`}
         />
@@ -393,21 +579,28 @@ function Column({
           />
         )}
       </header>
-      <div className="flex min-h-6 flex-col gap-2 px-2 pb-2">
-        {data.tasks
+      <SortableContext
+        items={data.tasks
           .filter((task) => task.columnId === column.id)
-          .map((task) => {
-            return (
-              <TaskCard
-                key={task.id}
-                task={task}
-                column={column}
-                data={data}
-                board={board}
-              />
-            );
-          })}
-      </div>
+          .map((task) => task.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <div className="flex min-h-6 flex-col gap-2 px-2 pb-2">
+          {data.tasks
+            .filter((task) => task.columnId === column.id)
+            .map((task) => {
+              return (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  column={column}
+                  data={data}
+                  board={board}
+                />
+              );
+            })}
+        </div>
+      </SortableContext>
       {data.canEdit && (
         <form
           aria-label={`Add task to ${column.name}`}

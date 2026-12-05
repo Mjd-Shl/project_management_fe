@@ -1,3 +1,4 @@
+import { placeTask } from "./boardOrdering";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
 import {
@@ -7,6 +8,7 @@ import {
   loadBoard,
   moveBoardTask,
   renameBoardColumn,
+  orderBoardColumns,
   taskTitleSchema,
 } from "./boardApi";
 
@@ -128,46 +130,92 @@ export function useBoard(projectId: string) {
         }));
     }
   }
-  async function moveTask(taskId: string, columnId: string) {
+  async function moveTask(taskId: string, columnId: string, index?: number) {
     const data = writable();
     const original = data.tasks.find((task) => task.id === taskId);
-    if (!original || current.current.pendingTasks.includes(taskId)) return;
+    if (!original || current.current.pendingTasks.length) return;
     if (!data.columns.some((column) => column.id === columnId))
       throw new Error("Column not found.");
-    if (original.columnId === columnId) return;
+    const siblings = data.tasks.filter(
+      (task) => task.columnId === columnId && task.id !== taskId,
+    );
+    const position = Math.max(
+      0,
+      Math.min(index ?? siblings.length, siblings.length),
+    );
+    const originalIndex = data.tasks
+      .filter((task) => task.columnId === columnId)
+      .findIndex((task) => task.id === taskId);
+    if (
+      original.columnId === columnId &&
+      (index === undefined || originalIndex === position)
+    )
+      return;
     const version = generation.current;
+    const tasks = placeTask(data.tasks, taskId, columnId, position);
+    // Serialize ordering mutations so rollback cannot overwrite a later move.
     update((value) => ({
       ...value,
-      data: {
-        ...value.data!,
-        tasks: value.data!.tasks.map((task) =>
-          task.id === taskId ? { ...task, columnId } : task,
-        ),
-      },
+      columnBusy: true,
       pendingTasks: [...value.pendingTasks, taskId],
+      data: { ...value.data!, tasks },
     }));
     try {
-      await moveBoardTask(taskId, columnId);
+      await moveBoardTask(
+        taskId,
+        columnId,
+        siblings[position]?.id ?? null,
+        siblings[position - 1]?.id ?? null,
+      );
     } catch (error) {
       if (generation.current === version)
         update((value) => ({
           ...value,
-          data: {
-            ...value.data!,
-            tasks: value.data!.tasks.map((task) =>
-              task.id === taskId
-                ? { ...task, columnId: original.columnId }
-                : task,
-            ),
-          },
+          data: { ...value.data!, tasks: data.tasks },
         }));
       throw error;
     } finally {
       if (generation.current === version)
         update((value) => ({
           ...value,
+          columnBusy: false,
           pendingTasks: value.pendingTasks.filter((id) => id !== taskId),
         }));
+    }
+  }
+  async function reorderColumns(columnIds: string[]) {
+    const data = writable();
+    if (current.current.pendingTasks.length)
+      throw new Error("Wait for task changes to finish.");
+    if (
+      columnIds.length !== data.columns.length ||
+      new Set(columnIds).size !== columnIds.length ||
+      columnIds.some((id) => !data.columns.some((column) => column.id === id))
+    )
+      throw new Error("Invalid column order.");
+    if (columnIds.every((id, index) => id === data.columns[index].id)) return;
+    const version = generation.current;
+    const columns = columnIds.map((id, position) => ({
+      ...data.columns.find((column) => column.id === id)!,
+      position,
+    }));
+    update((value) => ({
+      ...value,
+      columnBusy: true,
+      data: { ...value.data!, columns },
+    }));
+    try {
+      await orderBoardColumns(projectId, columnIds);
+    } catch (error) {
+      if (generation.current === version)
+        update((value) => ({
+          ...value,
+          data: { ...value.data!, columns: data.columns },
+        }));
+      throw error;
+    } finally {
+      if (generation.current === version)
+        update((value) => ({ ...value, columnBusy: false }));
     }
   }
   async function changeColumn(column: BoardColumn | null, name: string) {
@@ -276,6 +324,7 @@ export function useBoard(projectId: string) {
     reload: () => setRetry((value) => value + 1),
     addTask,
     moveTask,
+    reorderColumns,
     changeColumn,
     removeColumn,
   };

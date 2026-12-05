@@ -324,6 +324,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/columns/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Provisional TL-119: reorder all project columns */
+        patch: operations["patch__api_v1_projects_projectId_columns_order"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -440,6 +457,10 @@ export interface components {
         };
         TaskMoveInput: {
             columnId: string;
+            /** @description ID immediately after the new position (insert before it). Null means no following card. */
+            beforeId?: string | null;
+            /** @description ID immediately before the new position (insert after it). Null means no preceding card. */
+            afterId?: string | null;
         };
         CommentInput: {
             body: string;
@@ -451,6 +472,10 @@ export interface components {
             body: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description Provisional TL-119 ticket mock schema, approved pending backend contract alignment. */
+        ColumnOrderInput: {
+            columnIds: string[];
         };
     };
     responses: never;
@@ -2574,6 +2599,75 @@ export interface operations {
             };
             /** @description API error */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description API error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description API error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description API error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patch__api_v1_projects_projectId_columns_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnOrderInput"];
+            };
+        };
+        responses: {
+            /** @description Column order saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description API error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description API error */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
