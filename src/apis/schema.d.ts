@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/auth/login": {
+    "/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -13,14 +13,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["post__auth_login"];
+        /**
+         * Login a user
+         * @description Authenticate a user using email and password
+         */
+        post: operations["loginUser"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/refresh": {
+    "/auth/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,14 +33,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["post__auth_refresh"];
+        /**
+         * Register a new user
+         * @description Create a new user account using a name, email, and password.
+         */
+        post: operations["registerUser"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/logout": {
+    "/auth/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -45,110 +53,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["post__auth_logout"];
+        /**
+         * Refreshes the access token using the refresh token stored in an HttpOnly cookie
+         * @description generate a new access token using the refresh token stored in an HttpOnly cookie
+         */
+        post: operations["refreshAccessToken"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__auth_me"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__workspaces"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{workspaceId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__workspaces_workspaceId"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{workspaceId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__workspaces_workspaceId_members"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workspaces/{workspaceId}/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__workspaces_workspaceId_projects"];
-        put?: never;
-        post: operations["post__workspaces_workspaceId_projects"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/projects/{projectId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__projects_projectId"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["patch__projects_projectId"];
-        trace?: never;
-    };
-    "/api/v1/projects/{projectId}/archive": {
+    "/auth/logout": {
         parameters: {
             query?: never;
             header?: never;
@@ -157,14 +73,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["post__projects_projectId_archive"];
+        /**
+         * Logout user
+         * @description Logs out the authenticated user and clears the refresh token cookie
+         */
+        post: operations["logoutUser"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects/{projectId}/restore": {
+    "/auth/forgot-password": {
         parameters: {
             query?: never;
             header?: never;
@@ -173,70 +93,50 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["post__projects_projectId_restore"];
+        /**
+         * Request a password reset
+         * @description Allows a user to request a password reset email by providing their registered email address. If an account exists, the backend sends an email containing a password reset link. The response does not reveal whether the email address is registered.
+         */
+        post: operations["forgotPassword"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects/{projectId}/columns": {
+    "/auth/reset-password": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["get__projects_projectId_columns"];
+        get?: never;
         put?: never;
-        post: operations["post__projects_projectId_columns"];
+        /**
+         * Reset user password
+         * @description Reset the user's password using the token received by email.
+         */
+        post: operations["resetPassword"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects/{projectId}/tasks": {
+    "/me": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["get__projects_projectId_tasks"];
+        /**
+         * Get current user
+         * @description Retrieve the profile information of the currently authenticated user using their access token
+         */
+        get: operations["getCurrentUser"];
         put?: never;
-        post: operations["post__projects_projectId_tasks"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/projects/{projectId}/expenses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__projects_projectId_expenses"];
-        put?: never;
-        post: operations["post__projects_projectId_expenses"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/projects/{projectId}/budget": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__projects_projectId_budget"];
-        put: operations["put__projects_projectId_budget"];
         post?: never;
         delete?: never;
         options?: never;
@@ -244,87 +144,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/columns/{columnId}": {
+    "/workspaces": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List the current user's workspaces */
+        get: operations["listWorkspaces"];
         put?: never;
-        post?: never;
-        delete: operations["delete__columns_itemId"];
-        options?: never;
-        head?: never;
-        patch: operations["patch__columns_itemId"];
-        trace?: never;
-    };
-    "/api/v1/tasks/{taskId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["delete__tasks_itemId"];
-        options?: never;
-        head?: never;
-        patch: operations["patch__tasks_itemId"];
-        trace?: never;
-    };
-    "/api/v1/expenses/{expenseId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["delete__expenses_itemId"];
-        options?: never;
-        head?: never;
-        patch: operations["patch__expenses_itemId"];
-        trace?: never;
-    };
-    "/api/v1/tasks/{taskId}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["post__api_v1_tasks_taskId_move"];
+        /** Create a workspace */
+        post: operations["createWorkspace"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tasks/{taskId}/comments": {
+    "/workspaces/{workspaceId}": {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
             cookie?: never;
         };
-        get: operations["get__api_v1_tasks_taskId_comments"];
+        /** Get a workspace */
+        get: operations["getWorkspace"];
         put?: never;
-        post: operations["post__api_v1_tasks_taskId_comments"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a workspace */
+        patch: operations["updateWorkspace"];
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        /** List workspace members */
+        get: operations["listWorkspaceMembers"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/projects/{projectId}/columns/order": {
+    "/workspaces/{workspaceId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a member from a workspace */
+        delete: operations["removeWorkspaceMember"];
+        options?: never;
+        head?: never;
+        /** Update a workspace member's role */
+        patch: operations["updateWorkspaceMemberRole"];
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        /** List workspace invitations */
+        get: operations["listWorkspaceInvitations"];
+        put?: never;
+        /** Invite a member to a workspace */
+        post: operations["inviteWorkspaceMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/invitations/{invitationId}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend a workspace invitation */
+        post: operations["resendWorkspaceInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a workspace invitation */
+        delete: operations["cancelWorkspaceInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -333,160 +293,1037 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Accept a workspace invitation
+         * @description Allows an authenticated user to accept a workspace invitation. The authenticated user's email must match the email address associated with the invitation.
+         */
+        post: operations["acceptWorkspaceInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        /** List workspace labels */
+        get: operations["listWorkspaceLabels"];
+        put?: never;
+        /** Create a workspace label */
+        post: operations["createWorkspaceLabel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceId}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        /** List workspace projects */
+        get: operations["listWorkspaceProjects"];
+        put?: never;
+        /** Create a project */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a project */
+        get: operations["getProject"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Provisional TL-119: reorder all project columns */
-        patch: operations["patch__api_v1_projects_projectId_columns_order"];
+        /** Update a project */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/projects/{projectId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a project */
+        post: operations["archiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhproject123 */
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived project */
+        post: operations["restoreProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        /** List project columns */
+        get: operations["listProjectColumns"];
+        put?: never;
+        /** Create a project column */
+        post: operations["createProjectColumn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/columns/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Reorder project columns */
+        patch: operations["reorderProjectColumns"];
+        trace?: never;
+    };
+    "/projects/{projectId}/columns/{columnId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                columnId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a project column */
+        delete: operations["deleteProjectColumn"];
+        options?: never;
+        head?: never;
+        /** Update a project column */
+        patch: operations["updateProjectColumn"];
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        /** List project tasks */
+        get: operations["listProjectTasks"];
+        put?: never;
+        /** Create a task */
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tasks/reference/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhproject123 */
+                projectId: string;
+                /** @example WEB-18 */
+                reference: string;
+            };
+            cookie?: never;
+        };
+        /** Get a task by its reference */
+        get: operations["getTaskByReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a task */
+        get: operations["getTask"];
+        put?: never;
+        post?: never;
+        /** Delete a task */
+        delete: operations["deleteTask"];
+        options?: never;
+        head?: never;
+        /** Update a task */
+        patch: operations["updateTask"];
+        trace?: never;
+    };
+    "/tasks/{taskId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move a task to another column or position */
+        patch: operations["moveTask"];
+        trace?: never;
+    };
+    "/tasks/{taskId}/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a task's labels */
+        put: operations["updateTaskLabels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** List task checklist items */
+        get: operations["listChecklistItems"];
+        put?: never;
+        /** Add a checklist item */
+        post: operations["createChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/checklist/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a checklist item */
+        delete: operations["deleteChecklistItem"];
+        options?: never;
+        head?: never;
+        /** Update a checklist item */
+        patch: operations["updateChecklistItem"];
+        trace?: never;
+    };
+    "/tasks/{taskId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        /** List task comments */
+        get: operations["listTaskComments"];
+        put?: never;
+        /** Add a comment to a task */
+        post: operations["createTaskComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a comment */
+        delete: operations["deleteComment"];
+        options?: never;
+        head?: never;
+        /** Update a comment */
+        patch: operations["updateComment"];
+        trace?: never;
+    };
+    "/projects/{projectId}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        /** Get project budget */
+        get: operations["getProjectBudget"];
+        /** Create or update project budget */
+        put: operations["updateProjectBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        /** List project expenses */
+        get: operations["listProjectExpenses"];
+        put?: never;
+        /** Create a project expense */
+        post: operations["createProjectExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expenses/{expenseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        /** Get an expense */
+        get: operations["getExpense"];
+        put?: never;
+        post?: never;
+        /** Delete an expense */
+        delete: operations["deleteExpense"];
+        options?: never;
+        head?: never;
+        /** Update an expense */
+        patch: operations["updateExpense"];
         trace?: never;
     };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Member: {
+        User: {
+            /** @example cmhuser123 */
             id: string;
+            /** @example Karine */
             name: string;
-            avatarUrl: string | null;
+            /**
+             * Format: email
+             * @example karine@example.com
+             */
+            email: string;
         };
-        Permissions: {
-            canCreate: boolean;
-            canEdit: boolean;
-            canArchive: boolean;
-            canViewArchived: boolean;
-        };
-        ProjectInput: {
-            name: string;
-            key: string;
-            color: string;
-            description: string;
-            memberIds: string[];
+        LoginResponse: {
+            data: {
+                /** @example example-access-token */
+                accessToken: string;
+                user: components["schemas"]["User"];
+            };
         };
         Project: {
+            /** @example cmhproject123 */
             id: string;
+            /** @example cmhworkspace123 */
+            workspaceId: string;
+            /** @example Website Redesign */
             name: string;
+            /** @example WEB */
             key: string;
+            /** @example #FF5733 */
             color: string;
-            description: string;
-            openTaskCount: number;
-            progress: number;
-            members: components["schemas"]["Member"][];
-            archived: boolean;
-        };
-        Workspace: {
-            id: string;
-            name: string;
-        };
-        ColumnInput: {
-            name: string;
-            position: number;
-            /** @default false */
-            isDone: boolean;
-        };
-        Column: {
-            id: string;
-            projectId: string;
-            name: string;
-            position: number;
-            isDone: boolean;
-        };
-        TaskInput: {
-            title: string;
-            description: string;
-            columnId: string;
-            assigneeId: string | null;
-            dueDate: string | null;
+            /** @example Redesign the company website */
+            description: string | null;
+            /**
+             * Format: date-time
+             * @example null
+             */
+            archivedAt: string | null;
+            /** @example cmhuser123 */
+            createdById: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            updatedAt: string;
         };
         Task: {
+            /** @example cmhtask123 */
             id: string;
+            /** @example cmhproject123 */
             projectId: string;
-            title: string;
-            description: string;
+            /** @example cmhcolumn123 */
             columnId: string;
-            assigneeId: string | null;
+            /**
+             * @description Sequential task number within the project.
+             * @example 18
+             */
+            number: number;
+            /**
+             * @description Derived from the project key and task number.
+             * @example WEB-18
+             */
+            readonly reference: string;
+            /** @example Implement login page */
+            title: string;
+            /** @example Create the login interface */
+            description: string | null;
+            /**
+             * @example HIGH
+             * @enum {string}
+             */
+            priority: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
+            /**
+             * @description Fractional-index key used to order tasks within a column.
+             * @example a1V
+             */
+            position: string;
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
             dueDate: string | null;
+            /** @example cmhuser123 */
+            creatorId: string | null;
+            /**
+             * Format: date-time
+             * @example null
+             */
+            completedAt: string | null;
+            /** @example null */
+            completedById: string | null;
+            assignees: components["schemas"]["User"][];
+            labels: components["schemas"]["Label"][];
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-28T12:00:00Z
+             */
+            updatedAt: string;
         };
-        BudgetInput: {
-            amount: number;
-            currency: string;
+        Workspace: {
+            /** @example cmhworkspace123 */
+            id: string;
+            /** @example Software Development Team */
+            name: string;
+            /** @example software-development-team */
+            slug: string;
+            /** @example cmhuser123 */
+            ownerId: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-28T12:00:00Z
+             */
+            updatedAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+        };
+        CreateWorkspaceRequest: {
+            /** @example Software Development Team */
+            name: string;
+        };
+        UpdateWorkspaceRequest: {
+            /** @example Product Development Team */
+            name?: string;
+        };
+        WorkspaceMember: {
+            /** @example cmhmember123 */
+            id: string;
+            user: components["schemas"]["User"];
+            /**
+             * @example MEMBER
+             * @enum {string}
+             */
+            role: "OWNER" | "ADMIN" | "MEMBER";
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            joinedAt: string;
+        };
+        UpdateMemberRoleRequest: {
+            /**
+             * @example ADMIN
+             * @enum {string}
+             */
+            role: "ADMIN" | "MEMBER";
+        };
+        Invitation: {
+            /** @example cmhinvitation123 */
+            id: string;
+            /**
+             * Format: email
+             * @example ali@example.com
+             */
+            email: string;
+            /**
+             * @example MEMBER
+             * @enum {string}
+             */
+            role: "ADMIN" | "MEMBER";
+            /**
+             * @example PENDING
+             * @enum {string}
+             */
+            status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+        };
+        CreateInvitationRequest: {
+            /**
+             * Format: email
+             * @example ali@example.com
+             */
+            email: string;
+            /**
+             * @example MEMBER
+             * @enum {string}
+             */
+            role: "ADMIN" | "MEMBER";
+        };
+        CreateProjectRequest: {
+            /** @example Website Redesign */
+            name: string;
+            /**
+             * @description Unique project key within the workspace.
+             * @example WEB
+             */
+            key: string;
+            /** @example #FF5733 */
+            color: string;
+            /** @example Redesign the company website */
+            description?: string | null;
+        };
+        UpdateProjectRequest: {
+            /** @example Website Redesign V2 */
+            name?: string;
+            /** @example #33FF57 */
+            color?: string;
+            /** @example Updated project description */
+            description?: string | null;
+        };
+        Column: {
+            /** @example cmhcolumn123 */
+            id: string;
+            /** @example cmhproject123 */
+            projectId: string;
+            /** @example To Do */
+            name: string;
+            /**
+             * @description Fractional-index key used to order columns within a project.
+             * @example a0
+             */
+            position: string;
+            /** @example false */
+            isDone: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            updatedAt: string;
+        };
+        CreateColumnRequest: {
+            /** @example In Review */
+            name: string;
+            /**
+             * @default false
+             * @example false
+             */
+            isDone: boolean;
+        };
+        UpdateColumnRequest: {
+            /** @example Ready for Review */
+            name?: string;
+            /** @example true */
+            isDone?: boolean;
+        };
+        ReorderColumnsRequest: {
+            /**
+             * @example [
+             *       "cmhcolumn456",
+             *       "cmhcolumn123"
+             *     ]
+             */
+            orderedColumnIds: string[];
+        };
+        CreateTaskRequest: {
+            /** @example cmhcolumn123 */
+            columnId: string;
+            /** @example Implement login page */
+            title: string;
+            /** @example Create the login interface */
+            description?: string;
+            /**
+             * @example [
+             *       "cmhuser123"
+             *     ]
+             */
+            assigneeIds?: string[];
+            /**
+             * @default MEDIUM
+             * @example HIGHEST
+             * @enum {string}
+             */
+            priority: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            dueDate?: string | null;
+        };
+        UpdateTaskRequest: {
+            /** @example Implement and test login page */
+            title?: string;
+            /** @example Updated task description */
+            description?: string | null;
+            /**
+             * @example [
+             *       "cmhuser456"
+             *     ]
+             */
+            assigneeIds?: string[];
+            /**
+             * @example HIGHEST
+             * @enum {string}
+             */
+            priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
+            /**
+             * Format: date
+             * @example 2026-12-03
+             */
+            dueDate?: string | null;
+        };
+        MoveTaskRequest: {
+            /** @example cmhcolumn456 */
+            columnId: string;
+            /**
+             * @description Fractional-index key used to order tasks within a column.
+             * @example a1v
+             */
+            position: string;
+        };
+        Label: {
+            /** @example cmhlabel123 */
+            id: string;
+            /** @example cmhworkspace123 */
+            workspaceId: string;
+            /** @example Bug */
+            name: string;
+            /** @example #FF0000 */
+            color: string;
+        };
+        CreateLabelRequest: {
+            /** @example Bug */
+            name: string;
+            /** @example #FF0000 */
+            color: string;
+        };
+        ChecklistItem: {
+            /** @example cmhcheck123 */
+            id: string;
+            /** @example cmhtask123 */
+            taskId: string;
+            /** @example Create login form */
+            content: string;
+            /** @example false */
+            isChecked: boolean;
+            /**
+             * @description Fractional-index key used to order checklist items within a task.
+             * @example a1V
+             */
+            position: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            updatedAt: string;
+        };
+        CreateChecklistItemRequest: {
+            /** @example Add form validation */
+            content: string;
+        };
+        UpdateChecklistItemRequest: {
+            /** @example Add client-side validation */
+            content?: string;
+            /** @example true */
+            isChecked?: boolean;
+        };
+        Comment: {
+            /** @example cmhcomment123 */
+            id: string;
+            /** @example cmhtask123 */
+            taskId: string;
+            /** @example cmhuser123 */
+            authorId: string | null;
+            /** @example The login form is ready for review. */
+            body: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @example null
+             */
+            editedAt: string | null;
+        };
+        CreateCommentRequest: {
+            /** @example The login form is ready for review. */
+            body: string;
+        };
+        UpdateCommentRequest: {
+            /** @example Updated comment text. */
+            body: string;
         };
         Budget: {
+            /** @example cmhbudget123 */
             id: string;
+            /** @example cmhproject123 */
             projectId: string;
-            amount: number;
+            /**
+             * @description Decimal monetary amount represented as a string
+             * @example 10000.00
+             */
+            amount: string;
+            /**
+             * @description Three-letter uppercae currency code (ISO 4217)
+             * @example USD
+             */
+            currency: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            updatedAt: string;
+        };
+        UpdateBudgetRequest: {
+            /** @example 10000.00 */
+            amount: string;
+            /** @example USD */
             currency: string;
         };
-        ExpenseInput: {
-            description: string;
-            amount: number;
-            date: string;
-        };
         Expense: {
+            /** @example cmhexpense123 */
             id: string;
+            /** @example cmhproject123 */
             projectId: string;
-            description: string;
-            amount: number;
-            date: string;
+            /** @example Design software subscription */
+            title: string;
+            /** @example 49.99 */
+            amount: string;
+            /** @example USD */
+            currency: string;
+            /** @example SOFTWARE */
+            category: string;
+            /**
+             * Format: date
+             * @example 2026-11-27
+             */
+            expenseDate: string;
+            /** @example Monthly design software subscription */
+            description?: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-11-27T10:00:00Z
+             */
+            createdAt: string;
         };
-        Credentials: {
-            email: string;
-            password: string;
+        CreateExpenseRequest: {
+            /** @example Design software subscription */
+            title: string;
+            /** @example 49.99 */
+            amount: string;
+            /** @example USD */
+            currency: string;
+            /** @example SOFTWARE */
+            category: string;
+            /**
+             * Format: date
+             * @example 2026-11-27
+             */
+            expenseDate: string;
+            /** @example Monthly design software subscription */
+            description?: string;
         };
-        Session: {
-            accessToken: string;
-            user: components["schemas"]["Member"];
+        UpdateExpenseRequest: {
+            /** @example Updated software subscription */
+            title?: string;
+            /** @example 59.99 */
+            amount?: string;
+            /** @example USD */
+            currency?: string;
+            /** @example SOFTWARE */
+            category?: string;
+            /**
+             * Format: date
+             * @example 2026-11-28
+             */
+            expenseDate?: string;
+            /** @example Updated subscription description */
+            description?: string | null;
         };
-        ApiError: {
+        PaginationMeta: {
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            pageSize: number;
+            /** @example 150 */
+            total: number;
+        };
+        ErrorResponse: {
             error: {
+                /** @example VALIDATION_ERROR */
                 code: string;
+                /** @example Validation failed */
                 message: string;
+                /**
+                 * @example {
+                 *       "email": "Invalid email address"
+                 *     }
+                 */
                 fields?: {
-                    [key: string]: string[];
+                    [key: string]: string;
                 };
             };
         };
-        PaginationMeta: {
-            page: number;
-            perPage: number;
-            total: number;
-            totalPages: number;
+    };
+    responses: {
+        /** @description The request is invalid */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "message": "Validation failed",
+                 *         "fields": {
+                 *           "email": "Invalid email address"
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
         };
-        ProjectMeta: components["schemas"]["PaginationMeta"] & {
-            permissions: components["schemas"]["Permissions"];
+        /** @description Authentication is required or invalid */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UNAUTHORIZED",
+                 *         "message": "Authentication is required"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
         };
-        TaskMoveInput: {
-            columnId: string;
-            /** @description ID immediately after the new position (insert before it). Null means no following card. */
-            beforeId?: string | null;
-            /** @description ID immediately before the new position (insert after it). Null means no preceding card. */
-            afterId?: string | null;
+        /** @description The user does not have permission */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "FORBIDDEN",
+                 *         "message": "You do not have permission to perform this action"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
         };
-        CommentInput: {
-            body: string;
+        /** @description The requested resource was not found */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "resource not found"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
         };
-        Comment: {
-            id: string;
-            taskId: string;
-            authorId: string;
-            body: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /** @description Provisional TL-119 ticket mock schema, approved pending backend contract alignment. */
-        ColumnOrderInput: {
-            columnIds: string[];
+        /** @description The request conflicts with existing data */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "CONFLICT",
+                 *         "message": "a conflict occurred"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
         };
     };
-    responses: never;
-    parameters: never;
+    parameters: {
+        /** @description Page number, starting from 1 */
+        Page: number;
+        /** @description Number of items per page (maximum 100) */
+        PageSize: number;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    post__auth_login: {
+    loginUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -495,69 +1332,99 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Credentials"];
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @example karine@example.com
+                     */
+                    email: string;
+                    /**
+                     * Format: password
+                     * @example MyPassword123
+                     */
+                    password: string;
+                };
             };
         };
         responses: {
-            /** @description Success */
+            /** @description Login successful */
             200: {
                 headers: {
+                    /** @description Sets the HttpOnly refresh token cookie */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        data: components["schemas"]["Session"];
-                    };
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "accessToken": "example-access-token",
+                     *         "user": {
+                     *           "id": "cmhuser123",
+                     *           "name": "Karine",
+                     *           "email": "karine@example.com"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    registerUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Karine */
+                    name: string;
+                    /**
+                     * Format: email
+                     * @example karine@example.com
+                     */
+                    email: string;
+                    /**
+                     * Format: password
+                     * @example MyPassword123
+                     */
+                    password: string;
                 };
             };
         };
+        responses: {
+            /** @description User created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhuser123",
+                     *         "name": "Karine",
+                     *         "email": "karine@example.com"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["User"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            409: components["responses"]["Conflict"];
+        };
     };
-    post__auth_refresh: {
+    refreshAccessToken: {
         parameters: {
             query?: never;
             header?: never;
@@ -566,65 +1433,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Access token refreshed successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "accessToken": "new-access-token"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
-                        data: components["schemas"]["Session"];
+                        data: {
+                            /** @example new-access-token */
+                            accessToken: string;
+                        };
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
         };
     };
-    post__auth_logout: {
+    logoutUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -633,61 +1466,122 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
-            204: {
+            /** @description user logged out successfully */
+            200: {
                 headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
-                headers: {
+                    /** @description Clears the refresh token cookie */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Logged out successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @example logged out successfully */
+                            message: string;
+                        };
+                    };
                 };
             };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @example karine@example.com
+                     */
+                    email: string;
                 };
             };
         };
+        responses: {
+            /** @description Password reset request processed successfully. The response does not reveal whether the email address exists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "If an account exists, a password reset email has been sent"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @example If an account exists, a password reset email has been sent */
+                            message: string;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+        };
     };
-    get__auth_me: {
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example reset-token-example */
+                    token: string;
+                    /**
+                     * Format: password
+                     * @example NewPassword123
+                     */
+                    newPassword: string;
+                };
+            };
+        };
+        responses: {
+            /** @description password has been reset successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Password has been reset successfully."
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @example Password has been reset successfully. */
+                            message: string;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getCurrentUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -696,70 +1590,36 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description User profile retrieved successfully. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhuser123",
+                     *         "name": "karine",
+                     *         "email": "karine@example.com"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
-                        data: components["schemas"]["Member"];
+                        data: components["schemas"]["User"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
         };
     };
-    get__workspaces: {
+    listWorkspaces: {
         parameters: {
             query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
             };
             header?: never;
             path?: never;
@@ -767,66 +1627,371 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Workspaces retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhworkspace123",
+                     *           "name": "Software Development Team",
+                     *           "slug": "software-development-team",
+                     *           "ownerId": "cmhuser123",
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Workspace"][];
                         meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
         };
     };
-    get__workspaces_workspaceId: {
+    createWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Software Development Team"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Workspace created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhworkspace123",
+                     *         "name": "Software Development Team",
+                     *         "slug": "software-development-team",
+                     *         "ownerId": "cmhuser123",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Workspace"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhworkspace123",
+                     *         "name": "Software Development Team",
+                     *         "ownerId": "cmhuser123",
+                     *         "slug": "software-development-team",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Workspace"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Product Development Team"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Workspace updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhworkspace123",
+                     *         "name": "Product Development Team",
+                     *         "ownerId": "cmhuser123",
+                     *         "slug": "product-development-team",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Workspace"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listWorkspaceMembers: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace members retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhmember123",
+                     *           "user": {
+                     *             "id": "cmhuser123",
+                     *             "name": "Karine",
+                     *             "email": "karine@example.com"
+                     *           },
+                     *           "role": "OWNER",
+                     *           "joinedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceMember"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeWorkspaceMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Member removed successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Member removed successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateWorkspaceMemberRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "role": "ADMIN"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateMemberRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description Member role updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhmember123",
+                     *         "user": {
+                     *           "id": "cmhuser456",
+                     *           "name": "Ali",
+                     *           "email": "ali@example.com"
+                     *         },
+                     *         "role": "ADMIN",
+                     *         "joinedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceMember"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listWorkspaceInvitations: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitations retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhinvitation123",
+                     *           "email": "ali@example.com",
+                     *           "role": "MEMBER",
+                     *           "status": "PENDING",
+                     *           "createdAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Invitation"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    inviteWorkspaceMember: {
         parameters: {
             query?: never;
             header?: never;
@@ -835,146 +2000,289 @@ export interface operations {
             };
             cookie?: never;
         };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "ali@example.com",
+                 *       "role": "MEMBER"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Invitation created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhinvitation123",
+                     *         "email": "ali@example.com",
+                     *         "role": "MEMBER",
+                     *         "status": "PENDING",
+                     *         "createdAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Invitation"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resendWorkspaceInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invitationId: string;
+            };
+            cookie?: never;
+        };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Invitation resent successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhinvitation123",
+                     *         "email": "ali@example.com",
+                     *         "role": "MEMBER",
+                     *         "status": "PENDING",
+                     *         "createdAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
-                        data: components["schemas"]["Workspace"];
+                        data: components["schemas"]["Invitation"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelWorkspaceInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation cancelled successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Invitation cancelled successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
                 };
             };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    acceptWorkspaceInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "invitation-token-example"
+                 *     }
+                 */
+                "application/json": {
+                    /** @example invitation-token-example */
+                    token: string;
                 };
             };
         };
+        responses: {
+            /** @description Invitation accepted successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhmember123",
+                     *         "user": {
+                     *           "id": "cmhuser456",
+                     *           "name": "Ali",
+                     *           "email": "ali@example.com"
+                     *         },
+                     *         "role": "MEMBER",
+                     *         "joinedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceMember"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
     };
-    get__workspaces_workspaceId_members: {
+    listWorkspaceLabels: {
         parameters: {
             query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
             };
             header?: never;
             path: {
+                /** @example cmhworkspace123 */
                 workspaceId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Workspace labels retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhlabel123",
+                     *           "workspaceId": "cmhworkspace123",
+                     *           "name": "Bug",
+                     *           "color": "#FF0000"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
                     "application/json": {
-                        data: components["schemas"]["Member"][];
+                        data: components["schemas"]["Label"][];
                         meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    get__workspaces_workspaceId_projects: {
+    createWorkspaceLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhworkspace123 */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Bug",
+                 *       "color": "#FF0000"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateLabelRequest"];
+            };
+        };
+        responses: {
+            /** @description Workspace label created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhlabel123",
+                     *         "workspaceId": "cmhworkspace123",
+                     *         "name": "Bug",
+                     *         "color": "#FF0000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Label"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listWorkspaceProjects: {
         parameters: {
             query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
+                /**
+                 * @description Filter projects by archived status (true for archived, false for active)
+                 * @example false
+                 */
                 archived?: boolean;
             };
             header?: never;
@@ -985,66 +2293,47 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Projects retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhproject123",
+                     *           "workspaceId": "cmhworkspace123",
+                     *           "name": "Website Redesign",
+                     *           "key": "WEB",
+                     *           "color": "#FF5733",
+                     *           "description": "Redesign the company website",
+                     *           "archivedAt": null,
+                     *           "createdById": "cmhuser123",
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Project"][];
-                        meta: components["schemas"]["ProjectMeta"];
+                        meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    post__workspaces_workspaceId_projects: {
+    createProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -1055,69 +2344,53 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectInput"];
+                /**
+                 * @example {
+                 *       "name": "Website Redesign",
+                 *       "key": "WEB",
+                 *       "color": "#FF5733",
+                 *       "description": "Redesign the company website"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateProjectRequest"];
             };
         };
         responses: {
-            /** @description Success */
-            200: {
+            /** @description Project created successfully */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhproject123",
+                     *         "workspaceId": "cmhworkspace123",
+                     *         "name": "Website Redesign",
+                     *         "key": "WEB",
+                     *         "description": "Redesign the company website",
+                     *         "color": "#FF5733",
+                     *         "archivedAt": null,
+                     *         "createdById": "cmhuser123",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Project"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
-    get__projects_projectId: {
+    getProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -1128,65 +2401,39 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Project retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhproject123",
+                     *         "workspaceId": "cmhworkspace123",
+                     *         "name": "Website Redesign",
+                     *         "key": "WEB",
+                     *         "description": "Redesign the company website",
+                     *         "color": "#FF5733",
+                     *         "archivedAt": null,
+                     *         "createdById": "cmhuser123",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Project"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    patch__projects_projectId: {
+    updateProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -1197,69 +2444,51 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectInput"];
+                /**
+                 * @example {
+                 *       "name": "Website Redesign V2",
+                 *       "description": "Updated website redesign project",
+                 *       "color": "#FF5733"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateProjectRequest"];
             };
         };
         responses: {
-            /** @description Success */
+            /** @description Project updated successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhproject123",
+                     *         "workspaceId": "cmhworkspace123",
+                     *         "name": "Website Redesign V2",
+                     *         "key": "WEB",
+                     *         "description": "Updated website redesign project",
+                     *         "color": "#FF5733",
+                     *         "archivedAt": null,
+                     *         "createdById": "cmhuser123",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Project"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    post__projects_projectId_archive: {
+    archiveProject: {
         parameters: {
             query?: never;
             header?: never;
@@ -1270,200 +2499,136 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    post__projects_projectId_restore: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    get__projects_projectId_columns: {
-        parameters: {
-            query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
-            };
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
+            /** @description Project archived successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhproject123",
+                     *         "workspaceId": "cmhworkspace123",
+                     *         "name": "Website Redesign",
+                     *         "key": "WEB",
+                     *         "color": "#FF5733",
+                     *         "description": "Redesign the company website",
+                     *         "archivedAt": "2026-11-27T10:00:00Z",
+                     *         "createdById": "cmhuser123",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Project"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    restoreProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhproject123 */
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Project restored successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhproject123",
+                     *         "workspaceId": "cmhworkspace123",
+                     *         "name": "Website Redesign",
+                     *         "key": "WEB",
+                     *         "color": "#FF5733",
+                     *         "description": "Redesign the company website",
+                     *         "archivedAt": null,
+                     *         "createdById": "cmhuser123",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Project"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listProjectColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Columns retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhcolumn123",
+                     *           "projectId": "cmhproject123",
+                     *           "name": "To Do",
+                     *           "position": "a0",
+                     *           "isDone": false,
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         },
+                     *         {
+                     *           "id": "cmhcolumn456",
+                     *           "projectId": "cmhproject123",
+                     *           "name": "In Progress",
+                     *           "position": "a1",
+                     *           "isDone": false,
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Column"][];
-                        meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    post__projects_projectId_columns: {
+    createProjectColumn: {
         parameters: {
             query?: never;
             header?: never;
@@ -1474,76 +2639,215 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ColumnInput"];
+                /**
+                 * @example {
+                 *       "name": "In Review"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateColumnRequest"];
             };
         };
         responses: {
-            /** @description Success */
-            200: {
+            /** @description Column created successfully */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhcolumn789",
+                     *         "projectId": "cmhproject123",
+                     *         "name": "In Review",
+                     *         "position": "a2",
+                     *         "isDone": false,
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Column"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
-    get__projects_projectId_tasks: {
+    reorderProjectColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "orderedColumnIds": [
+                 *         "cmhcolumn456",
+                 *         "cmhcolumn123",
+                 *         "cmhcolumn789"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReorderColumnsRequest"];
+            };
+        };
+        responses: {
+            /** @description Columns reordered successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhcolumn456",
+                     *           "projectId": "cmhproject123",
+                     *           "name": "In Progress",
+                     *           "position": "a0",
+                     *           "isDone": false,
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         },
+                     *         {
+                     *           "id": "cmhcolumn123",
+                     *           "projectId": "cmhproject123",
+                     *           "name": "To Do",
+                     *           "position": "a1",
+                     *           "isDone": false,
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Column"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteProjectColumn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                columnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Column deleted successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Column deleted successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateProjectColumn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                columnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Ready for Review"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateColumnRequest"];
+            };
+        };
+        responses: {
+            /** @description Column updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhcolumn789",
+                     *         "projectId": "cmhproject123",
+                     *         "name": "Ready for Review",
+                     *         "position": "a2",
+                     *         "isDone": false,
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Column"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listProjectTasks: {
         parameters: {
             query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
                 columnId?: string;
                 assigneeId?: string;
+                priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
+                /** @description Search tasks by title or description */
+                search?: string;
+                sortBy?: "createdAt" | "updatedAt" | "dueDate" | "title" | "priority" | "position";
+                sortOrder?: "asc" | "desc";
             };
             header?: never;
             path: {
@@ -1553,66 +2857,60 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Tasks retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhtask123",
+                     *           "projectId": "cmhproject123",
+                     *           "columnId": "cmhcolumn123",
+                     *           "title": "Implement login page",
+                     *           "description": "Create the login interface",
+                     *           "assignees": [
+                     *             {
+                     *               "id": "cmhuser123",
+                     *               "name": "karine",
+                     *               "email": "karine@example.com"
+                     *             }
+                     *           ],
+                     *           "priority": "HIGH",
+                     *           "dueDate": "2026-12-01",
+                     *           "number": 18,
+                     *           "reference": "WEB-18",
+                     *           "position": "a1V",
+                     *           "creatorId": "cmhuser123",
+                     *           "completedAt": null,
+                     *           "completedById": null,
+                     *           "labels": [],
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Task"][];
                         meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    post__projects_projectId_tasks: {
+    createTask: {
         parameters: {
             query?: never;
             header?: never;
@@ -1623,859 +2921,612 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TaskInput"];
+                /**
+                 * @example {
+                 *       "columnId": "cmhcolumn123",
+                 *       "title": "Implement login page",
+                 *       "description": "Create the login interface",
+                 *       "assigneeIds": [
+                 *         "cmhuser123"
+                 *       ],
+                 *       "priority": "HIGH",
+                 *       "dueDate": "2026-12-01"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateTaskRequest"];
             };
         };
         responses: {
-            /** @description Success */
-            200: {
+            /** @description Task created successfully */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhtask123",
+                     *         "projectId": "cmhproject123",
+                     *         "columnId": "cmhcolumn123",
+                     *         "title": "Implement login page",
+                     *         "description": "Create the login interface",
+                     *         "assignees": [
+                     *           {
+                     *             "id": "cmhuser123",
+                     *             "name": "karine",
+                     *             "email": "karine@example.com"
+                     *           }
+                     *         ],
+                     *         "priority": "HIGH",
+                     *         "dueDate": "2026-12-01",
+                     *         "number": 18,
+                     *         "reference": "WEB-18",
+                     *         "position": "a1V",
+                     *         "creatorId": "cmhuser123",
+                     *         "completedAt": null,
+                     *         "completedById": null,
+                     *         "labels": [],
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Task"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getTaskByReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example cmhproject123 */
+                projectId: string;
+                /** @example WEB-18 */
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Task retrieved successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhtask123",
+                     *         "projectId": "cmhproject123",
+                     *         "columnId": "cmhcolumn123",
+                     *         "number": 18,
+                     *         "reference": "WEB-18",
+                     *         "title": "Implement login page",
+                     *         "description": "Create the login interface",
+                     *         "priority": "HIGH",
+                     *         "position": "a1V",
+                     *         "dueDate": "2026-12-01",
+                     *         "creatorId": "cmhuser123",
+                     *         "completedAt": null,
+                     *         "completedById": null,
+                     *         "assignees": [
+                     *           {
+                     *             "id": "cmhuser123",
+                     *             "name": "Karine",
+                     *             "email": "karine@example.com"
+                     *           }
+                     *         ],
+                     *         "labels": [],
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Task"];
+                    };
                 };
             };
-            /** @description API error */
-            401: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Task retrieved successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhtask123",
+                     *         "projectId": "cmhproject123",
+                     *         "columnId": "cmhcolumn123",
+                     *         "title": "Implement login page",
+                     *         "description": "Create the login interface",
+                     *         "assignees": [
+                     *           {
+                     *             "id": "cmhuser123",
+                     *             "name": "karine",
+                     *             "email": "karine@example.com"
+                     *           }
+                     *         ],
+                     *         "priority": "HIGH",
+                     *         "dueDate": "2026-12-01",
+                     *         "number": 18,
+                     *         "reference": "WEB-18",
+                     *         "position": "a1V",
+                     *         "creatorId": "cmhuser123",
+                     *         "completedAt": null,
+                     *         "completedById": null,
+                     *         "labels": [],
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Task"];
+                    };
                 };
             };
-            /** @description API error */
-            404: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Task deleted successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Task deleted successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
                 };
             };
-            /** @description API error */
-            409: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Implement and test login page",
+                 *       "priority": "HIGHEST",
+                 *       "dueDate": "2026-12-03"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Task updated successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhtask123",
+                     *         "projectId": "cmhproject123",
+                     *         "columnId": "cmhcolumn123",
+                     *         "title": "Implement and test login page",
+                     *         "description": "Create the login interface",
+                     *         "assignees": [
+                     *           {
+                     *             "id": "cmhuser123",
+                     *             "name": "karine",
+                     *             "email": "karine@example.com"
+                     *           }
+                     *         ],
+                     *         "priority": "HIGHEST",
+                     *         "dueDate": "2026-12-03",
+                     *         "number": 18,
+                     *         "reference": "WEB-18",
+                     *         "position": "a1V",
+                     *         "creatorId": "cmhuser123",
+                     *         "completedAt": null,
+                     *         "completedById": null,
+                     *         "labels": [],
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Task"];
+                    };
                 };
             };
-            /** @description API error */
-            500: {
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    moveTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "columnId": "cmhcolumn456",
+                 *       "position": "a1"
+                 *     }
+                 */
+                "application/json": components["schemas"]["MoveTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Task moved successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhtask123",
+                     *         "projectId": "cmhproject123",
+                     *         "columnId": "cmhcolumn456",
+                     *         "title": "Implement login page",
+                     *         "description": "Create the login interface",
+                     *         "assignees": [
+                     *           {
+                     *             "id": "cmhuser123",
+                     *             "name": "karine",
+                     *             "email": "karine@gmail.com"
+                     *           }
+                     *         ],
+                     *         "number": 18,
+                     *         "reference": "WEB-18",
+                     *         "creatorId": "cmhuser123",
+                     *         "completedAt": null,
+                     *         "completedById": null,
+                     *         "labels": [],
+                     *         "priority": "HIGHEST",
+                     *         "dueDate": "2026-12-01",
+                     *         "position": "a1V",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Task"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateTaskLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "labelIds": [
+                 *         "cmhlabel123",
+                 *         "cmhlabel456"
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    labelIds: string[];
                 };
             };
         };
+        responses: {
+            /** @description Task labels updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhlabel123",
+                     *           "name": "Bug",
+                     *           "color": "#FF0000",
+                     *           "workspaceId": "cmhworkspace123"
+                     *         },
+                     *         {
+                     *           "id": "cmhlabel456",
+                     *           "name": "Frontend",
+                     *           "color": "#0000FF",
+                     *           "workspaceId": "cmhworkspace123"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Label"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
     };
-    get__projects_projectId_expenses: {
+    listChecklistItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checklist items retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhcheck123",
+                     *           "taskId": "cmhtask123",
+                     *           "content": "Create login form",
+                     *           "isChecked": false,
+                     *           "position": "a0",
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         },
+                     *         {
+                     *           "id": "cmhcheck456",
+                     *           "taskId": "cmhtask123",
+                     *           "content": "Add form validation",
+                     *           "isChecked": false,
+                     *           "position": "a1",
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "updatedAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ChecklistItem"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "content": "Add form validation"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateChecklistItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Checklist item created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhcheck456",
+                     *         "taskId": "cmhtask123",
+                     *         "content": "Add form validation",
+                     *         "isChecked": false,
+                     *         "position": "a1",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ChecklistItem"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checklist item deleted successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Checklist item deleted successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "content": "Add client-side form validation",
+                 *       "isChecked": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateChecklistItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Checklist item updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhcheck456",
+                     *         "taskId": "cmhtask123",
+                     *         "content": "Add client-side form validation",
+                     *         "isChecked": true,
+                     *         "position": "a1",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ChecklistItem"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listTaskComments: {
         parameters: {
             query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
-            };
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Expense"][];
-                        meta: components["schemas"]["PaginationMeta"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    post__projects_projectId_expenses: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpenseInput"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Expense"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    get__projects_projectId_budget: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Budget"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    put__projects_projectId_budget: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BudgetInput"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Budget"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    delete__columns_itemId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                columnId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    patch__columns_itemId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                columnId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ColumnInput"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Column"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    delete__tasks_itemId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taskId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    patch__tasks_itemId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taskId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TaskInput"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Task"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    delete__expenses_itemId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                expenseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    patch__expenses_itemId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                expenseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpenseInput"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Expense"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    post__api_v1_tasks_taskId_move: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taskId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TaskMoveInput"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["Task"];
-                    };
-                };
-            };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    get__api_v1_tasks_taskId_comments: {
-        parameters: {
-            query?: {
-                page?: number;
-                perPage?: number;
-                search?: string;
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
             };
             header?: never;
             path: {
@@ -2485,75 +3536,43 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Comments retrieved successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhcomment123",
+                     *           "taskId": "cmhtask123",
+                     *           "authorId": "cmhuser123",
+                     *           "body": "The login form is ready for review.",
+                     *           "createdAt": "2026-11-27T10:00:00Z",
+                     *           "editedAt": null
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Comment"][];
                         meta: components["schemas"]["PaginationMeta"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    post__api_v1_tasks_taskId_comments: {
+    createTaskComment: {
         parameters: {
             query?: never;
             header?: never;
@@ -2564,78 +3583,168 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentInput"];
+                /**
+                 * @example {
+                 *       "body": "The login form is ready for review."
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateCommentRequest"];
             };
         };
         responses: {
-            /** @description Success */
-            200: {
+            /** @description Comment created successfully */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhcomment123",
+                     *         "taskId": "cmhtask123",
+                     *         "authorId": "cmhuser123",
+                     *         "body": "The login form is ready for review.",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "editedAt": null
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["Comment"];
                     };
                 };
             };
-            /** @description API error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    patch__api_v1_projects_projectId_columns_order: {
+    deleteComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comment deleted successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Comment deleted successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "body": "Updated comment text."
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhcomment123",
+                     *         "taskId": "cmhtask123",
+                     *         "authorId": "cmhuser123",
+                     *         "body": "Updated comment text.",
+                     *         "createdAt": "2026-11-27T10:00:00Z",
+                     *         "editedAt": "2026-11-27T11:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Comment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getProjectBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Project budget retrieved successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhbudget123",
+                     *         "projectId": "cmhproject123",
+                     *         "amount": "10000.00",
+                     *         "currency": "USD",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Budget"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateProjectBudget: {
         parameters: {
             query?: never;
             header?: never;
@@ -2646,62 +3755,290 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ColumnOrderInput"];
+                /**
+                 * @example {
+                 *       "amount": "10000.00",
+                 *       "currency": "USD"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateBudgetRequest"];
             };
         };
         responses: {
-            /** @description Column order saved */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description API error */
-            400: {
+            /** @description Project budget saved successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhbudget123",
+                     *         "projectId": "cmhproject123",
+                     *         "amount": "10000.00",
+                     *         "currency": "USD",
+                     *         "updatedAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Budget"];
+                    };
                 };
             };
-            /** @description API error */
-            401: {
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listProjectExpenses: {
+        parameters: {
+            query?: {
+                /** @description Page number, starting from 1 */
+                page?: components["parameters"]["Page"];
+                /** @description Number of items per page (maximum 100) */
+                pageSize?: components["parameters"]["PageSize"];
+                category?: string;
+                /** @description Filter expenses from this date (inclusive) */
+                startDate?: string;
+                /** @description Filter expenses until this date (inclusive) */
+                endDate?: string;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expenses retrieved successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "cmhexpense123",
+                     *           "projectId": "cmhproject123",
+                     *           "title": "Design software subscription",
+                     *           "amount": "49.99",
+                     *           "currency": "USD",
+                     *           "category": "SOFTWARE",
+                     *           "expenseDate": "2026-11-27",
+                     *           "description": "Monthly design software subscription",
+                     *           "createdAt": "2026-11-27T10:00:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Expense"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
                 };
             };
-            /** @description API error */
-            404: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createProjectExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Design software subscription",
+                 *       "amount": "49.99",
+                 *       "currency": "USD",
+                 *       "category": "SOFTWARE",
+                 *       "expenseDate": "2026-11-27",
+                 *       "description": "Monthly design software subscription"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Expense created successfully */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhexpense123",
+                     *         "projectId": "cmhproject123",
+                     *         "title": "Design software subscription",
+                     *         "amount": "49.99",
+                     *         "currency": "USD",
+                     *         "category": "SOFTWARE",
+                     *         "expenseDate": "2026-11-27",
+                     *         "description": "Monthly design software subscription",
+                     *         "createdAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Expense"];
+                    };
                 };
             };
-            /** @description API error */
-            409: {
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expense retrieved successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhexpense123",
+                     *         "projectId": "cmhproject123",
+                     *         "title": "Design software subscription",
+                     *         "amount": "49.99",
+                     *         "currency": "USD",
+                     *         "category": "SOFTWARE",
+                     *         "expenseDate": "2026-11-27",
+                     *         "description": "Monthly design software subscription",
+                     *         "createdAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Expense"];
+                    };
                 };
             };
-            /** @description API error */
-            500: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Expense deleted successfully */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "message": "Expense deleted successfully"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            message?: string;
+                        };
+                    };
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expenseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Updated software subscription",
+                 *       "amount": "59.99"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Expense updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "cmhexpense123",
+                     *         "projectId": "cmhproject123",
+                     *         "title": "Updated software subscription",
+                     *         "amount": "59.99",
+                     *         "currency": "USD",
+                     *         "category": "SOFTWARE",
+                     *         "expenseDate": "2026-11-27",
+                     *         "description": "Monthly design software subscription",
+                     *         "createdAt": "2026-11-27T10:00:00Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Expense"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

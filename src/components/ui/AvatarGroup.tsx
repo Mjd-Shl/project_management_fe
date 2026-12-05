@@ -33,6 +33,7 @@ export function AvatarGroup({
           key={user.id}
           name={user.name}
           src={user.src}
+          color={user.color}
           size={size}
           className="ring-2 ring-surface"
         />

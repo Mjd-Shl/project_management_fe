@@ -1,6 +1,8 @@
-import type { paths, components } from './schema'
+import type { components } from './schema'
+import type { paths } from './contract'
 
-export type ErrorPayload = components['schemas']['ApiError']['error']
+type BackendError = components['schemas']['ErrorResponse']['error']
+export type ErrorPayload = Omit<BackendError, 'fields'> & { fields?: Record<string, string | string[]> }
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -40,7 +42,7 @@ export function createApiClient(config: { baseUrl?: string; fetch?: typeof fetch
     let value: unknown
     try { value = text ? JSON.parse(text) : undefined } catch { value = undefined }
     if (!response.ok) {
-      const error = (value as components['schemas']['ApiError'] | undefined)?.error
+      const error = (value as { error?: ErrorPayload } | undefined)?.error
       throw new ApiError(response.status, {
         code: typeof error?.code === 'string' ? error.code : 'HTTP_ERROR',
         message: typeof error?.message === 'string' ? error.message : `Request failed (${response.status}).`,
@@ -56,7 +58,7 @@ export function createApiClient(config: { baseUrl?: string; fetch?: typeof fetch
       refreshPromise = (async () => {
         const response = await transport(url('/api/v1/auth/refresh'), { method: 'POST', credentials: 'include', headers: { Accept: 'application/json' } })
         if ((response.status === 401 || response.status === 403) && version === sessionVersion) signOut()
-        const session = await read(response) as { data: components['schemas']['Session'] }
+        const session = await read(response) as { data?: { accessToken?: unknown } }
         if (typeof session?.data?.accessToken !== 'string' || !session.data.accessToken) {
           throw new ApiError(502, { code: 'INVALID_SESSION', message: 'The refresh response is missing an access token.' })
         }

@@ -60,7 +60,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
       if (error instanceof ApiError && error.fields) {
         for (const name of ['name', 'key', 'color', 'description', 'memberIds'] as const) {
           const messages = error.fields[name]
-          if (messages?.length) setError(name, { message: messages.join(' ') })
+          if (messages?.length) setError(name, { message: Array.isArray(messages) ? messages.join(' ') : messages })
         }
       }
       setError('root.server', {

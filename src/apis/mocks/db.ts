@@ -1,5 +1,5 @@
-﻿import { createSeed } from './data'
-import type { components } from '../schema'
+import { createSeed } from './data'
+import type { components } from '../prototype-schema'
 export const db = createSeed()
 export function resetDb() { Object.assign(db, createSeed()) }
 export function projectView(project: typeof db.projects[number]): components['schemas']['Project'] {

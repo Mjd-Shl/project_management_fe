@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ApiError, createApiClient } from '../src/apis/client'
 const path = '/api/v1/workspaces/{workspaceId}/projects'
 const options = { params: { workspaceId: 'atlas-studio' } }
@@ -27,8 +27,8 @@ describe('typed API client', () => {
   it('refreshes on /auth/me', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(session()).mockResolvedValueOnce(json({ data: { id: 'ali' } }))
     const api = createApiClient({ fetch: fetcher })
-    await api.request('/api/v1/auth/me', 'get', {})
-    expect(fetcher.mock.calls.map(call => call[0])).toEqual(['/api/v1/auth/me', '/api/v1/auth/refresh', '/api/v1/auth/me'])
+    await api.request('/api/v1/me', 'get', {})
+    expect(fetcher.mock.calls.map(call => call[0])).toEqual(['/api/v1/me', '/api/v1/auth/refresh', '/api/v1/me'])
   })
 
   it.each(['login', 'refresh', 'logout'] as const)('does not recursively refresh /auth/%s', async action => {
@@ -47,7 +47,7 @@ describe('typed API client', () => {
     const api = createApiClient({ fetch: fetcher, onSignOut })
     api.setAccessToken('old')
     await expect(api.request(path, 'get', options)).rejects.toMatchObject({ status })
-    await expect(api.request('/api/v1/auth/me', 'get', {})).rejects.toMatchObject({ status: 401 })
+    await expect(api.request('/api/v1/me', 'get', {})).rejects.toMatchObject({ status: 401 })
     expect(onSignOut).toHaveBeenCalledTimes(1)
     expect(new Headers(fetcher.mock.calls[2][1]?.headers).has('Authorization')).toBe(false)
   })

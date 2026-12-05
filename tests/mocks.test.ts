@@ -1,4 +1,4 @@
-﻿import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { setupServer } from 'msw/node'
@@ -6,8 +6,9 @@ import { handlers } from '../src/apis/mocks/handlers'
 import { unimplementedApiHandler } from '../src/apis/mocks/fallback'
 import { db, resetDb } from '../src/apis/mocks/db'
 import { createApiClient } from '../src/apis/client'
-import type { components } from '../src/apis/schema'
+import type { components } from '../src/apis/prototype-schema'
 const contract = parse(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8')) as { paths: Record<string, Record<string, unknown>> }
+const prototypeOperations = JSON.parse(readFileSync(new URL('../src/apis/mocks/prototype-operations.json', import.meta.url), 'utf8').replace(/^\uFEFF/, '')) as string[]
 const server = setupServer(...handlers, unimplementedApiHandler)
 const base = 'http://localhost/api/v1'
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
@@ -24,14 +25,14 @@ const workspace = '/workspaces/atlas-studio'
 const projectPath = '/projects/website-redesign'
 const fixtures: { method: string; path: string; body?: unknown; setup?: () => void }[] = [
   { method: 'POST', path: '/auth/login', body: { email: 'ali@atlas.studio', password: 'demo' } },
-  { method: 'POST', path: '/auth/refresh' }, { method: 'POST', path: '/auth/logout' }, { method: 'GET', path: '/auth/me' },
+  { method: 'POST', path: '/auth/refresh' }, { method: 'POST', path: '/auth/logout' }, { method: 'GET', path: '/me' },
   { method: 'GET', path: '/workspaces' }, { method: 'GET', path: workspace }, { method: 'GET', path: workspace + '/members' },
   { method: 'GET', path: workspace + '/projects' }, { method: 'POST', path: workspace + '/projects', body: project },
   { method: 'GET', path: projectPath }, { method: 'PATCH', path: projectPath, body: project },
   { method: 'POST', path: projectPath + '/archive' }, { method: 'POST', path: projectPath + '/restore' },
   { method: 'GET', path: projectPath + '/columns' }, { method: 'POST', path: projectPath + '/columns', body: column },
   { method: 'PATCH', path: '/columns/column-0', body: column },
-  { method: 'PATCH', path: projectPath + '/columns/order', body: { columnIds: ['column-3', 'column-2', 'column-1', 'column-0'] } },
+  { method: 'PATCH', path: projectPath + '/columns/order', body: { columnIds: ['column-3','column-2','column-1','column-0'] } },
   { method: 'DELETE', path: '/columns/empty', setup: () => { db.columns.push({ ...column, id: 'empty', projectId: 'website-redesign' }) } },
   { method: 'GET', path: projectPath + '/tasks' }, { method: 'POST', path: projectPath + '/tasks', body: task },
   { method: 'PATCH', path: '/tasks/task-1', body: task }, { method: 'DELETE', path: '/tasks/task-1' },
@@ -42,19 +43,27 @@ const fixtures: { method: string; path: string; body?: unknown; setup?: () => vo
   { method: 'GET', path: projectPath + '/budget' }, { method: 'PUT', path: projectPath + '/budget', body: budget },
 ]
 
-describe('contract operation coverage', () => {
-  it('has one explicit MSW handler for every contract operation, without extras', () => {
-    const expected = Object.entries(contract.paths).flatMap(([path, methods]) => Object.keys(methods).filter(method => ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'].includes(method)).map(method => `${method.toUpperCase()} ${path}`)).sort()
+describe('supported prototype operation coverage', () => {
+  it('has one explicit MSW handler for every supported prototype operation, without extras', () => {
+    const expected = [...prototypeOperations].sort()
     const actual = handlers.map(handler => `${handler.info.method} ${String(handler.info.path).replace(/^\*/, '').replace(/:(\w+)/g, '{$1}')}`).sort()
     expect(actual).toEqual(expected)
     expect(new Set(actual).size).toBe(actual.length)
     expect(fixtures).toHaveLength(expected.length)
   })
+  it('uses backend main paths and methods for the supported authentication handlers', () => {
+    const auth = handlers.filter(handler => /\/auth\/|\/me$/.test(String(handler.info.path)))
+    for (const handler of auth) {
+      const path = String(handler.info.path).replace(/^\*\/api\/v1/, '')
+      expect(contract.paths[path]).toHaveProperty(String(handler.info.method).toLowerCase())
+    }
+    expect(auth).toHaveLength(4)
+  })
   for (const fixture of fixtures) {
     it(`${fixture.method} ${fixture.path} returns its own response shape`, async () => {
       fixture.setup?.()
       const response = await request(fixture.path, fixture.method, fixture.body)
-      expect(response.status).toBe(fixture.method === 'DELETE' || fixture.path.endsWith('/columns/order') || /\/(archive|restore|logout)$/.test(fixture.path) ? 204 : 200)
+      expect(response.status).toBe(fixture.method === 'DELETE' || fixture.path.endsWith('/columns/order') || /\/(archive|restore)$/.test(fixture.path) ? 204 : 200)
       if (response.status === 204) { expect(await response.text()).toBe(''); return }
       const payload = await response.json()
       expect(payload).toHaveProperty('data')
@@ -86,7 +95,7 @@ describe('real refusals and validation', () => {
   it('runs the actual 401 -> refresh -> retry flow against MSW', async () => {
     const api = createApiClient({ baseUrl: 'http://localhost' })
     api.setAccessToken('expired')
-    const result = await api.request('/api/v1/auth/me', 'get', {})
+    const result = await api.request('/api/v1/me', 'get', {})
     expect(result.data.id).toBe('ali')
   })
   it('logout invalidates refresh and protected resources until login', async () => {
@@ -96,7 +105,7 @@ describe('real refusals and validation', () => {
       expect((await request(fixture.path, fixture.method, fixture.body)).status).toBe(401)
     }
     expect((await request('/auth/login', 'POST', { email: 'ali@atlas.studio', password: 'demo' })).status).toBe(200)
-    expect((await request('/auth/me')).status).toBe(200)
+    expect((await request('/me')).status).toBe(200)
   })
   it.each([
     ['/workspaces/missing', 'GET'], ['/workspaces/missing/members', 'GET'], ['/workspaces/missing/projects', 'GET'], ['/workspaces/missing/projects', 'POST'],

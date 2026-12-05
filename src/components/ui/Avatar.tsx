@@ -5,6 +5,7 @@ export interface AvatarProps {
   src?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
+  color?: string;
 }
 
 const sizes = {
@@ -18,6 +19,7 @@ export function Avatar({
   src,
   size = "md",
   className = "",
+  color,
 }: AvatarProps) {
   const initials = name
     .trim()
@@ -30,6 +32,7 @@ export function Avatar({
     <AvatarPrimitive.Root
       role="img"
       aria-label={name}
+      style={color ? { backgroundColor: color } : undefined}
       className={`
         inline-flex shrink-0 items-center justify-center
         overflow-hidden rounded-full bg-ink-3

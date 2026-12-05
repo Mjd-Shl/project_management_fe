@@ -1,0 +1,40 @@
+import { Link } from 'react-router-dom'
+import { CalendarDays, CheckCircle2, ListTodo, Plus, TrendingUp, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Avatar } from '../components/ui/Avatar'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Checkbox } from '../components/ui/Checkbox'
+import { dateLabel, money, taskLink, today, useWorkspace } from '../services/workspaceStore'
+
+export default function DashboardPage() {
+  const state = useWorkspace()
+  const [asTable, setAsTable] = useState(false)
+  const active = state.projects.filter(project => !project.archived)
+  const open = state.tasks.filter(task => task.columnId !== 'done')
+  const overdue = open.filter(task => task.dueDate && task.dueDate < today()).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  const complete = state.tasks.filter(task => task.columnId === 'done')
+  const counts = state.columns.map(column => ({ ...column, count: state.tasks.filter(task => task.columnId === column.id).length }))
+  const max = Math.max(1, ...counts.map(column => column.count))
+  const perMember = state.members.filter(member => member.role !== 'Viewer').map(member => ({ ...member, count: open.filter(task => task.assigneeIds.includes(member.id)).length })).sort((a, b) => b.count - a.count)
+  const statistics = [{ label: 'Open tasks', value: active.reduce((count, project) => count + project.open, 0), sub: `Across ${active.length} projects`, icon: ListTodo }, { label: 'Overdue', value: overdue.length, sub: 'Tasks that need attention', icon: TriangleAlert }, { label: 'Due in the next 7 days', value: open.filter(task => task.dueDate >= today() && task.dueDate <= new Date(new Date(today() + 'T12:00:00').getTime() + 7 * 86400000).toISOString().slice(0, 10)).length, sub: 'Across the workspace', icon: CalendarDays }, { label: 'Completed', value: complete.length, sub: 'Keep the work moving', icon: TrendingUp }]
+  const section = 'overflow-hidden rounded-card border border-line bg-surface shadow-card'
+  const heading = 'flex min-h-[76px] flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4'
+
+  return <div className="flex flex-col gap-5 px-4 pt-6 pb-10 sm:px-8 sm:pt-7">
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-title font-semibold tracking-[-.02em]">{state.workspace.name}</h1><p className="mt-1 text-sm text-ink-3">{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' }).format(new Date())} · {active.length} active projects · {state.members.length} members</p></div><Link to={`/w/${state.workspace.id}/projects?new=1`}><Button><Plus size={16} />New project</Button></Link></div>
+    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{statistics.map((stat, index) => <Link key={stat.label} to={`/w/${state.workspace.id}/my-tasks`} className={`${section} flex flex-col gap-2 p-5 ${index === 3 ? 'border-gold/35 bg-gold-soft/30' : ''}`}><span className="flex items-center justify-between gap-2 text-sm font-medium text-ink-2">{stat.label}<stat.icon size={16} className="text-ink-3" /></span><b className={`text-[32px] leading-10 font-semibold tracking-[-.03em] ${index === 1 ? 'text-negative' : ''}`}>{stat.value}</b><span className="text-cap text-ink-3">{stat.sub}</span></Link>)}</div>
+    <div className="grid gap-5 xl:grid-cols-2">
+      <section className={section}><header className={heading}><div><h2 className="text-body font-semibold">Tasks by status</h2><p className="mt-1 text-cap text-ink-3">All projects, grouped by column name</p></div><Checkbox variant="switch" label="Show as table" checked={asTable} onChange={event => setAsTable(event.target.checked)} /></header>
+        {asTable ? <table className="w-full text-sm"><thead className="bg-surface-2 text-left text-cap text-ink-3"><tr><th className="px-5 py-2">Status</th><th className="px-5 py-2 text-right">Tasks</th></tr></thead><tbody>{counts.map(column => <tr key={column.id} className="border-t border-line"><td className="px-5 py-3">{column.name}</td><td className="px-5 py-3 text-right">{column.count}</td></tr>)}</tbody></table> : <div className="flex flex-col gap-5 p-5" role="img" aria-label={counts.map(column => `${column.name}: ${column.count}`).join(', ')}>{counts.map((column, index) => <div key={column.id} className="grid grid-cols-[90px_minmax(0,1fr)_24px] items-center gap-3 text-sm"><span className="text-ink-2">{column.name}</span><span className="h-2.5 rounded-full bg-surface-3"><span className={`block h-full rounded-full ${['bg-ink-3', 'bg-info', 'bg-violet', 'bg-positive'][index % 4]}`} style={{ width: `${column.count / max * 100}%` }} /></span><b className="text-right">{column.count}</b></div>)}</div>}
+      </section>
+      <section className={section}><header className={heading}><div><h2 className="text-body font-semibold">Open tasks per member</h2><p className="mt-1 text-cap text-ink-3">Viewers are not shown</p></div></header><div className="flex flex-col gap-4 p-5">{perMember.map(member => <div key={member.id} className="grid grid-cols-[24px_100px_minmax(0,1fr)_24px] items-center gap-3 text-sm"><Avatar name={member.name} color={member.color} size="sm" /><span className="truncate text-ink-2">{member.name}</span><span className="h-2.5 rounded-full bg-surface-3"><span className="block h-full rounded-full bg-primary" style={{ width: `${member.count / Math.max(1, perMember[0].count) * 100}%` }} /></span><b className="text-right">{member.count}</b></div>)}</div></section>
+      <section className={section}><header className={heading}><h2 className="text-body font-semibold">Most overdue</h2><Link to={`/w/${state.workspace.id}/my-tasks`} className="text-sm font-medium text-info hover:underline">View all</Link></header><div>{overdue.slice(0, 5).map(task => <Link key={task.id} to={taskLink(task)} className="flex min-h-12 items-center gap-3 border-b border-line px-5 text-sm last:border-0 hover:bg-surface-2"><span className="font-mono text-cap text-ink-3">{task.reference}</span><span className="min-w-0 flex-1 truncate">{task.title}</span><span className="text-cap font-medium text-negative">{dateLabel(task.dueDate)}</span></Link>)}</div></section>
+      <section className={section}><header className={heading}><h2 className="text-body font-semibold">Recently completed</h2></header><div>{complete.slice(0, 5).map(task => <Link key={task.id} to={taskLink(task)} className="flex min-h-12 items-center gap-3 border-b border-line px-5 text-sm last:border-0 hover:bg-surface-2"><CheckCircle2 size={16} className="shrink-0 text-positive" /><span className="min-w-0 flex-1 truncate">{task.title}</span><Badge>{task.reference.split('-')[0]}</Badge></Link>)}</div></section>
+    </div>
+    <section className={section}><header className={heading}><div><h2 className="text-body font-semibold">Budgets</h2><p className="mt-1 text-cap text-ink-3">Approved expenses across your projects</p></div></header>{active.map(project => {
+      const pct = project.budget ? Math.round(project.budget.approved / project.budget.amount * 100) : 0
+      return <Link key={project.id} to={`/projects/${project.id}/expenses`} className="grid items-center gap-3 border-b border-line px-5 py-4 last:border-0 hover:bg-surface-2 sm:grid-cols-[170px_minmax(0,1fr)_44px_96px]"><span className="flex items-center gap-2 text-sm"><span className="size-2 rounded-sm" style={{ backgroundColor: project.color }} />{project.name}</span>{project.budget ? <><span className="h-1.5 overflow-hidden rounded-full bg-surface-3"><span className={`block h-full rounded-full ${pct >= 100 ? 'bg-negative' : pct >= 80 ? 'bg-warning-fill' : 'bg-positive'}`} style={{ width: `${Math.min(100, pct)}%` }} /></span><b className="text-right text-sm">{pct}%</b><span className="text-right text-cap text-ink-3">{money(project.budget.amount, project.budget.currency)}</span></> : <span className="text-cap text-ink-3 sm:col-span-3">No budget set</span>}</Link>
+    })}</section>
+  </div>
+}

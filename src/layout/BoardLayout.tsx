@@ -1,41 +1,160 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronRight, Columns3, FolderKanban, Menu } from 'lucide-react'
-import { AvatarGroup } from '../components/ui/AvatarGroup'
-import { Drawer } from '../components/ui/Drawer'
-import { IconButton } from '../components/ui/IconButton'
-import type { BoardData } from '../types/board'
-import logo from '../assets/taskline-logo.svg'
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight, Columns3, FolderKanban, Menu } from "lucide-react";
+import { AvatarGroup } from "../components/ui/AvatarGroup";
+import { Drawer } from "../components/ui/Drawer";
+import { IconButton } from "../components/ui/IconButton";
+import type { BoardData } from "../types/board";
+import logo from "../assets/taskline-logo.svg";
 
-// Sidebar/top-bar/project-header structure reused from TL-108. This board-only
-// wrapper avoids importing its unmerged auth and unrelated page implementations.
-export default function BoardLayout({ data, children }: { data: BoardData | null; children: ReactNode }) {
-  const [menu, setMenu] = useState(false)
-  const sidebar = <div className="flex h-full flex-col bg-nav text-nav-ink">
-    <Link to="/" className="flex h-16 shrink-0 items-center gap-2.5 px-4 text-sm font-bold tracking-[.16em] text-primary-ink"><img src={logo} alt="" width={28} height={28} />TASKLINE</Link>
-    <div className="mx-3 mb-4 rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold">{data?.workspace.name ?? 'Workspace'}</div>
-    <nav aria-label="Workspace navigation" className="px-3"><Link to="/" className="flex h-9 items-center gap-2 rounded-control px-3 text-sm hover:bg-nav-2"><FolderKanban size={16} />Projects</Link></nav>
-    <p className="mt-5 px-6 text-cap font-semibold tracking-wide text-nav-muted uppercase">Projects</p>
-    <nav aria-label="Projects" className="mt-2 flex min-h-0 flex-col gap-1 overflow-y-auto px-3">{data?.projects.filter(project => !project.archived).map(project => <Link key={project.id} to={`/projects/${encodeURIComponent(project.id)}/board`} onClick={() => setMenu(false)} aria-current={project.id === data.project.id ? 'page' : undefined} className={`flex h-8 shrink-0 items-center gap-2 rounded-control px-3 text-sm ${project.id === data.project.id ? 'bg-nav-2 text-primary-ink' : 'text-nav-muted hover:bg-nav-2'}`}><span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: project.color }} /><span className="truncate">{project.name}</span></Link>)}</nav>
-  </div>
-  return <div className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]" data-testid="board-shell">
-    <aside aria-label="Main sidebar" className="hidden min-h-0 md:block">{sidebar}</aside>
-    <Drawer open={menu} onOpenChange={setMenu} title="Navigation" side="left"><div className="-mx-6 h-full">{sidebar}</div></Drawer>
-    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
-        <IconButton icon={<Menu size={18} />} label="Open menu" className="md:hidden!" onClick={() => setMenu(true)} />
-        <nav aria-label="Breadcrumbs" className="flex min-w-0 items-center gap-2 text-sm text-ink-3"><Link to="/">Projects</Link><ChevronRight size={14} /><span className="truncate">{data?.project.name ?? 'Project'}</span><ChevronRight size={14} /><b className="font-semibold text-ink">Board</b></nav>
-        <span className="flex-1" />{data && <span className="text-cap text-ink-3">{data.canEdit ? 'Member' : 'Read-only'}</span>}
-      </header>
-      <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1440px] flex-1 flex-col overflow-hidden">
-        {data && <header className="shrink-0 border-b border-line bg-surface px-4 pt-5 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-menu text-cap font-bold text-primary-ink" style={{ backgroundColor: data.project.color }}>{data.project.key}</span><div className="min-w-0 flex-1"><h1 className="m-0! text-title! font-semibold tracking-[-.02em]">{data.project.name}</h1><p className="mt-1 line-clamp-1 text-sm text-ink-3">{data.project.description}</p></div><div className="hidden sm:block"><AvatarGroup users={data.project.members.map(member => ({ ...member, src: member.avatarUrl ?? undefined }))} size="sm" /></div></div>
-          <nav aria-label="Project views" className="mt-3.5 flex"><span aria-current="page" className="inline-flex h-10 items-center gap-2 border-b-2 border-gold px-3 text-sm font-medium"><Columns3 size={16} />Board</span></nav>
-        </header>}
-        {data?.project.archived && <p role="status" className="m-0 shrink-0 bg-warning-soft px-8 py-3 text-sm text-warning">This project is archived. The board is read-only.</p>}
-        {children}
-      </main>
+// The app route embeds the board inside AppLayout/ProjectLayout.
+// Standalone rendering retains the merged main board shell for isolated previews/tests.
+export default function BoardLayout({
+  data,
+  children,
+  embedded = false,
+}: {
+  data: BoardData | null;
+  children: ReactNode;
+  embedded?: boolean;
+}) {
+  const [menu, setMenu] = useState(false);
+  const sidebar = (
+    <div className="flex h-full flex-col bg-nav text-nav-ink">
+      <Link
+        to="/"
+        className="flex h-16 shrink-0 items-center gap-2.5 px-4 text-sm font-bold tracking-[.16em] text-primary-ink"
+      >
+        <img src={logo} alt="" width={28} height={28} />
+        TASKLINE
+      </Link>
+      <div className="mx-3 mb-4 rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold">
+        {data?.workspace.name ?? "Workspace"}
+      </div>
+      <nav aria-label="Workspace navigation" className="px-3">
+        <Link
+          to="/"
+          className="flex h-9 items-center gap-2 rounded-control px-3 text-sm hover:bg-nav-2"
+        >
+          <FolderKanban size={16} />
+          Projects
+        </Link>
+      </nav>
+      <p className="mt-5 px-6 text-cap font-semibold tracking-wide text-nav-muted uppercase">
+        Projects
+      </p>
+      <nav
+        aria-label="Projects"
+        className="mt-2 flex min-h-0 flex-col gap-1 overflow-y-auto px-3"
+      >
+        {data?.projects
+          .filter((project) => !project.archived)
+          .map((project) => (
+            <Link
+              key={project.id}
+              to={`/projects/${encodeURIComponent(project.id)}/board`}
+              onClick={() => setMenu(false)}
+              aria-current={project.id === data.project.id ? "page" : undefined}
+              className={`flex h-8 shrink-0 items-center gap-2 rounded-control px-3 text-sm ${project.id === data.project.id ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`}
+            >
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: project.color }}
+              />
+              <span className="truncate">{project.name}</span>
+            </Link>
+          ))}
+      </nav>
     </div>
-  </div>
+  );
+  if (embedded) return <>{children}</>;
+  return (
+    <div
+      className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]"
+      data-testid="board-shell"
+    >
+      <aside aria-label="Main sidebar" className="hidden min-h-0 md:block">
+        {sidebar}
+      </aside>
+      <Drawer open={menu} onOpenChange={setMenu} title="Navigation" side="left">
+        <div className="-mx-6 h-full">{sidebar}</div>
+      </Drawer>
+      <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
+          <IconButton
+            icon={<Menu size={18} />}
+            label="Open menu"
+            className="md:hidden!"
+            onClick={() => setMenu(true)}
+          />
+          <nav
+            aria-label="Breadcrumbs"
+            className="flex min-w-0 items-center gap-2 text-sm text-ink-3"
+          >
+            <Link to="/">Projects</Link>
+            <ChevronRight size={14} />
+            <span className="truncate">{data?.project.name ?? "Project"}</span>
+            <ChevronRight size={14} />
+            <b className="font-semibold text-ink">Board</b>
+          </nav>
+          <span className="flex-1" />
+          {data && (
+            <span className="text-cap text-ink-3">
+              {data.canEdit ? "Member" : "Read-only"}
+            </span>
+          )}
+        </header>
+        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1440px] flex-1 flex-col overflow-hidden">
+          {data && (
+            <header className="shrink-0 border-b border-line bg-surface px-4 pt-5 sm:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-menu text-cap font-bold text-primary-ink"
+                  style={{ backgroundColor: data.project.color }}
+                >
+                  {data.project.key}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h1 className="m-0! text-title! font-semibold tracking-[-.02em]">
+                    {data.project.name}
+                  </h1>
+                  <p className="mt-1 line-clamp-1 text-sm text-ink-3">
+                    {data.project.description}
+                  </p>
+                </div>
+                <div className="hidden sm:block">
+                  <AvatarGroup
+                    users={data.project.members.map((member) => ({
+                      ...member,
+                      src: member.avatarUrl ?? undefined,
+                    }))}
+                    size="sm"
+                  />
+                </div>
+              </div>
+              <nav aria-label="Project views" className="mt-3.5 flex">
+                <span
+                  aria-current="page"
+                  className="inline-flex h-10 items-center gap-2 border-b-2 border-gold px-3 text-sm font-medium"
+                >
+                  <Columns3 size={16} />
+                  Board
+                </span>
+              </nav>
+            </header>
+          )}
+          {data?.project.archived && (
+            <p
+              role="status"
+              className="m-0 shrink-0 bg-warning-soft px-8 py-3 text-sm text-warning"
+            >
+              This project is archived. The board is read-only.
+            </p>
+          )}
+          {children}
+        </main>
+      </div>
+    </div>
+  );
 }

@@ -12,6 +12,7 @@ interface DrawerProps {
   children: ReactNode;
   footer?: ReactNode;
   side?: "left" | "right";
+  size?: "sm" | "md" | "lg";
 }
 
 export function Drawer({
@@ -22,6 +23,7 @@ export function Drawer({
   children,
   footer,
   side = "right",
+  size = "lg",
 }: DrawerProps) {
   // The drawer is opened programmatically (no Dialog.Trigger), so Radix
   // cannot restore focus by itself. Remember the opener and focus it on close.
@@ -45,7 +47,8 @@ export function Drawer({
             openerRef.current?.focus();
           }}
           className={`
-            fixed inset-y-0 z-50 flex w-full max-w-150
+            fixed inset-y-0 z-50 flex w-full
+            ${size === "sm" ? "max-w-72" : size === "md" ? "max-w-110" : "max-w-150"}
             flex-col bg-surface shadow-overlay
             ${side === "right" ? "right-0 border-l" : "left-0 border-r"}
             border-line
