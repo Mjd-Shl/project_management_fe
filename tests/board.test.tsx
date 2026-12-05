@@ -15,6 +15,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -29,6 +30,7 @@ import { TooltipProvider } from "../src/components/ui/Tooltip";
 import { Toast } from "../src/components/ui/Toast";
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
+import { useBoard } from "../src/services/useBoard";
 import { boardToday } from "../src/services/boardApi";
 import type { components } from "../src/apis/prototype-schema";
 
@@ -903,6 +905,35 @@ describe("invalid due-date rendering", () => {
         expect(within(card).queryByText(/Overdue/)).toBeNull();
         expect(card.querySelector("time")).toBeNull();
       });
+    },
+  );
+});
+
+describe("shared workspace read-only guard", () => {
+  it.each(["add", "move", "column", "order", "delete"])(
+    "blocks %s before making a write request",
+    async (action) => {
+      const { result } = renderHook(() => useBoard("website-redesign", true));
+      await waitFor(() => expect(result.current.data).not.toBeNull());
+      expect(result.current.data?.canEdit).toBe(false);
+      const mutation =
+        action === "add"
+          ? () => result.current.addTask("column-0", "Forbidden task")
+          : action === "move"
+            ? () => result.current.moveTask("task-1", "column-1")
+            : action === "column"
+              ? () => result.current.changeColumn(null, "Forbidden column")
+              : action === "order"
+                ? () =>
+                    result.current.reorderColumns([
+                      "column-3",
+                      "column-2",
+                      "column-1",
+                      "column-0",
+                    ])
+                : () => result.current.removeColumn("column-0", "column-1");
+      await expect(mutation()).rejects.toThrow("This board is read-only.");
+      expect(writes()).toHaveLength(0);
     },
   );
 });

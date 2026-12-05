@@ -63,7 +63,13 @@ export default function BoardPage({
   embedded?: boolean;
 }) {
   const { projectId = "" } = useParams();
-  const board = useBoard(projectId);
+  const workspace = useWorkspace();
+  const readOnly =
+    embedded &&
+    (workspace.profile.role === "Viewer" ||
+      !!workspace.projects.find((project) => project.id === projectId)
+        ?.archived);
+  const board = useBoard(projectId, readOnly);
   const [editing, setEditing] = useState<BoardColumn | "new" | null>(null);
   const [dialogProject, setDialogProject] = useState("");
   const [deleting, setDeleting] = useState<BoardColumn | null>(null);
@@ -77,11 +83,7 @@ export default function BoardPage({
     resolver: zodResolver(columnSchema),
     defaultValues: { name: "" },
   });
-  const workspace = useWorkspace();
-  const data =
-    board.data && embedded && workspace.profile.role === "Viewer"
-      ? { ...board.data, canEdit: false }
-      : board.data;
+  const { data } = board;
   const drag = useBoardDrag(board);
   const { dragging } = drag;
   useEffect(() => {
