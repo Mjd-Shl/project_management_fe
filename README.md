@@ -97,3 +97,18 @@ openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the
 The agreed merge order is #3 (design system), then #2 (Ali), then #4 (Habib); each later branch rebases on main after the previous one merges. Confirm the order and the compiler choice at standup. Do not merge the competing PRs into this branch or claim agreement before the others respond.
 
 The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace that constant when workspace selection is implemented. The app currently has a project screen at `/`; other resources are ready for later screens.
+
+## TL-141 expenses
+
+Open `/projects/website-redesign/expenses` with `VITE_USE_MOCKS=true`. The Expenses tab reuses the merged project shell and existing core components. List and Calendar remain unavailable until their pages merge; no code was imported from unmerged branches.
+
+Amounts and budget totals in the provisional mock contract are integer cents. The form displays the project budget currency and supports two decimal places. Remaining is budget minus approved and pending spending; rejected expenses are excluded. With no budget/currency configured, logging is disabled rather than assuming a currency. URL filters are `status`, `category`, `from`, `to` (inclusive) and `loggedBy`; unrelated query parameters are preserved. Categories currently are software, equipment, travel, office and other.
+
+The existing MSW seed provides pending, approved, rejected, owned and other-member expenses. Only the logged-in member's pending expenses can be edited/deleted; the mocks enforce this independently of visible controls. Viewers and archived projects are read-only. Mock session identity comes from `session.userId`, returned by the existing mock profile endpoint.
+
+Optional JPEG/PNG/WebP/PDF receipts are limited to 5 MB and checked for extension, MIME type, size and file signatures before any save request. Images render as thumbnails; PDFs have a download icon. The mock embeds validated receipt data in the existing expense request; **this is not a real upload service**. The extended expense fields, filter/summary metadata, cents units and embedded receipt representation are provisional until the weeks 4?5 backend contract is agreed. Real integration should adapt `expensesApi.ts` and the agreed generated types; it is not yet verified.
+
+The phone layout caps the filter/summary header, offers collapsible filters, and keeps the list in a separate scrolling container. Automated DOM tests check the containment classes; physical device/browser scrolling and visual checks remain separate.
+
+Use `npm run test:expenses` for expense validation, receipt, API/MSW and page tests, or `npm test` for the full suite. Requires Node >=22.22.2. No backend or database was added.
+
