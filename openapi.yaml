@@ -225,81 +225,6 @@
         }
       }
     },
-    "/api/v1/auth/me": {
-      "get": {
-        "operationId": "get__auth_me",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Member"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/workspaces": {
       "get": {
         "operationId": "get__workspaces",
@@ -1603,7 +1528,34 @@
                       }
                     },
                     "meta": {
-                      "$ref": "#/components/schemas/PaginationMeta"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "summary"
+                          ],
+                          "properties": {
+                            "summary": {
+                              "type": "object",
+                              "required": [
+                                "approved",
+                                "pending"
+                              ],
+                              "properties": {
+                                "approved": {
+                                  "type": "integer"
+                                },
+                                "pending": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1696,6 +1648,46 @@
           {
             "name": "search",
             "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "loggedBy",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2879,6 +2871,261 @@
           }
         }
       }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "get__auth_me",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Member"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/{expenseId}/receipt": {
+      "post": {
+        "operationId": "uploadExpenseReceipt",
+        "parameters": [
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt uploaded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Receipt"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "downloadExpenseReceipt",
+        "parameters": [
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Receipt file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3143,7 +3390,7 @@
         "type": "object",
         "properties": {
           "amount": {
-            "type": "number",
+            "type": "integer",
             "minimum": 0
           },
           "currency": {
@@ -3165,7 +3412,8 @@
             "type": "string"
           },
           "amount": {
-            "type": "number"
+            "type": "integer",
+            "description": "Integer cents"
           },
           "currency": {
             "type": "string"
@@ -3181,22 +3429,34 @@
       "ExpenseInput": {
         "type": "object",
         "properties": {
-          "description": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "SOFTWARE",
+              "HARDWARE",
+              "TRAVEL",
+              "CONTRACTORS",
+              "MARKETING",
+              "OTHER"
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "spentOn": {
             "type": "string"
           },
-          "amount": {
-            "type": "number",
-            "minimum": 0
-          },
-          "date": {
+          "note": {
             "type": "string"
           }
         },
         "required": [
-          "description",
-          "amount",
-          "date"
-        ]
+          "note",
+          "amountCents",
+          "spentOn"
+        ],
+        "description": "TL-139 expense names; receipts are uploaded separately per TL-140."
       },
       "Expense": {
         "type": "object",
@@ -3207,22 +3467,64 @@
           "projectId": {
             "type": "string"
           },
-          "description": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "SOFTWARE",
+              "HARDWARE",
+              "TRAVEL",
+              "CONTRACTORS",
+              "MARKETING",
+              "OTHER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "createdById": {
             "type": "string"
           },
-          "amount": {
-            "type": "number"
+          "currency": {
+            "type": "string"
           },
-          "date": {
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Integer cents. TL-141 mock contract pending real API alignment."
+          },
+          "spentOn": {
+            "type": "string"
+          },
+          "note": {
             "type": "string"
           }
         },
         "required": [
           "id",
           "projectId",
-          "description",
-          "amount",
-          "date"
+          "note",
+          "amountCents",
+          "spentOn",
+          "category",
+          "status",
+          "createdById",
+          "currency",
+          "receipt"
         ]
       },
       "Credentials": {
@@ -3409,6 +3711,34 @@
           }
         },
         "description": "Provisional TL-119 ticket mock schema, approved pending backend contract alignment."
+      },
+      "Receipt": {
+        "type": "object",
+        "description": "Receipt metadata only. Content is available separately through the authenticated receipt endpoint.",
+        "required": [
+          "name",
+          "mimeType",
+          "size"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10485760
+          }
+        }
       }
     }
   }
