@@ -1,11 +1,13 @@
 import { placeTask } from "./boardOrdering";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
+import type { TaskTableQuery } from "./taskTable";
 import {
   createBoardColumn,
   createBoardTask,
   deleteBoardColumn,
   loadBoard,
+  loadBoardTasks,
   moveBoardTask,
   renameBoardColumn,
   orderBoardColumns,
@@ -28,7 +30,7 @@ const empty: State = {
   pendingTasks: [],
   columnBusy: false,
 };
-export function useBoard(projectId: string) {
+export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
   const [state, setState] = useState<State>(empty);
   const current = useRef(state);
   const generation = useRef(0);
@@ -40,8 +42,21 @@ export function useBoard(projectId: string) {
   useEffect(() => {
     const version = ++generation.current;
     const controller = new AbortController();
-    update(() => ({ ...empty, owner: projectId }));
-    void loadBoard(projectId, controller.signal)
+    const currentData =
+      current.current.data?.project.id === projectId
+        ? current.current.data
+        : null;
+    const tasksOnly = !!currentData && !!taskQuery;
+    update((value) =>
+      tasksOnly
+        ? { ...value, error: "" }
+        : { ...empty, owner: projectId },
+    );
+    const load = tasksOnly
+      ? loadBoardTasks(projectId, currentData.project.key, taskQuery, controller.signal)
+          .then((tasks) => ({ ...currentData, tasks }))
+      : loadBoard(projectId, controller.signal, taskQuery);
+    void load
       .then((data) => {
         if (generation.current === version)
           update(() => ({ ...empty, owner: projectId, data, loading: false }));
@@ -60,7 +75,7 @@ export function useBoard(projectId: string) {
       generation.current = version + 1;
       controller.abort();
     };
-  }, [projectId, retry, update]);
+  }, [projectId, retry, taskQuery, update]);
   function writable() {
     const data = current.current.data;
     if (!data?.canEdit || data.project.id !== projectId)
@@ -85,7 +100,7 @@ export function useBoard(projectId: string) {
       assigneeId: null,
       dueDate: null,
       reference: `${data.project.key}-…`,
-      priority: "medium",
+      priority: "MEDIUM",
       labels: [],
       assigneeIds: [],
       checklist: [],

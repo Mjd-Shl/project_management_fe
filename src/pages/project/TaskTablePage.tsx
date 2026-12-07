@@ -10,22 +10,15 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import BoardLayout from "../../layout/BoardLayout";
 import { boardToday, validBoardDate } from "../../services/boardApi";
-import {
-  filterAndSortTasks,
-  readTaskTableQuery,
-  taskStatus,
-} from "../../services/taskTable";
+import { readTaskTableQuery, taskPriorities, taskStatus } from "../../services/taskTable";
 import type { TaskSort } from "../../services/taskTable";
 import { useBoard } from "../../services/useBoard";
 import type { BoardColumn, BoardTask } from "../../types/board";
 
-const priorityOptions = [
-  { value: "highest", label: "Highest" },
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
-  { value: "lowest", label: "Lowest" },
-];
+const priorityOptions = taskPriorities.map((priority) => ({
+  value: priority,
+  label: `${priority[0]}${priority.slice(1).toLowerCase()}`,
+}));
 const dueOptions = [
   { value: "", label: "Any time" },
   { value: "overdue", label: "Overdue" },
@@ -79,7 +72,7 @@ function TaskRow({
   const dueIsOverdue =
     validBoardDate(task.dueDate) &&
     task.dueDate < boardToday() &&
-    !column?.isDone;
+    status.variant !== "done";
 
   return (
     <tr
@@ -127,7 +120,7 @@ function TaskRow({
       </td>
       <td className="whitespace-nowrap px-4 py-3.5">
         <Badge variant={task.priority}>
-          {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+          {task.priority[0]}{task.priority.slice(1).toLowerCase()}
         </Badge>
       </td>
       <td className="whitespace-nowrap px-4 py-3.5">
@@ -141,10 +134,10 @@ function TaskRow({
 
 export default function TaskTablePage() {
   const { projectId = "" } = useParams();
-  const board = useBoard(projectId);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const query = useMemo(() => readTaskTableQuery(searchParams), [searchParams]);
+  const board = useBoard(projectId, query);
   const { data } = board;
   const labels = useMemo(
     () =>
@@ -152,19 +145,6 @@ export default function TaskTablePage() {
         (a, b) => a.localeCompare(b),
       ),
     [data?.tasks],
-  );
-  const filteredTasks = useMemo(
-    () =>
-      data
-        ? filterAndSortTasks(
-            data.tasks,
-            data.columns,
-            data.project.members,
-            query,
-            boardToday(),
-          )
-        : [],
-    [data, query],
   );
   const hasFilters = !!(
     query.assignee ||
@@ -222,7 +202,7 @@ export default function TaskTablePage() {
   );
 
   return (
-    <BoardLayout data={data} activeView="tasks">
+    <BoardLayout data={data} view="List">
       {board.loading ? (
         <div
           role="status"
@@ -310,14 +290,14 @@ export default function TaskTablePage() {
               </Button>
             )}
           </section>
-          {data.tasks.length === 0 ? (
+          {data.tasks.length === 0 && !hasFilters ? (
             <div className="grid min-h-0 flex-1 place-items-center">
               <EmptyState
                 title="No tasks yet"
                 description="Tasks added to this project will appear here."
               />
             </div>
-          ) : filteredTasks.length === 0 ? (
+          ) : data.tasks.length === 0 ? (
             <div className="grid min-h-0 flex-1 place-items-center">
               <EmptyState
                 title="No tasks match these filters"
@@ -357,7 +337,7 @@ export default function TaskTablePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredTasks.map((task) => (
+                    {data.tasks.map((task) => (
                       <TaskRow
                         key={task.id}
                         task={task}

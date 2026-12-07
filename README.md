@@ -25,7 +25,7 @@ Backend `main` currently documents `PATCH /tasks/{taskId}/move` with `{ columnId
 
 ## Project task table
 
-Open `/projects/website-redesign/tasks` to view a project's tasks as a sortable, filterable table. Filters and sorting are represented in the URL query string and survive refresh and browser history navigation. Rows navigate to the task reference route; task details are reserved for TL-122. The table reuses the board's typed task API and mock data, applying filter and sort operations in the frontend until the backend query contract is delivered in TL-125.
+Open `/projects/website-redesign/tasks` to view a project's tasks as a sortable, filterable table. Filters and sorting are represented in the URL query string, passed to the typed task API, and applied by the MSW handler; they survive refresh and browser history navigation. Rows navigate to the task reference route; task details are reserved for TL-122. The query contract prepares the table for the TL-125 backend implementation.
 
 ## Staging build and deployment
 

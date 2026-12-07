@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { setupServer } from "msw/node";
+import BoardPage from "../src/pages/project/BoardPage";
 import TaskTablePage, { TaskDetailsPlaceholder } from "../src/pages/project/TaskTablePage";
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
-import { boardToday } from "../src/services/boardApi";
-import { filterAndSortTasks, readTaskTableQuery } from "../src/services/taskTable";
-import type { BoardTask } from "../src/types/board";
+import { boardToday, loadBoard } from "../src/services/boardApi";
+import { readTaskTableQuery } from "../src/services/taskTable";
 
 vi.mock("../src/apis", async () => {
   const { createApiClient } = await import("../src/apis/client");
@@ -65,6 +65,34 @@ function show(path = "/projects/website-redesign/tasks") {
   );
   return user;
 }
+function showBoard() {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={["/projects/website-redesign/board"]}>
+      <Routes>
+        <Route
+          path="/projects/:projectId/board"
+          element={
+            <>
+              <BoardPage />
+              <LocationProbe />
+            </>
+          }
+        />
+        <Route
+          path="/projects/:projectId/tasks"
+          element={
+            <>
+              <TaskTablePage />
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+  return user;
+}
 async function tableReady() {
   return screen.findByRole("table");
 }
@@ -78,35 +106,33 @@ afterEach(() => {
 });
 
 describe("task table query and filtering", () => {
-  it("combines assignee, label, priority, and overdue filters", () => {
-    const tasks = db.tasks.map((task) => ({
-      ...task,
-      reference: task.reference!,
-      priority: task.priority!,
-      labels: task.labels!,
-      assigneeIds: task.assigneeIds!,
-      checklist: task.checklist!,
-    })) as BoardTask[];
-    tasks[0].dueDate = "2020-01-01";
-    tasks[9].dueDate = "2020-01-01";
+  it("sends all seven table parameters for server-side filtering and sorting", async () => {
+    db.tasks[0].dueDate = "2020-01-01";
+    db.tasks[9].dueDate = "2020-01-01";
     const query = readTaskTableQuery(
       new URLSearchParams(
-        "assignee=ali&label=Design&priority=high&due=overdue",
+        "assignee=ali&label=Design&priority=HIGH&due=overdue&q=website&sort=title&order=desc",
       ),
     );
-    const matches = filterAndSortTasks(
-      tasks,
-      db.columns,
-      db.members,
-      query,
-      "2026-12-05",
+    const result = await loadBoard("website-redesign", undefined, query);
+    expect(result.tasks.map((task) => task.reference)).toEqual(["WEB-18"]);
+  });
+
+  it("sorts table results on the server in the requested order", async () => {
+    const query = readTaskTableQuery(
+      new URLSearchParams("sort=title&order=desc"),
     );
-    expect(matches.map((task) => task.reference)).toEqual(["WEB-18"]);
+    const result = await loadBoard("website-redesign", undefined, query);
+    expect(result.tasks.slice(0, 3).map((task) => task.title)).toEqual([
+      "Write studio story",
+      "Review mobile layouts",
+      "Optimize images",
+    ]);
   });
 
   it("restores shared filters and sort, preserves unrelated parameters, and clears filters", async () => {
     const user = show(
-      "/projects/website-redesign/tasks?assignee=ali&priority=high&sort=title&order=asc&view=compact",
+      "/projects/website-redesign/tasks?assignee=ali&priority=HIGH&sort=title&order=asc&view=compact",
     );
     await tableReady();
     expect(screen.getByText("WEB-18")).toBeTruthy();
@@ -194,6 +220,16 @@ describe("task table query and filtering", () => {
     );
   });
 
+  it("navigates from the single List tab to the task table", async () => {
+    const user = showBoard();
+    await user.click(await screen.findByRole("link", { name: "List" }));
+    expect(await screen.findByRole("table")).toBeTruthy();
+    expect(screen.getByLabelText("Current location").textContent).toBe(
+      "/projects/website-redesign/tasks",
+    );
+    expect(screen.getAllByRole("link", { name: "List" })).toHaveLength(1);
+  });
+
   it("filters tasks due this week using the current project data", async () => {
     db.tasks[0].dueDate = boardToday();
     const user = show();
@@ -202,6 +238,17 @@ describe("task table query and filtering", () => {
     expect(screen.getByText("WEB-18")).toBeTruthy();
     expect(screen.getByLabelText("Current location").textContent).toContain(
       "due=this-week",
+    );
+  });
+
+  it("does not style a Done status task as overdue", async () => {
+    db.columns[3].isDone = false;
+    db.tasks[9].dueDate = "2020-01-01";
+    show();
+    await tableReady();
+    const row = screen.getByRole("row", { name: /WEB-27/ });
+    expect(within(row).getByText("Jan 1, 2020").className).not.toContain(
+      "text-negative",
     );
   });
 
