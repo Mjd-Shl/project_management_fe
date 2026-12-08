@@ -10,7 +10,12 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import BoardLayout from "../../layout/BoardLayout";
 import { boardToday, validBoardDate } from "../../services/boardApi";
-import { readTaskTableQuery, taskPriorities, taskStatus } from "../../services/taskTable";
+import {
+  readTaskTableQuery,
+  taskDetailsPath,
+  taskPriorities,
+  taskStatus,
+} from "../../services/taskTable";
 import type { TaskSort } from "../../services/taskTable";
 import { useBoard } from "../../services/useBoard";
 import type { BoardColumn, BoardTask } from "../../types/board";
@@ -344,9 +349,7 @@ export default function TaskTablePage() {
                         columns={data.columns}
                         members={data.project.members}
                         onOpen={() =>
-                          navigate(
-                            `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(task.reference)}`,
-                          )
+                          navigate(taskDetailsPath(projectId, task.reference))
                         }
                       />
                     ))}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   ChevronRight,
   Columns3,
@@ -28,9 +28,10 @@ export default function BoardLayout({
 }: {
   data: ProjectShellData | null;
   children: ReactNode;
-  view?: "Board" | "List" | "Expenses";
+  view?: "Board" | "List" | "Calendar" | "Expenses";
 }) {
   const [menu, setMenu] = useState(false);
+  const { search } = useLocation();
   const sidebar = (
     <div className="flex h-full flex-col bg-nav text-nav-ink">
       <Link
@@ -157,7 +158,7 @@ export default function BoardLayout({
                   Board
                 </NavLink>
                 <NavLink
-                  to={`/projects/${encodeURIComponent(data.project.id)}/tasks`}
+                  to={`/projects/${encodeURIComponent(data.project.id)}/tasks${search}`}
                   className={({ isActive }) =>
                     `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`
                   }
@@ -165,14 +166,15 @@ export default function BoardLayout({
                   <List size={16} />
                   List
                 </NavLink>
-                <span
-                  aria-disabled="true"
-                  title="Calendar view is not available yet"
-                  className="inline-flex h-10 shrink-0 items-center gap-2 px-3 text-sm text-ink-3"
+                <NavLink
+                  to={`/projects/${encodeURIComponent(data.project.id)}/calendar${search}`}
+                  className={({ isActive }) =>
+                    `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`
+                  }
                 >
                   <CalendarDays size={16} />
                   Calendar
-                </span>
+                </NavLink>
                 <NavLink
                   to={`/projects/${encodeURIComponent(data.project.id)}/expenses`}
                   className={({ isActive }) =>
@@ -194,6 +196,8 @@ export default function BoardLayout({
                 ? "This project is archived. Expenses are read-only."
                 : view === "List"
                   ? "This project is archived. The task list is read-only."
+                  : view === "Calendar"
+                    ? "This project is archived. The calendar is read-only."
                   : "This project is archived. The board is read-only."}
             </p>
           )}
