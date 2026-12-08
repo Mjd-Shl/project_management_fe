@@ -29,5 +29,7 @@
   "POST /api/v1/tasks/{taskId}/move",
   "GET /api/v1/tasks/{taskId}/comments",
   "POST /api/v1/tasks/{taskId}/comments",
-  "PATCH /api/v1/projects/{projectId}/columns/order"
+  "PATCH /api/v1/projects/{projectId}/columns/order",
+  "POST /api/v1/expenses/{expenseId}/receipt",
+  "GET /api/v1/expenses/{expenseId}/receipt"
 ]

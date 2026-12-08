@@ -32,6 +32,7 @@ export default function ProjectLayout() {
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
   const isBoard = location.pathname.endsWith("/board");
+  const contained = isBoard || location.pathname.endsWith("/expenses");
   const canEdit = state.profile.role !== "Viewer" && !project?.archived;
   if (!project)
     return (
@@ -53,7 +54,7 @@ export default function ProjectLayout() {
   ];
   return (
     <div
-      className={`flex min-w-0 flex-col ${isBoard ? "h-full min-h-0 overflow-hidden" : "min-h-full"}`}
+      className={`flex min-w-0 flex-col ${contained ? "h-full min-h-0 overflow-hidden" : "min-h-full"}`}
     >
       <header className="shrink-0 border-b border-line bg-surface px-4 pt-5 sm:px-8">
         <div className="flex flex-wrap items-center gap-3">

@@ -310,40 +310,71 @@ describe("projects and task interactions", () => {
 });
 
 describe("workspace, expenses and permissions", () => {
-  it("validates expense rejection reasons and updates approved totals", async () => {
-    const { user } = show("/projects/website-redesign/expenses");
-    const before = getWorkspace().projects[0].budget!.approved;
-    await user.click(
-      screen.getByRole("button", {
-        name: "Approve Copywriter: homepage and pricing",
-      }),
-    );
-    expect(getWorkspace().projects[0].budget!.approved).toBe(before + 2000);
-    await user.click(
-      screen.getByRole("button", { name: "Reject Domain renewals" }),
-    );
-    await user.click(screen.getByRole("button", { name: "Reject expense" }));
-    expect(await screen.findByText("A reason is required.")).toBeTruthy();
-    await user.type(screen.getByLabelText("Rejection reason"), "Already paid.");
-    await user.click(screen.getByRole("button", { name: "Reject expense" }));
+  it("keeps approved and rejected expenses read-only inside the shared shell", async () => {
+    show("/projects/website-redesign/expenses");
+    await screen.findByRole("article", { name: "Duplicate subscription" });
     expect(
-      getWorkspace().expenses.find((expense) => expense.id === "ex-3")?.reason,
-    ).toBe("Already paid.");
+      screen.queryByRole("button", { name: "Edit Duplicate subscription" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Delete Equipment supplies" }),
+    ).toBeNull();
+    expect(
+      screen.getAllByRole("navigation", { name: "Project views" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole("navigation", { name: "Workspace navigation" }),
+    ).toHaveLength(1);
   });
-  it("logs an expense and updates the pending budget", async () => {
+  it("logs an expense through the merged API mocks and updates the pending budget", async () => {
     const { user } = show("/projects/website-redesign/expenses");
-    const pending = getWorkspace().projects[0].budget!.pending;
-    await user.click(screen.getByRole("button", { name: "Log expense" }));
-    const drawer = screen.getByRole("dialog", { name: "Log an expense" });
-    await user.type(within(drawer).getByLabelText("Amount"), "123.45");
-    await user.type(within(drawer).getByLabelText("Note"), "Monthly hosting");
+    const pending = db.expenses
+      .filter((item) => item.status === "PENDING")
+      .reduce((sum, item) => sum + item.amountCents, 0);
     await user.click(
-      within(drawer).getByRole("button", { name: "Log expense" }),
+      await screen.findByRole("button", { name: "Log expense" }),
     );
-    expect(getWorkspace().expenses[0].description).toBe("Monthly hosting");
-    expect(getWorkspace().projects[0].budget!.pending).toBeCloseTo(
-      pending + 123.45,
+    const dialog = screen.getByRole("dialog", { name: "Log expense" });
+    await user.type(within(dialog).getByLabelText("Amount (USD)"), "123.45");
+    await user.type(within(dialog).getByLabelText("Note"), "Monthly hosting");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save expense" }),
     );
+    await screen.findByRole("article", { name: "Monthly hosting" });
+    expect(
+      db.expenses.find((item) => item.note === "Monthly hosting")?.amountCents,
+    ).toBe(12345);
+    expect(
+      db.expenses
+        .filter((item) => item.status === "PENDING")
+        .reduce((sum, item) => sum + item.amountCents, 0),
+    ).toBe(pending + 12345);
+  });
+  it("honors the shared workspace Viewer role on the merged expenses page", async () => {
+    updateWorkspace((draft) => {
+      draft.profile.role = "Viewer";
+    });
+    show("/projects/website-redesign/expenses");
+    await screen.findByRole("article", { name: "User research incentives" });
+    expect(screen.queryByRole("button", { name: "Log expense" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Edit User research incentives" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Delete User research incentives" }),
+    ).toBeNull();
+  });
+  it("opens another design project expenses directly with its currency and one shared shell", async () => {
+    show("/projects/brand-refresh/expenses");
+    await screen.findByText("No expenses found");
+    expect(
+      db.budgets.find((budget) => budget.projectId === "brand-refresh")
+        ?.currency,
+    ).toBe("EUR");
+    expect(
+      screen.getAllByRole("navigation", { name: "Project views" }),
+    ).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Log expense" })).toBeTruthy();
   });
   it("invites people and updates member roles", async () => {
     const { user } = show("/w/atlas-studio/members");

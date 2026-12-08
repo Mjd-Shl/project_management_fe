@@ -1,68 +1,852 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, Download, FileText, Plus, X } from 'lucide-react'
-import { toast } from 'sonner'
-import { Avatar } from '../../components/ui/Avatar'
-import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
-import { Drawer } from '../../components/ui/Drawer'
-import { EmptyState } from '../../components/ui/EmptyState'
-import { IconButton } from '../../components/ui/IconButton'
-import { Input } from '../../components/ui/Input'
-import { Select } from '../../components/ui/Select'
-import { Textarea } from '../../components/ui/Textarea'
-import { useProjectView } from '../../services/projectView'
-import { dateLabel, money, today, updateWorkspace } from '../../services/workspaceStore'
-import type { Expense } from '../../services/workspaceStore'
-import { expenseSchema } from '../../services/workspaceSchema'
-import type { ExpenseDraft } from '../../services/workspaceSchema'
-
-export default function ExpensesPage() {
-  const { state, project } = useProjectView()
-  const [status, setStatus] = useState('All')
-  const [category, setCategory] = useState('All')
-  const [author, setAuthor] = useState('All')
-  const [logging, setLogging] = useState(false)
-  const [receipt, setReceipt] = useState('')
-  const [rejecting, setRejecting] = useState('')
-  const [reason, setReason] = useState('')
-  const [reasonError, setReasonError] = useState('')
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ExpenseDraft>({ resolver: zodResolver(expenseSchema), defaultValues: { amount: '', category: 'Software', date: today(), description: '' } })
-  if (!project) return null
-  const all = state.expenses.filter(expense => expense.projectId === project.id)
-  const filtered = all.filter(expense => (status === 'All' || expense.status === status) && (category === 'All' || expense.category === category) && (author === 'All' || expense.authorId === author))
-  const budget = project.budget
-  const canApprove = ['Owner', 'Admin'].includes(state.profile.role)
-  const canLog = state.profile.role !== 'Viewer' && !project.archived
-  const categories = ['Software', 'Contractors', 'Hardware', 'Travel', 'Marketing', 'Other']
-  function approve(expense: Expense) {
-    updateWorkspace(draft => { draft.expenses.find(item => item.id === expense.id)!.status = 'Approved'; const current = draft.projects.find(item => item.id === project!.id)!.budget; if (current) { current.approved += expense.amount; current.pending = Math.max(0, current.pending - expense.amount) } })
-    toast.success(`${money(expense.amount, budget?.currency)} approved`)
+import { useWorkspace } from "../../services/workspaceStore";
+import { useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
+import {
+  FileText,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Receipt as ReceiptIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import BoardLayout from "../../layout/BoardLayout";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
+import { Textarea } from "../../components/ui/Textarea";
+import { Modal } from "../../components/ui/Modal";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { ApiError } from "../../apis/client";
+import { useExpenses } from "../../services/useExpenses";
+import {
+  saveExpense,
+  deleteExpense,
+  uploadExpenseReceipt,
+  downloadExpenseReceipt,
+} from "../../services/expensesApi";
+import type { Expense, ExpenseContext } from "../../services/expensesApi";
+import {
+  centsToInput,
+  formatMoney,
+  expenseCategories,
+  expenseStatuses,
+  expenseFilterKeys,
+  expenseFormSchema,
+} from "../../services/expenseValidation";
+import { readReceipt } from "../../services/expenseReceipts";
+import type { Receipt } from "../../services/expenseReceipts";
+const label = (value: string) =>
+  value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+const message = (error: unknown) =>
+  error instanceof Error
+    ? error.message
+    : "Could not save the expense. Try again.";
+export default function ExpensesPage({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
+  const { projectId = "" } = useParams();
+  return (
+    <ExpensesContent
+      key={projectId}
+      projectId={projectId}
+      embedded={embedded}
+    />
+  );
+}
+function ExpensesContent({
+  projectId,
+  embedded,
+}: {
+  projectId: string;
+  embedded: boolean;
+}) {
+  const workspace = useWorkspace();
+  const readOnly =
+    embedded &&
+    (workspace.profile.role === "Viewer" ||
+      !!workspace.projects.find((project) => project.id === projectId)
+        ?.archived);
+  const [params, setParams] = useSearchParams();
+  const page = useExpenses(projectId, params.toString(), readOnly);
+  const { data, loading, error } = page.context;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [editing, setEditing] = useState<Expense | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Expense | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    document.title = `${data?.project.name ?? "Project"} \u00b7 Expenses \u00b7 Taskline`;
+  }, [data?.project.name]);
+  function changeFilter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    next.delete("page");
+    setParams(next);
   }
-  function reject(expense: Expense) {
-    if (!reason.trim()) { setReasonError('A reason is required.'); return }
-    updateWorkspace(draft => { Object.assign(draft.expenses.find(item => item.id === expense.id)!, { status: 'Rejected', reason: reason.trim() }); const current = draft.projects.find(item => item.id === project!.id)!.budget; if (current) current.pending = Math.max(0, current.pending - expense.amount) })
-    setRejecting(''); setReason(''); setReasonError(''); toast.success('Expense rejected')
+  function clearFilters() {
+    const next = new URLSearchParams(params);
+    expenseFilterKeys.forEach((key) => next.delete(key));
+    setParams(next);
   }
-  const submit = handleSubmit(values => {
-    const amount = Math.round(Number(values.amount) * 100) / 100
-    updateWorkspace(draft => { draft.expenses.unshift({ id: crypto.randomUUID(), projectId: project.id, amount, category: values.category, date: values.date, description: values.description, authorId: 'mh', status: 'Pending', receipt, reason: '' }); const current = draft.projects.find(item => item.id === project.id)!.budget; if (current) current.pending += amount })
-    setLogging(false); reset(); setReceipt(''); toast.success('Expense logged. It’s waiting for approval.')
-  })
-  function exportCsv() {
-    const quote = (value: unknown) => { let text = String(value ?? ''); if (/^[=+\-@]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"` }
-    const rows = [['Date', 'Category', 'Note', 'Logged by', 'Amount', 'Currency', 'Status'], ...filtered.map(expense => [expense.date, expense.category, expense.description, state.members.find(member => member.id === expense.authorId)?.name ?? '', expense.amount, budget?.currency ?? 'USD', expense.status])]
-    const url = URL.createObjectURL(new Blob([rows.map(row => row.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${project!.key}-expenses.csv`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
+  async function remove() {
+    if (!deleting || !data?.canEdit) return;
+    setDeletingBusy(true);
+    setDeleteError("");
+    try {
+      await deleteExpense(deleting.id);
+      if (mounted.current) {
+        setDeleting(null);
+        page.reload();
+        toast.success("Expense deleted.");
+      }
+    } catch (error) {
+      if (mounted.current) setDeleteError(message(error));
+    } finally {
+      if (mounted.current) setDeletingBusy(false);
+    }
   }
-  return <div className="flex flex-col gap-4 px-4 pt-5 pb-8 sm:px-8">
-    <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[{ label: 'Budget', amount: budget?.amount ?? 0, sub: budget ? budget.currency : 'No budget set', color: '' }, { label: 'Approved spend', amount: budget?.approved ?? all.filter(expense => expense.status === 'Approved').reduce((sum, expense) => sum + expense.amount, 0), sub: 'Counts towards budget', color: 'text-primary' }, { label: 'Pending approval', amount: budget?.pending ?? all.filter(expense => expense.status === 'Pending').reduce((sum, expense) => sum + expense.amount, 0), sub: `${all.filter(expense => expense.status === 'Pending').length} expenses`, color: 'text-warning' }, { label: 'Remaining', amount: budget ? budget.amount - budget.approved : 0, sub: 'Budget less approved spend', color: budget && budget.approved > budget.amount ? 'text-negative' : 'text-positive' }].map(figure => <div key={figure.label} className="flex flex-col gap-1"><span className="text-cap text-ink-3">{figure.label}</span><b className={`text-[26px] leading-8 font-semibold tracking-[-.02em] ${figure.color}`}>{money(figure.amount, budget?.currency)}</b><small className="text-cap text-ink-3">{figure.sub}</small></div>)}</div>
-      {budget && <><div className="flex h-2 overflow-hidden rounded-full bg-surface-3"><span className={budget.approved >= budget.amount ? 'bg-negative' : 'bg-primary'} style={{ width: `${Math.min(100, budget.approved / budget.amount * 100)}%` }} /><span className="bg-gold" style={{ width: `${Math.max(0, Math.min(100 - budget.approved / budget.amount * 100, budget.pending / budget.amount * 100))}%` }} /></div><p className="text-cap text-ink-3"><span className="mr-3">● Approved</span><span className="text-gold-ink">● Pending</span> · Pending expenses are shown separately and do not count toward approved spend.</p></>}
+  const invalid = !page.filters.success
+    ? page.filters.error.issues[0].message
+    : "";
+  const busy = page.list.loading;
+  return (
+    <BoardLayout data={data} view="Expenses" embedded={embedded}>
+      {loading ? (
+        <div role="status" aria-label="Loading project" className="p-6">
+          <Skeleton className="h-32 w-full" />
+        </div>
+      ) : !data ? (
+        <EmptyState
+          title="Could not load project"
+          description={error}
+          action={<Button onClick={page.reload}>Retry</Button>}
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="max-h-[45dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-line bg-surface px-4 py-4 sm:max-h-none sm:overflow-visible sm:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="m-0! text-h2! font-semibold">Expenses</h2>
+                <p className="mt-1 text-sm text-ink-3">
+                  Track project spending and receipts.
+                </p>
+              </div>
+              {data.canEdit && (
+                <Button
+                  disabled={!data.budget || !!invalid || deletingBusy}
+                  onClick={() => setEditing("new")}
+                >
+                  <Plus size={16} />
+                  Log expense
+                </Button>
+              )}
+            </div>
+            <BudgetSummary
+              data={data}
+              summary={page.list.summary}
+              loading={busy}
+              unavailable={!!page.list.error || !!invalid}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3 sm:hidden!"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((value) => !value)}
+            >
+              Filters
+            </Button>
+            <div
+              className={`${filtersOpen ? "grid" : "hidden"} mt-4 grid-cols-2 gap-3 sm:grid md:grid-cols-5`}
+              role="search"
+              aria-label="Filter expenses"
+            >
+              <Select
+                label="Status"
+                value={
+                  page.filters.success
+                    ? (page.filters.data.status ?? "")
+                    : (params.get("status") ?? "")
+                }
+                onChange={(event) => changeFilter("status", event.target.value)}
+                options={[
+                  { value: "", label: "All statuses" },
+                  ...expenseStatuses.map((value) => ({
+                    value,
+                    label: label(value),
+                  })),
+                ]}
+              />
+              <Select
+                label="Category"
+                value={
+                  page.filters.success
+                    ? (page.filters.data.category ?? "")
+                    : (params.get("category") ?? "")
+                }
+                onChange={(event) =>
+                  changeFilter("category", event.target.value)
+                }
+                options={[
+                  { value: "", label: "All categories" },
+                  ...expenseCategories.map((value) => ({
+                    value,
+                    label: label(value),
+                  })),
+                ]}
+              />
+              <Input
+                label="From date"
+                type="date"
+                value={params.get("from") ?? ""}
+                onChange={(event) => changeFilter("from", event.target.value)}
+              />
+              <Input
+                label="To date"
+                type="date"
+                value={params.get("to") ?? ""}
+                onChange={(event) => changeFilter("to", event.target.value)}
+              />
+              <Select
+                label="Logged by"
+                value={params.get("loggedBy") ?? ""}
+                onChange={(event) =>
+                  changeFilter("loggedBy", event.target.value)
+                }
+                options={[
+                  { value: "", label: "Everyone" },
+                  ...data.project.members.map((member) => ({
+                    value: member.id,
+                    label: member.name,
+                  })),
+                ]}
+              />
+            </div>
+            {expenseFilterKeys.some((key) => params.has(key)) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="mt-2"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
+          <section
+            aria-label="Expense list"
+            tabIndex={0}
+            data-testid="expense-scroll"
+            className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 py-4 sm:px-8"
+          >
+            {invalid ? (
+              <EmptyState
+                title="Check expense filters"
+                description={invalid}
+                action={<Button onClick={clearFilters}>Clear filters</Button>}
+              />
+            ) : busy ? (
+              <div
+                role="status"
+                aria-label="Loading expenses"
+                className="space-y-3"
+              >
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            ) : page.list.error ? (
+              <EmptyState
+                title="Could not load expenses"
+                description={page.list.error}
+                action={<Button onClick={page.reload}>Retry</Button>}
+              />
+            ) : !page.list.rows.length ? (
+              <EmptyState
+                title="No expenses found"
+                description={
+                  expenseFilterKeys.some((key) => params.has(key))
+                    ? "Try changing or clearing your filters."
+                    : "Log the first expense to start tracking spending."
+                }
+              />
+            ) : (
+              <ul className="m-0 list-none space-y-3 p-0">
+                {page.list.rows.map((expense) => {
+                  const editable =
+                    data.canEdit &&
+                    expense.status === "PENDING" &&
+                    expense.createdById === data.user.id;
+                  return (
+                    <li key={expense.id}>
+                      <article
+                        aria-label={expense.note}
+                        className="flex flex-wrap items-start gap-3 rounded-card border border-line bg-surface p-4 shadow-card"
+                      >
+                        {expense.receipt ? (
+                          <ReceiptPreview
+                            receipt={expense.receipt}
+                            expenseId={expense.id}
+                          />
+                        ) : (
+                          <span
+                            className="grid size-12 shrink-0 place-items-center rounded-control bg-surface-2 text-ink-3"
+                            aria-hidden="true"
+                          >
+                            <ReceiptIcon size={20} />
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1 basis-40">
+                          <h3 className="m-0! break-words text-body! font-semibold">
+                            {expense.note}
+                          </h3>
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-3">
+                            <span>{label(expense.category)}</span>
+                            <span aria-hidden="true">
+                              {String.fromCharCode(183)}
+                            </span>
+                            <time dateTime={expense.spentOn}>
+                              {expense.spentOn}
+                            </time>
+                            <span aria-hidden="true">
+                              {String.fromCharCode(183)}
+                            </span>
+                            <span>
+                              {data.project.members.find(
+                                (member) => member.id === expense.createdById,
+                              )?.name ?? "Former member"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <strong className="whitespace-nowrap text-body">
+                            {formatMoney(expense.amountCents, expense.currency)}
+                          </strong>
+                          <Badge
+                            variant={
+                              expense.status === "APPROVED"
+                                ? "success"
+                                : expense.status === "REJECTED"
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {label(expense.status)}
+                          </Badge>
+                        </div>
+                        {editable && (
+                          <div className="flex shrink-0 gap-1">
+                            <IconButton
+                              size="sm"
+                              icon={<Pencil size={15} />}
+                              label={`Edit ${expense.note}`}
+                              disabled={deletingBusy}
+                              onClick={() => setEditing(expense)}
+                            />
+                            <IconButton
+                              size="sm"
+                              icon={<Trash2 size={15} />}
+                              label={`Delete ${expense.note}`}
+                              disabled={deletingBusy}
+                              onClick={() => {
+                                setDeleting(expense);
+                                setDeleteError("");
+                              }}
+                            />
+                          </div>
+                        )}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          {editing && (
+            <ExpenseForm
+              key={editing === "new" ? "new" : editing.id}
+              context={data}
+              expense={editing === "new" ? null : editing}
+              onClose={() => {
+                setEditing(null);
+                page.reload();
+              }}
+              onSaved={() => {
+                setEditing(null);
+                page.reload();
+              }}
+            />
+          )}
+          <Modal
+            open={!!deleting}
+            onOpenChange={(open) => {
+              if (!open && !deletingBusy) setDeleting(null);
+            }}
+            title="Delete expense?"
+            description={`Delete ${deleting?.note ?? "this expense"}? This cannot be undone.`}
+            footer={
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={deletingBusy}
+                  onClick={() => setDeleting(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  loading={deletingBusy}
+                  onClick={() => void remove()}
+                >
+                  Delete expense
+                </Button>
+              </>
+            }
+          >
+            {deleteError && (
+              <p role="alert" className="text-sm text-negative">
+                {deleteError}
+              </p>
+            )}
+          </Modal>
+        </div>
+      )}
+    </BoardLayout>
+  );
+}
+function BudgetSummary({
+  data,
+  summary,
+  loading,
+  unavailable,
+}: {
+  data: ExpenseContext;
+  summary: { approved: number; pending: number };
+  loading: boolean;
+  unavailable: boolean;
+}) {
+  if (!data.budget)
+    return (
+      <p
+        role="status"
+        className="mt-4 rounded-control bg-warning-soft p-3 text-sm text-warning"
+      >
+        No budget is configured. Set the project budget and currency before
+        logging expenses.
+      </p>
+    );
+  const budget = data.budget.amount,
+    used = summary.approved + summary.pending,
+    remaining = budget - used;
+  const approvedWidth = budget
+    ? Math.min(100, (summary.approved / budget) * 100)
+    : summary.approved > 0
+      ? 100
+      : 0;
+  const pendingWidth = budget
+    ? Math.min(100 - approvedWidth, (summary.pending / budget) * 100)
+    : summary.approved === 0 && summary.pending > 0
+      ? 100
+      : 0;
+  const values = [
+    ["Budget", budget],
+    ["Approved", summary.approved],
+    ["Pending", summary.pending],
+    ["Remaining", remaining],
+  ] as const;
+  return (
+    <section
+      aria-label="Budget summary"
+      className="mt-4 rounded-card border border-line bg-surface-2 p-4"
+    >
+      <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {values.map(([title, amountCents]) => (
+          <div key={title}>
+            <dt className="text-sm text-ink-3">{title}</dt>
+            <dd
+              className={`m-0 mt-1 font-semibold ${title === "Remaining" && amountCents < 0 ? "text-negative" : "text-ink"}`}
+            >
+              {title !== "Budget" && (loading || unavailable)
+                ? "?"
+                : formatMoney(amountCents, data.budget!.currency)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {!loading && !unavailable && (
+        <>
+          <div
+            role="progressbar"
+            aria-label="Budget committed"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, budget)}
+            aria-valuenow={Math.min(Math.max(1, budget), used)}
+            aria-valuetext={`${formatMoney(used, data.budget.currency)} approved or pending of ${formatMoney(budget, data.budget.currency)}`}
+            className="mt-3 flex h-2 overflow-hidden rounded-full bg-surface-3"
+          >
+            <span
+              className="h-full bg-positive"
+              style={{ width: `${approvedWidth}%` }}
+            />
+            <span
+              className="h-full bg-warning"
+              style={{ width: `${pendingWidth}%` }}
+            />
+          </div>
+          <p className="mt-2 text-cap text-ink-3">
+            Remaining excludes approved and pending expenses.
+            {remaining < 0 ? " Project is over budget." : ""}
+          </p>
+        </>
+      )}
     </section>
-    <div className="flex flex-wrap items-center gap-2"><div className="flex max-w-full gap-1 overflow-auto rounded-control border border-line bg-surface p-1">{['All', 'Pending', 'Approved', 'Rejected'].map(value => <Button key={value} size="sm" variant={status === value ? 'primary' : 'ghost'} onClick={() => setStatus(value)}>{value === 'Pending' ? 'Waiting for approval' : value}{value === 'All' && <Badge className={status === 'All' ? 'bg-surface/20! text-primary-ink!' : ''}>{all.length}</Badge>}</Button>)}</div><Select aria-label="Expense category filter" value={category} onChange={event => setCategory(event.target.value)} options={[{ value: 'All', label: 'Category: All' }, ...categories.map(value => ({ value, label: value }))]} /><Select aria-label="Logged by filter" value={author} onChange={event => setAuthor(event.target.value)} options={[{ value: 'All', label: 'Logged by: Anyone' }, ...state.members.map(member => ({ value: member.id, label: member.name }))]} /><span className="flex-1" /><Button variant="secondary" size="sm" onClick={exportCsv}><Download size={14} />Export CSV</Button>{canLog && <Button size="sm" onClick={() => setLogging(true)}><Plus size={14} />Log expense</Button>}</div>
-    {filtered.length ? <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card"><table className="w-full min-w-[950px] text-sm"><thead className="bg-surface-2 text-left text-cap text-ink-3"><tr>{['Date', 'Category', 'Note', 'Logged by', 'Amount', 'Status', 'Receipt', 'Actions'].map(label => <th key={label} className="px-4 py-3 font-medium">{label}</th>)}</tr></thead><tbody>{filtered.map(expense => <tr key={expense.id} className="border-t border-line align-top"><td className="px-4 py-4 whitespace-nowrap">{dateLabel(expense.date)}</td><td className="px-4 py-4">{expense.category}</td><td className="min-w-48 px-4 py-4">{expense.description}{expense.reason && <p className="mt-1 text-cap text-negative">Reason: {expense.reason}</p>}{rejecting === expense.id && <div className="mt-3 flex flex-col gap-2 rounded-control bg-negative-soft p-3"><Input label="Rejection reason" value={reason} onChange={event => setReason(event.target.value)} error={reasonError} /><div className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => { setRejecting(''); setReason(''); setReasonError('') }}>Cancel</Button><Button variant="danger" size="sm" onClick={() => reject(expense)}>Reject expense</Button></div></div>}</td><td className="px-4 py-4"><span className="flex items-center gap-2"><Avatar name={state.members.find(member => member.id === expense.authorId)?.name ?? state.profile.name} size="sm" /><span className="whitespace-nowrap text-cap">{state.members.find(member => member.id === expense.authorId)?.name.split(' ')[0]}</span></span></td><td className="px-4 py-4 text-right font-medium whitespace-nowrap">{money(expense.amount, budget?.currency)}</td><td className="px-4 py-4"><Badge variant={expense.status === 'Approved' ? 'success' : expense.status === 'Pending' ? 'warning' : 'danger'}>{expense.status}</Badge></td><td className="px-4 py-4">{expense.receipt ? <span title={expense.receipt}><FileText size={18} className="text-ink-3" /><span className="sr-only">{expense.receipt}</span></span> : '—'}</td><td className="px-4 py-4">{expense.status === 'Pending' && canApprove && <div className="flex gap-1"><IconButton size="sm" icon={<Check size={16} />} label={`Approve ${expense.description}`} onClick={() => approve(expense)} /><IconButton size="sm" icon={<X size={16} />} label={`Reject ${expense.description}`} onClick={() => { setRejecting(expense.id); setReason(''); setReasonError('') }} /></div>}</td></tr>)}</tbody></table></div> : <EmptyState title="No expenses match these filters" description="Choose different filters or log an expense." />}
-    <Drawer open={logging} onOpenChange={setLogging} title="Log an expense" description={`Recorded in ${budget?.currency ?? 'USD'}.`} footer={<><Button variant="secondary" onClick={() => setLogging(false)}>Cancel</Button><Button type="submit" form="expense-form">Log expense</Button></>}><form id="expense-form" onSubmit={submit} noValidate className="flex flex-col gap-4"><Input label="Amount" inputMode="decimal" placeholder="0.00" {...register('amount')} error={errors.amount?.message} /><Select label="Category" options={categories.map(value => ({ value, label: value }))} {...register('category')} error={errors.category?.message} /><Input label="Date" type="date" {...register('date')} error={errors.date?.message} /><Textarea label="Note" rows={3} placeholder="What was it for?" {...register('description')} error={errors.description?.message} /><Input label="Receipt (optional)" type="file" accept="image/*,.pdf" onChange={event => { const file = event.target.files?.[0]; if (file && file.size > 10 * 1024 * 1024) { toast.error('Receipt must be 10 MB or smaller'); event.target.value = ''; return } setReceipt(file?.name ?? '') }} />{receipt && <p className="text-cap text-ink-3">{receipt}</p>}</form></Drawer>
-  </div>
+  );
+}
+function ReceiptPreview({
+  receipt,
+  expenseId,
+  file,
+}: {
+  receipt: Receipt;
+  expenseId?: string;
+  file?: File;
+}) {
+  const node = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  const [retry, setRetry] = useState(0);
+  const source =
+    file ?? `${expenseId}:${receipt.name}:${receipt.size}:${receipt.mimeType}`;
+  const [result, setResult] = useState<{
+    source: File | string;
+    url: string;
+    error: string;
+  } | null>(null);
+  useEffect(() => {
+    if (file || visible || !node.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "100px" },
+    );
+    observer.observe(node.current);
+    return () => observer.disconnect();
+  }, [file, visible]);
+  useEffect(() => {
+    if (!file && !visible) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    let settled = false;
+    void (
+      file
+        ? Promise.resolve(file)
+        : downloadExpenseReceipt(expenseId!, controller.signal)
+    )
+      .then((blob) => {
+        settled = true;
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setResult({ source, url, error: "" });
+      })
+      .catch(() => {
+        settled = true;
+        if (!controller.signal.aborted)
+          setResult({ source, url: "", error: "Could not load receipt." });
+      });
+    return () => {
+      if (!settled) controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [source, file, expenseId, retry, visible]);
+  const current = result?.source === source ? result : null;
+  return (
+    <span ref={node} className="inline-flex shrink-0">
+      {current?.error ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setRetry((value) => value + 1)}
+        >
+          Retry receipt
+        </Button>
+      ) : !current?.url ? (
+        <span
+          role="status"
+          aria-label="Loading receipt"
+          className="block size-12 animate-pulse rounded-control bg-surface-2"
+        />
+      ) : (
+        <a
+          href={current.url}
+          download={receipt.name}
+          aria-label={`Download ${receipt.name}`}
+          className="inline-flex shrink-0 items-center gap-2 text-sm text-primary"
+        >
+          {receipt.mimeType.startsWith("image/") ? (
+            <img
+              src={current.url}
+              alt={`Receipt ${receipt.name}`}
+              className="size-12 rounded-control border border-line object-cover"
+            />
+          ) : (
+            <span className="grid size-12 place-items-center rounded-control border border-line bg-surface-2">
+              <FileText size={22} />
+              <span className="sr-only">PDF receipt</span>
+            </span>
+          )}
+        </a>
+      )}
+    </span>
+  );
+}
+function ExpenseForm({
+  context,
+  expense,
+  onClose,
+  onSaved,
+}: {
+  context: ExpenseContext;
+  expense: Expense | null;
+  onClose: (changed?: boolean) => void;
+  onSaved: () => void;
+}) {
+  const form = useForm<
+    z.input<typeof expenseFormSchema>,
+    unknown,
+    z.output<typeof expenseFormSchema>
+  >({
+    resolver: zodResolver(expenseFormSchema),
+    defaultValues: {
+      amountCents: expense ? centsToInput(expense.amountCents) : "",
+      category: expense?.category ?? "OTHER",
+      spentOn: expense?.spentOn ?? new Date().toLocaleDateString("en-CA"),
+      note: expense?.note ?? "",
+    },
+  });
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const receipt: Receipt | null = receiptFile
+    ? {
+        name: receiptFile.name,
+        mimeType: receiptFile.type as Receipt["mimeType"],
+        size: receiptFile.size,
+      }
+    : (expense?.receipt ?? null);
+  const savedId = useRef(expense?.id ?? null);
+  const [persisted, setPersisted] = useState(false);
+  const [receiptError, setReceiptError] = useState("");
+  const [reading, setReading] = useState(false);
+  const readVersion = useRef(0);
+  const saving = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const busy = form.formState.isSubmitting || reading;
+  async function selectFile(file?: File) {
+    if (!file) return;
+    const version = ++readVersion.current;
+    setReading(true);
+    setReceiptError("");
+    try {
+      const result = await readReceipt(file);
+      if (mounted.current && readVersion.current === version)
+        setReceiptFile(result);
+    } catch (error) {
+      if (mounted.current && readVersion.current === version) {
+        setReceiptFile(null);
+        setReceiptError(message(error));
+      }
+    } finally {
+      if (mounted.current && readVersion.current === version) setReading(false);
+    }
+  }
+  async function submit(values: z.output<typeof expenseFormSchema>) {
+    if (reading || receiptError || saving.current) return;
+    saving.current = true;
+    let fieldsSaved = false;
+    try {
+      const saved = await saveExpense(
+        context.project.id,
+        savedId.current,
+        values,
+      );
+      savedId.current = saved.id;
+      fieldsSaved = true;
+      setPersisted(true);
+      if (receiptFile) await uploadExpenseReceipt(saved.id, receiptFile);
+      if (mounted.current) {
+        toast.success(expense ? "Expense updated." : "Expense logged.");
+        onSaved();
+      }
+    } catch (error) {
+      if (!mounted.current) return;
+      if (fieldsSaved) {
+        form.setError("root", {
+          message: `Expense saved. The receipt could not be uploaded: ${message(error)} Retry to upload it without creating another expense.`,
+        });
+        return;
+      }
+      let assigned = false;
+      if (error instanceof ApiError && error.fields) {
+        for (const [key, messages] of Object.entries(error.fields)) {
+          if (["amountCents", "category", "spentOn", "note"].includes(key)) {
+            form.setError(key as keyof z.input<typeof expenseFormSchema>, {
+              message: Array.isArray(messages) ? messages[0] : messages,
+            });
+            assigned = true;
+          }
+        }
+      }
+      if (!assigned) form.setError("root", { message: message(error) });
+    } finally {
+      saving.current = false;
+    }
+  }
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose(persisted);
+      }}
+      title={expense ? "Edit expense" : "Log expense"}
+      description={`Amounts are entered in ${context.budget?.currency ?? expense?.currency ?? ""}.`}
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => onClose(persisted)}
+          >
+            {persisted ? "Close" : "Cancel"}
+          </Button>
+          <Button
+            type="submit"
+            form="expense-form"
+            loading={form.formState.isSubmitting}
+            disabled={reading || !!receiptError}
+          >
+            Save expense
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="expense-form"
+        noValidate
+        onSubmit={(event) => {
+          void form.handleSubmit(submit)(event);
+        }}
+        className="space-y-4"
+      >
+        <Input
+          label={`Amount (${context.budget?.currency ?? expense?.currency ?? ""})`}
+          inputMode="decimal"
+          placeholder="0.00"
+          disabled={busy}
+          {...form.register("amountCents")}
+          error={form.formState.errors.amountCents?.message}
+        />
+        <Select
+          label="Category"
+          disabled={busy}
+          {...form.register("category")}
+          error={form.formState.errors.category?.message}
+          options={expenseCategories.map((value) => ({
+            value,
+            label: label(value),
+          }))}
+        />
+        <Input
+          label="Date"
+          type="date"
+          disabled={busy}
+          {...form.register("spentOn")}
+          error={form.formState.errors.spentOn?.message}
+        />
+        <Textarea
+          label="Note"
+          maxLength={2000}
+          disabled={busy}
+          {...form.register("note")}
+          error={form.formState.errors.note?.message}
+        />
+        <Input
+          label="Receipt (optional)"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+          disabled={busy}
+          helperText="JPEG, PNG, WebP or PDF, up to 10 MB."
+          error={receiptError}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            void selectFile(file);
+          }}
+        />
+        {reading && (
+          <p role="status" className="text-sm text-ink-3">
+            Reading receipt...
+          </p>
+        )}
+        {receipt && (
+          <div className="flex items-center gap-3">
+            <ReceiptPreview
+              receipt={receipt}
+              expenseId={expense?.id}
+              file={receiptFile ?? undefined}
+            />
+            <span className="min-w-0 flex-1 break-all text-sm">
+              {receipt.name}
+            </span>
+            {receiptFile && (
+              <IconButton
+                icon={<X size={16} />}
+                label="Remove receipt"
+                disabled={busy}
+                onClick={() => {
+                  readVersion.current++;
+                  setReceiptFile(null);
+                  setReceiptError("");
+                }}
+              />
+            )}
+          </div>
+        )}
+        {receiptError && (
+          <Button size="sm" variant="ghost" onClick={() => setReceiptError("")}>
+            Continue without receipt
+          </Button>
+        )}
+        {form.formState.errors.root && (
+          <p role="alert" className="text-sm text-negative">
+            {form.formState.errors.root.message}
+          </p>
+        )}
+      </form>
+    </Modal>
+  );
 }

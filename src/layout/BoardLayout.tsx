@@ -1,22 +1,35 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { ChevronRight, Columns3, FolderKanban, Menu } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import {
+  ChevronRight,
+  Columns3,
+  FolderKanban,
+  Menu,
+  List,
+  CalendarDays,
+  Receipt,
+} from "lucide-react";
 import { AvatarGroup } from "../components/ui/AvatarGroup";
 import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
 import type { BoardData } from "../types/board";
 import logo from "../assets/taskline-logo.svg";
 
-// The app route embeds the board inside AppLayout/ProjectLayout.
-// Standalone rendering retains the merged main board shell for isolated previews/tests.
+// Shared project shell from the merged board implementation. No unmerged layouts are imported.
+export type ProjectShellData = Pick<
+  BoardData,
+  "project" | "projects" | "workspace" | "canEdit"
+>;
 export default function BoardLayout({
   data,
   children,
+  view = "Board",
   embedded = false,
 }: {
-  data: BoardData | null;
+  data: ProjectShellData | null;
   children: ReactNode;
+  view?: "Board" | "Expenses";
   embedded?: boolean;
 }) {
   const [menu, setMenu] = useState(false);
@@ -68,7 +81,12 @@ export default function BoardLayout({
       </nav>
     </div>
   );
-  if (embedded) return <>{children}</>;
+  if (embedded)
+    return (
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {children}
+      </div>
+    );
   return (
     <div
       className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]"
@@ -96,7 +114,7 @@ export default function BoardLayout({
             <ChevronRight size={14} />
             <span className="truncate">{data?.project.name ?? "Project"}</span>
             <ChevronRight size={14} />
-            <b className="font-semibold text-ink">Board</b>
+            <b className="font-semibold text-ink">{view}</b>
           </nav>
           <span className="flex-1" />
           {data && (
@@ -133,14 +151,44 @@ export default function BoardLayout({
                   />
                 </div>
               </div>
-              <nav aria-label="Project views" className="mt-3.5 flex">
-                <span
-                  aria-current="page"
-                  className="inline-flex h-10 items-center gap-2 border-b-2 border-gold px-3 text-sm font-medium"
+              <nav
+                aria-label="Project views"
+                className="mt-3.5 flex overflow-x-auto"
+              >
+                <NavLink
+                  to={`/projects/${encodeURIComponent(data.project.id)}/board`}
+                  className={({ isActive }) =>
+                    `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3"}`
+                  }
                 >
                   <Columns3 size={16} />
                   Board
+                </NavLink>
+                <span
+                  aria-disabled="true"
+                  title="List view is not available yet"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 px-3 text-sm text-ink-3"
+                >
+                  <List size={16} />
+                  List
                 </span>
+                <span
+                  aria-disabled="true"
+                  title="Calendar view is not available yet"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 px-3 text-sm text-ink-3"
+                >
+                  <CalendarDays size={16} />
+                  Calendar
+                </span>
+                <NavLink
+                  to={`/projects/${encodeURIComponent(data.project.id)}/expenses`}
+                  className={({ isActive }) =>
+                    `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3"}`
+                  }
+                >
+                  <Receipt size={16} />
+                  Expenses
+                </NavLink>
               </nav>
             </header>
           )}
@@ -149,7 +197,9 @@ export default function BoardLayout({
               role="status"
               className="m-0 shrink-0 bg-warning-soft px-8 py-3 text-sm text-warning"
             >
-              This project is archived. The board is read-only.
+              {view === "Expenses"
+                ? "This project is archived. Expenses are read-only."
+                : "This project is archived. The board is read-only."}
             </p>
           )}
           {children}

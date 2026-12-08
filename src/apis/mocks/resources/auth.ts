@@ -4,7 +4,7 @@ import { passwordSchema } from '../../../services/authSchema'
 import { http, HttpResponse } from 'msw'
 import { body, endpoint, MockError, ok, refuse } from '../helpers'
 const credentials = z.object({ email: z.email(), password: z.string().min(1) })
-const user = () => ({ ...db.members[0], email: 'ali@atlas.studio' })
+const user = () => { const member = db.members.find(item => item.id === db.session.userId) ?? db.members[0]; return { ...member, email: member.id === 'ali' ? 'ali@atlas.studio' : `${member.id}@atlas.studio` } }
 const session = () => ({ accessToken: 'atlas-access-token', user: user() })
 const cookieName = 'taskline_mock_session'
 function sessionResponse(status = 200) {

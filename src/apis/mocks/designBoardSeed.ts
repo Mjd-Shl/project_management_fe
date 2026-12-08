@@ -19,6 +19,17 @@ export function seedDesignBoard(projectId: string) {
     members,
     archived: source.archived,
   };
+  if (
+    source.budget &&
+    !db.budgets.some((budget) => budget.projectId === source.id)
+  ) {
+    db.budgets.push({
+      id: `${source.id}-budget`,
+      projectId: source.id,
+      amount: Math.round(source.budget.amount * 100),
+      currency: source.budget.currency,
+    });
+  }
   db.projects.push(project);
   db.members = [
     ...db.members,

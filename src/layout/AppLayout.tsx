@@ -33,6 +33,7 @@ export default function AppLayout() {
   const base = `/w/${state.workspace.id || 'atlas-studio'}`
   const project = state.projects.find(item => location.pathname.startsWith(`/projects/${item.id}/`))
   const currentPage = location.pathname === '/profile' ? 'Profile' : project ? location.pathname.includes('/tasks/') ? 'Task details' : location.pathname.split('/')[3] : location.pathname.split('/')[3] || 'Dashboard'
+  const containedProjectView = /^\/projects\/[^/]+\/(board|expenses)\/?$/.test(location.pathname)
   const pageTitle = currentPage?.replaceAll('-', ' ').replace(/^./, char => char.toUpperCase()) || 'Dashboard'
   const unread = state.notifications.filter(notification => !notification.read).length
   const nav = [
@@ -101,7 +102,7 @@ export default function AppLayout() {
       </header>
       {accountError && <div role="alert" className="bg-negative-soft px-8 py-3 text-negative">{accountError}</div>}
       <main id="workspace-content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto outline-none [&_:focus-visible]:outline-gold-ink!">
-        <div className="mx-auto min-h-full w-full max-w-[1440px]">
+        <div className={`mx-auto w-full max-w-[1440px] ${containedProjectView ? "h-full min-h-0" : "min-h-full"}`}>
         {!state.ready ? state.error ? <EmptyState title="Could not load workspace" description={state.error} icon={<CircleHelp size={22} />} action={<Button onClick={() => void initializeWorkspace(requestedWorkspaceId)}>Retry</Button>} /> : <div role="status" aria-label="Loading workspace" className="grid gap-5 p-8"><Skeleton className="h-9 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div> : <Outlet />}
         </div>
       </main>

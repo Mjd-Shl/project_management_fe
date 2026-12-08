@@ -182,6 +182,23 @@ Backend `main` currently documents `PATCH /tasks/{taskId}/move` with `{ columnId
 
 ## Main integration on the auth branch
 
-The merged TL-112/TL-119 board uses its existing typed API/MSW transport and dnd-kit implementation inside the auth branch's shared AppLayout/ProjectLayout. Its standalone shell is retained for isolated previews and component tests, so the normal app does not render duplicate sidebars or headers. The project header's prototype task creator and filters are hidden on the API-backed board; board creation uses its API-backed per-column inputs. Query parameters remain on links between project views.
+The merged TL-112/TL-119 board and TL-141 expenses page use its existing typed API/MSW transport and dnd-kit implementation inside the auth branch's shared AppLayout/ProjectLayout. Its standalone shell is retained for isolated previews and component tests, so the normal app does not render duplicate sidebars or headers. The project header's prototype task creator and filters are hidden on the API-backed board; board creation uses its API-backed per-column inputs. Query parameters remain on links between project views.
 
-Backend authentication remains generated from the unchanged backend OpenAPI document. Product mocks use `prototype-schema.d.ts`, now incorporating main's explicitly provisional column-order and neighbor-move types, with operation coverage tracked separately. Other workspace/design prototype screens have not been migrated to the backend product contract. Real API checks and that broader product-data migration remain separate work.
+Backend authentication remains generated from the unchanged backend OpenAPI document. Product mocks use `prototype-schema.d.ts`, now incorporating main's explicitly provisional column-order, neighbor-move, expense and multipart receipt types, with operation coverage tracked separately. Other workspace/design prototype screens have not been migrated to the backend product contract. Real API checks and that broader product-data migration remain separate work.
+
+
+## TL-141 expenses
+
+Open `/projects/website-redesign/expenses` with `VITE_USE_MOCKS=true`. The Expenses tab reuses the merged project shell and existing core components. List and Calendar remain unavailable until their pages merge; no code was imported from unmerged branches.
+
+Amounts and budget totals in the provisional mock contract are integer cents. The form displays the project budget currency and supports two decimal places. Remaining is budget minus approved and pending spending; rejected expenses are excluded. With no budget/currency configured, logging is disabled rather than assuming a currency. URL filters are `status`, `category`, `from`, `to` (inclusive) and `loggedBy`; unrelated query parameters are preserved. Categories are Software, Hardware, Travel, Contractors, Marketing and Other. Expense fields use `amountCents`, `spentOn` and `note`; statuses are `PENDING`, `APPROVED` and `REJECTED`.
+
+The existing MSW seed provides pending, approved, rejected, owned and other-member expenses. Only the logged-in member's pending expenses can be edited/deleted; the mocks enforce this independently of visible controls. Viewers and archived projects are read-only. Mock session identity comes from `session.userId`, returned by the existing mock profile endpoint.
+
+Optional JPEG/PNG/WebP/PDF receipts are limited to 10 MB and checked for extension, MIME type, size and file signatures before saving. The expense is created or updated first, then the file is uploaded as multipart FormData to `POST /expenses/{id}/receipt`. Expense responses contain receipt metadata only. Visible rows download receipts through the authenticated API client at `GET /expenses/{id}/receipt`, create blob URLs for thumbnails/downloads, and revoke those URLs on cleanup. A failed upload can be retried without creating a duplicate expense. MSW stores file bytes separately from expense records. Real backend integration remains unverified.
+
+The phone layout caps the filter/summary header, offers collapsible filters, and keeps the list in a separate scrolling container. Automated DOM tests check the containment classes; physical device/browser scrolling and visual checks remain separate.
+
+Use `npm run test:expenses` for expense validation, receipt, API/MSW and page tests, or `npm test` for the full suite. Requires Node >=22.22.2. No backend or database was added.
+
+The protected Expenses route embeds the API-backed page in the shared project shell, keeping the list and filter/summary areas bounded on phones. Shared Viewer/archived state removes expense write controls; the mock API independently checks its session role, ownership and pending status. Other design projects are resolved through the existing lazy project fixture adapter before their budgets/expenses are requested. The former local-only expense approval demo has been replaced on this route by the merged pending/approved/rejected API-backed screen.

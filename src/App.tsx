@@ -90,7 +90,7 @@ function App() {
               <Route path="board" element={<BoardPage embedded />} />
               <Route path="list" element={<ListPage />} />
               <Route path="calendar" element={<CalendarPage />} />
-              <Route path="expenses" element={<ExpensesPage />} />
+              <Route path="expenses" element={<ExpensesPage embedded />} />
               <Route
                 path="tasks/:reference"
                 element={<TaskPanelPage key={location.pathname} />}
