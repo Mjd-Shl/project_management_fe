@@ -12,6 +12,7 @@ interface DrawerProps {
   children: ReactNode;
   footer?: ReactNode;
   side?: "left" | "right";
+  onEscapeKeyDown?: ComponentProps<typeof Dialog.Content>["onEscapeKeyDown"];
   onCloseAutoFocus?: ComponentProps<typeof Dialog.Content>["onCloseAutoFocus"];
 }
 
@@ -24,6 +25,7 @@ export function Drawer({
   footer,
   side = "right",
   onCloseAutoFocus,
+  onEscapeKeyDown,
 }: DrawerProps) {
   // The drawer is opened programmatically (no Dialog.Trigger), so Radix
   // cannot restore focus by itself. Remember the opener and focus it on close.
@@ -41,6 +43,7 @@ export function Drawer({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
 
         <Dialog.Content
+          onEscapeKeyDown={onEscapeKeyDown}
           {...(!description ? { "aria-describedby": undefined } : {})}
           onCloseAutoFocus={(event) => {
             if (onCloseAutoFocus) {

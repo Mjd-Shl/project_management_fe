@@ -1,8 +1,8 @@
 import { useId } from "react";
-import type { TextareaHTMLAttributes } from "react";
+import type { TextareaHTMLAttributes, Ref } from "react";
 
-interface TextareaProps
-  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  ref?: Ref<HTMLTextAreaElement>;
   label?: string;
   error?: string;
   helperText?: string;
@@ -24,10 +24,7 @@ export function Textarea({
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label
-          htmlFor={textareaId}
-          className="text-sm font-medium text-ink-2"
-        >
+        <label htmlFor={textareaId} className="text-sm font-medium text-ink-2">
           {label}
         </label>
       )}
@@ -47,9 +44,11 @@ export function Textarea({
           placeholder:text-ink-3
           read-only:bg-surface-2 read-only:text-ink-2
           disabled:cursor-not-allowed disabled:opacity-50
-          ${error
-            ? "border-negative focus:ring-[3px] focus:ring-negative-soft"
-            : "border-line-strong focus:border-primary focus:ring-[3px] focus:ring-gold/30"}
+          ${
+            error
+              ? "border-negative focus:ring-[3px] focus:ring-negative-soft"
+              : "border-line-strong focus:border-primary focus:ring-[3px] focus:ring-gold/30"
+          }
           ${className}
         `}
       />
