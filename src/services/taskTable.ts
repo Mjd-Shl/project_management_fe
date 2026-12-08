@@ -48,6 +48,10 @@ export function readTaskTableQuery(params: URLSearchParams): TaskTableQuery {
   };
 }
 
+export function taskDetailsPath(projectId: string, reference: string) {
+  return `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(reference)}`;
+}
+
 export function taskStatus(column: BoardColumn | undefined): {
   label: string;
   variant: TaskStatus;
