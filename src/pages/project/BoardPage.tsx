@@ -9,7 +9,13 @@ import { CSS } from "@dnd-kit/utilities";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { useForm } from "react-hook-form";
 import type { UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -215,6 +221,7 @@ export default function BoardPage() {
           </>
         )}
       </BoardLayout>
+      <Outlet context={board} />
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragging && data && dragging.projectId === data.project.id && (
@@ -290,6 +297,12 @@ function TaskCardContent({
   data: BoardData;
   board: BoardState;
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const taskUrl = `/projects/${encodeURIComponent(task.projectId)}/tasks/${encodeURIComponent(task.reference)}`;
+  const taskState = {
+    taskReturnTo: location.pathname + location.search + location.hash,
+  };
   const pending = board.pendingTasks.includes(task.id);
   const due = dueState(task, column);
   return (
@@ -297,6 +310,20 @@ function TaskCardContent({
       key={task.id}
       aria-label={`${task.reference}: ${task.title}`}
       aria-busy={pending}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          !event.currentTarget.contains(event.target as Node)
+        )
+          return;
+        if (
+          !overlay &&
+          !(event.target as HTMLElement).closest(
+            "button,a,input,textarea,select",
+          )
+        )
+          navigate(taskUrl, { state: taskState });
+      }}
       className="rounded-control border border-line bg-surface p-3 shadow-card transition-shadow hover:shadow-raised"
     >
       <div className="flex items-center justify-between gap-2">
@@ -315,7 +342,18 @@ function TaskCardContent({
         </Badge>
       </div>
       <h3 className="mt-2! mb-0! text-[13.5px]! leading-5! font-medium">
-        {task.title}
+        {overlay ? (
+          task.title
+        ) : (
+          <Link
+            to={taskUrl}
+            state={taskState}
+            data-task-card-id={task.id}
+            className="rounded-xs hover:text-primary focus-visible:outline-2"
+          >
+            {task.title}
+          </Link>
+        )}
       </h3>
       <div className="mt-2 flex flex-wrap gap-1">
         {task.labels.map((label) => (

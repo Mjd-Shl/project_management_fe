@@ -62,6 +62,7 @@ receiptBody.append(
 );
 const fixtures: {
   method: string;
+  expectedStatus?: number;
   path: string;
   body?: unknown;
   setup?: () => void;
@@ -137,6 +138,9 @@ const fixtures: {
   { method: "DELETE", path: "/expenses/expense-1" },
   { method: "GET", path: projectPath + "/budget" },
   { method: "PUT", path: projectPath + "/budget", body: budget },
+  { method: 'GET', path: workspace + '/labels' },
+  { method: 'POST', path: workspace + '/labels', body: { name: 'Accessibility' } },
+  { method: 'POST', path: '/tasks/task-1/archive', expectedStatus: 200 },
 ];
 
 describe("contract operation coverage", () => {
@@ -180,11 +184,11 @@ describe("contract operation coverage", () => {
         fixture.body,
       );
       expect(response.status).toBe(
-        fixture.method === "DELETE" ||
+        fixture.expectedStatus ?? (fixture.method === "DELETE" ||
           fixture.path.endsWith("/columns/order") ||
           /\/(archive|restore|logout)$/.test(fixture.path)
           ? 204
-          : 200,
+          : 200),
       );
       if (response.status === 204) {
         expect(await response.text()).toBe("");

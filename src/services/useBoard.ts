@@ -19,6 +19,7 @@ type State = {
   error: string;
   pendingTasks: string[];
   columnBusy: boolean;
+  detailSaving: Record<string, string[]>;
 };
 const empty: State = {
   owner: "",
@@ -27,11 +28,13 @@ const empty: State = {
   error: "",
   pendingTasks: [],
   columnBusy: false,
+  detailSaving: {},
 };
 export function useBoard(projectId: string) {
   const [state, setState] = useState<State>(empty);
   const current = useRef(state);
   const generation = useRef(0);
+  const renderVersion = generation.current;
   const [retry, setRetry] = useState(0);
   const update = useCallback((change: (value: State) => State) => {
     current.current = change(current.current);
@@ -319,6 +322,88 @@ export function useBoard(projectId: string) {
         update((value) => ({ ...value, columnBusy: false }));
     }
   }
+  function applyTaskChange(taskId: string, patch: Partial<BoardTask>) {
+    if (
+      generation.current !== renderVersion ||
+      current.current.owner !== projectId
+    )
+      return;
+    update((value) => ({
+      ...value,
+      data: value.data
+        ? {
+            ...value.data,
+            tasks: (patch.columnId &&
+            value.data.tasks.find((task) => task.id === taskId)?.columnId !==
+              patch.columnId
+              ? placeTask(
+                  value.data.tasks,
+                  taskId,
+                  patch.columnId,
+                  value.data.tasks.filter(
+                    (task) => task.columnId === patch.columnId,
+                  ).length,
+                )
+              : value.data.tasks
+            ).map((task) =>
+              task.id === taskId ? { ...task, ...patch } : task,
+            ),
+          }
+        : null,
+    }));
+  }
+  function removeSavedTask(taskId: string) {
+    if (
+      generation.current !== renderVersion ||
+      current.current.owner !== projectId
+    )
+      return;
+    update((value) => ({
+      ...value,
+      data: value.data
+        ? {
+            ...value.data,
+            tasks: value.data.tasks.filter((task) => task.id !== taskId),
+          }
+        : null,
+    }));
+  }
+  function hasDetailSaves(taskId: string) {
+    return !!current.current.detailSaving[taskId]?.length;
+  }
+  function beginDetailSave(taskId: string, field = "archive") {
+    const version = generation.current,
+      active = current.current.detailSaving[taskId] ?? [];
+    if (
+      version !== renderVersion ||
+      current.current.owner !== projectId ||
+      !current.current.data?.canEdit ||
+      active.includes(field) ||
+      active.includes("archive") ||
+      (field === "archive" && active.length)
+    )
+      return null;
+    update((value) => ({
+      ...value,
+      pendingTasks: [...new Set([...value.pendingTasks, taskId])],
+      detailSaving: { ...value.detailSaving, [taskId]: [...active, field] },
+    }));
+    return () => {
+      if (generation.current !== version) return;
+      update((value) => {
+        const remaining = (value.detailSaving[taskId] ?? []).filter(
+          (item) => item !== field,
+        );
+        return {
+          ...value,
+          detailSaving: { ...value.detailSaving, [taskId]: remaining },
+          pendingTasks: remaining.length
+            ? value.pendingTasks
+            : value.pendingTasks.filter((id) => id !== taskId),
+        };
+      });
+    };
+  }
   return {
     ...(state.owner === projectId ? state : empty),
     reload: () => setRetry((value) => value + 1),
@@ -327,5 +412,9 @@ export function useBoard(projectId: string) {
     reorderColumns,
     changeColumn,
     removeColumn,
+    applyTaskChange,
+    removeSavedTask,
+    beginDetailSave,
+    hasDetailSaves,
   };
 }

@@ -65,6 +65,7 @@ export function createSeed() {
         : [],
   }));
   return {
+    labels: [{ id: "label-design", name: "Design" }, { id: "label-frontend", name: "Frontend" }, { id: "label-bug", name: "Bug" }] as S["WorkspaceLabel"][],
     session: {
       active: true,
       userId: "ali",
