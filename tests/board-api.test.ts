@@ -55,7 +55,7 @@ describe("TL-112 board adapter and mock API", () => {
     ]);
     expect(result.tasks[0]).toMatchObject({
       reference: "WEB-18",
-      priority: "high",
+      priority: "HIGH",
       labels: ["Design"],
       assigneeIds: ["ali"],
       checklist: [{ done: true }, { done: false }],
@@ -186,7 +186,7 @@ describe("TL-112 board adapter and mock API", () => {
     };
     expect(boardTask(minimal, "WEB")).toMatchObject({
       reference: "WEB-1",
-      priority: "medium",
+      priority: "MEDIUM",
       labels: [],
       assigneeIds: ["ali"],
       checklist: [],

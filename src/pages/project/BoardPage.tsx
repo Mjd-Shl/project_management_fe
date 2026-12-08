@@ -311,7 +311,7 @@ function TaskCardContent({
           {task.reference}
         </span>
         <Badge variant={task.priority}>
-          {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+          {task.priority[0]}{task.priority.slice(1).toLowerCase()}
         </Badge>
       </div>
       <h3 className="mt-2! mb-0! text-[13.5px]! leading-5! font-medium">

@@ -28,7 +28,7 @@ export default function BoardLayout({
 }: {
   data: ProjectShellData | null;
   children: ReactNode;
-  view?: "Board" | "Expenses";
+  view?: "Board" | "List" | "Expenses";
 }) {
   const [menu, setMenu] = useState(false);
   const sidebar = (
@@ -156,14 +156,15 @@ export default function BoardLayout({
                   <Columns3 size={16} />
                   Board
                 </NavLink>
-                <span
-                  aria-disabled="true"
-                  title="List view is not available yet"
-                  className="inline-flex h-10 shrink-0 items-center gap-2 px-3 text-sm text-ink-3"
+                <NavLink
+                  to={`/projects/${encodeURIComponent(data.project.id)}/tasks`}
+                  className={({ isActive }) =>
+                    `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`
+                  }
                 >
                   <List size={16} />
                   List
-                </span>
+                </NavLink>
                 <span
                   aria-disabled="true"
                   title="Calendar view is not available yet"
@@ -191,7 +192,9 @@ export default function BoardLayout({
             >
               {view === "Expenses"
                 ? "This project is archived. Expenses are read-only."
-                : "This project is archived. The board is read-only."}
+                : view === "List"
+                  ? "This project is archived. The task list is read-only."
+                  : "This project is archived. The board is read-only."}
             </p>
           )}
           {children}

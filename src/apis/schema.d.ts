@@ -1512,6 +1512,13 @@ export interface operations {
                 search?: string;
                 columnId?: string;
                 assigneeId?: string;
+                assignee?: string;
+                label?: string;
+                priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
+                due?: "overdue" | "this-week" | "no-date";
+                q?: string;
+                sort?: "title" | "status" | "assignee" | "priority" | "dueDate";
+                order?: "asc" | "desc";
             };
             header?: never;
             path: {

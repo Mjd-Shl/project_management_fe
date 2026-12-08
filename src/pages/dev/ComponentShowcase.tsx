@@ -378,11 +378,11 @@ export default function ComponentShowcase() {
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <Badge variant="highest">Highest</Badge>
-          <Badge variant="high">High</Badge>
-          <Badge variant="medium">Medium</Badge>
-          <Badge variant="low">Low</Badge>
-          <Badge variant="lowest">Lowest</Badge>
+          <Badge variant="HIGHEST">Highest</Badge>
+          <Badge variant="HIGH">High</Badge>
+          <Badge variant="MEDIUM">Medium</Badge>
+          <Badge variant="LOW">Low</Badge>
+          <Badge variant="LOWEST">Lowest</Badge>
         </div>
       </Section>
 

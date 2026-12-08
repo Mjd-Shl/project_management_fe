@@ -2,6 +2,7 @@ import { api, workspaceId } from "../apis";
 import { ApiError } from "../apis/client";
 import type { components } from "../apis/schema";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
+import type { TaskTableQuery } from "./taskTable";
 import { z } from "zod";
 
 export const taskTitleSchema = z
@@ -16,7 +17,7 @@ export const columnSchema = z.object({
     .min(1, "Enter a column name.")
     .max(60, "Use 60 characters or fewer."),
 });
-const priorities = ["lowest", "low", "medium", "high", "highest"];
+const priorities = ["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"] as const;
 
 // TL-116 will supply the full task contract. Keep the card adapter here until
 // those endpoints merge; absent optional metadata has explicit safe defaults.
@@ -32,9 +33,10 @@ export function boardTask(
       typeof extra.reference === "string"
         ? extra.reference
         : `${key}-${task.id.match(/\d+$/)?.[0] ?? "…"}`,
-    priority: priorities.includes(extra.priority ?? "")
-      ? extra.priority!
-      : "medium",
+    priority:
+      extra.priority && priorities.includes(extra.priority)
+        ? extra.priority
+        : "MEDIUM",
     labels: Array.isArray(extra.labels)
       ? extra.labels.filter((label) => typeof label === "string")
       : [],
@@ -54,9 +56,42 @@ export function boardTask(
       : [],
   };
 }
+export async function loadBoardTasks(
+  projectId: string,
+  key: string,
+  taskQuery?: TaskTableQuery,
+  signal?: AbortSignal,
+): Promise<BoardTask[]> {
+  const rows: BoardTask[] = [];
+  for (let page = 1; ; page++) {
+    const tableQuery = taskQuery
+      ? {
+          ...(taskQuery.assignee ? { assignee: taskQuery.assignee } : {}),
+          ...(taskQuery.label ? { label: taskQuery.label } : {}),
+          ...(taskQuery.priority ? { priority: taskQuery.priority } : {}),
+          ...(taskQuery.due ? { due: taskQuery.due } : {}),
+          ...(taskQuery.q ? { q: taskQuery.q } : {}),
+          sort: taskQuery.sort,
+          order: taskQuery.order,
+        }
+      : {};
+    const result = await api.request(
+      "/api/v1/projects/{projectId}/tasks",
+      "get",
+      {
+        params: { projectId },
+        query: { page, perPage: 100, ...tableQuery },
+        signal,
+      },
+    );
+    rows.push(...result.data.map((task) => boardTask(task, key)));
+    if (page >= result.meta.totalPages) return rows;
+  }
+}
 export async function loadBoard(
   projectId: string,
   signal?: AbortSignal,
+  taskQuery?: TaskTableQuery,
 ): Promise<BoardData> {
   const projects: BoardData["projects"] = [];
   let canEdit: boolean;
@@ -94,18 +129,7 @@ export async function loadBoard(
           return rows.sort((a, b) => a.position - b.position);
       }
     })(),
-    (async () => {
-      const rows: BoardTask[] = [];
-      for (let page = 1; ; page++) {
-        const result = await api.request(
-          "/api/v1/projects/{projectId}/tasks",
-          "get",
-          { params: { projectId }, query: { page, perPage: 100 }, signal },
-        );
-        rows.push(...result.data.map((task) => boardTask(task, project.key)));
-        if (page >= result.meta.totalPages) return rows;
-      }
-    })(),
+    loadBoardTasks(projectId, project.key, taskQuery, signal),
   ]);
   return {
     project,
