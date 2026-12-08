@@ -1,3 +1,4 @@
+import TaskDiscussion from "./TaskDiscussion";
 import { useEffect, useRef, useState } from "react";
 import {
   useLocation,
@@ -79,6 +80,13 @@ export default function TaskPanelPage() {
         if (!open) close();
       }}
       onCloseAutoFocus={restoreFocus}
+      onEscapeKeyDown={(event) => {
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.getAttribute("aria-expanded") === "true"
+        )
+          event.preventDefault();
+      }}
     >
       {board.loading ? (
         <div role="status" aria-label="Loading task">
@@ -98,12 +106,19 @@ export default function TaskPanelPage() {
           action={<Button onClick={close}>Back to board</Button>}
         />
       ) : (
-        <TaskEditor
-          key={task.id}
-          board={board}
-          task={task}
-          onArchived={close}
-        />
+        <>
+          <TaskEditor
+            key={"details-" + task.id}
+            board={board}
+            task={task}
+            onArchived={close}
+          />
+          <TaskDiscussion
+            key={"discussion-" + task.id}
+            taskId={task.id}
+            board={board}
+          />
+        </>
       )}
     </Drawer>
   );

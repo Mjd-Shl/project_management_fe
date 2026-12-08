@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json --noEmit",
     "test:board": "vitest run tests/board.test.tsx tests/board-api.test.ts tests/board-dnd.test.tsx tests/board-ordering.test.ts",
     "test:expenses": "vitest run tests/expense-validation.test.ts tests/expense-receipts.test.ts tests/expenses-api.test.ts tests/expenses-page.test.tsx",
-    "test:task": "vitest run tests/task-panel.test.tsx tests/task-detail-api.test.ts"
+    "test:task": "vitest run tests/task-panel.test.tsx tests/task-detail-api.test.ts",
+    "test:discussion": "vitest run tests/task-discussion-validation.test.ts tests/task-discussion-api.test.ts tests/task-discussion.test.tsx tests/upload-transport.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

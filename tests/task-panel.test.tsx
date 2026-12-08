@@ -261,11 +261,11 @@ describe("TL-122 task panel", () => {
   });
   it("sets multiple assignees without removing existing metadata", async () => {
     const { user } = await show();
-    await user.click(panel().getByLabelText("Maya Khoury"));
+    await user.click(panel().getByRole("checkbox", { name: "Maya Khoury" }));
     await waitFor(() =>
       expect(db.tasks[0].assigneeIds).toEqual(["ali", "maya"]),
     );
-    await user.click(panel().getByLabelText("Ali Hammoud"));
+    await user.click(panel().getByRole("checkbox", { name: "Ali Hammoud" }));
     await waitFor(() => expect(db.tasks[0].assigneeIds).toEqual(["maya"]));
     expect(db.tasks[0].assigneeId).toBe("maya");
   });
