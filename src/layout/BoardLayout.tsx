@@ -25,10 +25,12 @@ export default function BoardLayout({
   data,
   children,
   view = "Board",
+  embedded = false,
 }: {
   data: ProjectShellData | null;
   children: ReactNode;
   view?: "Board" | "Expenses";
+  embedded?: boolean;
 }) {
   const [menu, setMenu] = useState(false);
   const sidebar = (
@@ -79,6 +81,12 @@ export default function BoardLayout({
       </nav>
     </div>
   );
+  if (embedded)
+    return (
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {children}
+      </div>
+    );
   return (
     <div
       className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]"

@@ -1,6 +1,10 @@
-import type { paths, components } from "./schema";
+import type { components } from "./schema";
+import type { paths } from "./contract";
 
-export type ErrorPayload = components["schemas"]["ApiError"]["error"];
+type BackendError = components["schemas"]["ErrorResponse"]["error"];
+export type ErrorPayload = Omit<BackendError, "fields"> & {
+  fields?: Record<string, string | string[]>;
+};
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -79,8 +83,7 @@ export function createApiClient(
       value = undefined;
     }
     if (!response.ok) {
-      const error = (value as components["schemas"]["ApiError"] | undefined)
-        ?.error;
+      const error = (value as { error?: ErrorPayload } | undefined)?.error;
       throw new ApiError(response.status, {
         code: typeof error?.code === "string" ? error.code : "HTTP_ERROR",
         message:
@@ -112,7 +115,7 @@ export function createApiClient(
         )
           signOut();
         const session = (await read(response)) as {
-          data: components["schemas"]["Session"];
+          data?: { accessToken?: unknown };
         };
         if (
           typeof session?.data?.accessToken !== "string" ||

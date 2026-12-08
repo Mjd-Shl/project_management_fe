@@ -11,6 +11,7 @@ export function Input({
   label,
   error,
   helperText,
+  'aria-describedby': describedBy,
   disabled = false,
   type = "text",
   className = "",
@@ -38,9 +39,7 @@ export function Input({
         type={type}
         disabled={disabled}
         aria-invalid={!!error}
-        aria-describedby={
-          error || helperText ? descriptionId : undefined
-        }
+        aria-describedby={[describedBy, error || helperText ? descriptionId : undefined].filter(Boolean).join(' ') || undefined}
         className={`
           h-9 w-full rounded-control border bg-surface
           px-3 text-body text-ink outline-none
@@ -58,6 +57,7 @@ export function Input({
       {(error || helperText) && (
         <p
           id={descriptionId}
+          role={error ? 'alert' : undefined}
           className={`text-cap ${
             error ? "font-medium text-negative" : "text-ink-3"
           }`}

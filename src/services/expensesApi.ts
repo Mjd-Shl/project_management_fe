@@ -1,6 +1,6 @@
 import { api, workspaceId } from "../apis";
 import { ApiError } from "../apis/client";
-import type { components } from "../apis/schema";
+import type { components } from "../apis/prototype-schema";
 import type { ProjectShellData } from "../layout/BoardLayout";
 import { expenseCategories, expenseStatuses } from "./expenseValidation";
 import type { ExpenseFilters } from "./expenseValidation";
@@ -9,7 +9,10 @@ import { z } from "zod";
 export type Expense = components["schemas"]["Expense"];
 export type ExpenseInput = components["schemas"]["ExpenseInput"];
 export type ExpenseContext = ProjectShellData & {
-  user: components["schemas"]["Member"];
+  user: Pick<
+    import("../apis/schema").components["schemas"]["User"],
+    "id" | "name"
+  >;
   budget: components["schemas"]["Budget"] | null;
 };
 const expenseSchema = z.object({
@@ -34,6 +37,11 @@ export async function loadExpenseContext(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<ExpenseContext> {
+  // Match board access resolution, including existing design-project mock seeding.
+  await api.request("/api/v1/projects/{projectId}", "get", {
+    params: { projectId },
+    signal,
+  });
   const projects: ExpenseContext["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {

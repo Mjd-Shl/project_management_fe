@@ -2,6 +2,7 @@
 @import "./styles/tokens.css";
 
 body {
+  min-width: 320px;
   @apply bg-canvas text-ink font-sans text-body;
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;

@@ -1,3 +1,4 @@
+import { useWorkspace } from "../../services/workspaceStore";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -47,13 +48,35 @@ const message = (error: unknown) =>
   error instanceof Error
     ? error.message
     : "Could not save the expense. Try again.";
-export default function ExpensesPage() {
+export default function ExpensesPage({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { projectId = "" } = useParams();
-  return <ExpensesContent key={projectId} projectId={projectId} />;
+  return (
+    <ExpensesContent
+      key={projectId}
+      projectId={projectId}
+      embedded={embedded}
+    />
+  );
 }
-function ExpensesContent({ projectId }: { projectId: string }) {
+function ExpensesContent({
+  projectId,
+  embedded,
+}: {
+  projectId: string;
+  embedded: boolean;
+}) {
+  const workspace = useWorkspace();
+  const readOnly =
+    embedded &&
+    (workspace.profile.role === "Viewer" ||
+      !!workspace.projects.find((project) => project.id === projectId)
+        ?.archived);
   const [params, setParams] = useSearchParams();
-  const page = useExpenses(projectId, params.toString());
+  const page = useExpenses(projectId, params.toString(), readOnly);
   const { data, loading, error } = page.context;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | "new" | null>(null);
@@ -104,7 +127,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
     : "";
   const busy = page.list.loading;
   return (
-    <BoardLayout data={data} view="Expenses">
+    <BoardLayout data={data} view="Expenses" embedded={embedded}>
       {loading ? (
         <div role="status" aria-label="Loading project" className="p-6">
           <Skeleton className="h-32 w-full" />

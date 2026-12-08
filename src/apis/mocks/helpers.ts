@@ -1,7 +1,9 @@
-﻿import { http, HttpResponse } from 'msw'
+import { seedDesignBoard } from './designBoardSeed'
+import { http, HttpResponse } from 'msw'
 import type { HttpResponseResolver } from 'msw'
 import { z } from 'zod'
-import type { paths, components } from '../schema'
+import type { paths } from '../contract'
+import type { components } from '../prototype-schema'
 import { db } from './db'
 
 export class MockError extends Error {
@@ -17,7 +19,7 @@ export class MockError extends Error {
 }
 export function refuse(status: number, code: string, message: string): never { throw new MockError(status, code, message) }
 export function requireProject(id: string) {
-  return db.projects.find(project => project.id === id) ?? refuse(404, 'NOT_FOUND', 'Project not found.')
+  return db.projects.find(project => project.id === id) ?? seedDesignBoard(id) ?? refuse(404, 'NOT_FOUND', 'Project not found.')
 }
 export function requireWorkspace(id: string) {
   if (db.workspace.id !== id) refuse(404, 'NOT_FOUND', 'Workspace not found.')

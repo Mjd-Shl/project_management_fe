@@ -4,7 +4,11 @@ import type { ExpenseContext, Expense } from "./expensesApi";
 import { readExpenseFilters } from "./expenseValidation";
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Could not load expenses.";
-export function useExpenses(projectId: string, query: string) {
+export function useExpenses(
+  projectId: string,
+  query: string,
+  readOnly = false,
+) {
   const [retry, setRetry] = useState(0);
   const [context, setContext] = useState<{
     data: ExpenseContext | null;
@@ -61,7 +65,10 @@ export function useExpenses(projectId: string, query: string) {
     return () => controller.abort();
   }, [projectId, query, key]);
   return {
-    context,
+    context:
+      context.data && readOnly
+        ? { ...context, data: { ...context.data, canEdit: false } }
+        : context,
     filters,
     list:
       list.key === key

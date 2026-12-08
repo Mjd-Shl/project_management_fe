@@ -14,10 +14,16 @@ import { handlers } from "../src/apis/mocks/handlers";
 import { unimplementedApiHandler } from "../src/apis/mocks/fallback";
 import { db, resetDb } from "../src/apis/mocks/db";
 import { createApiClient } from "../src/apis/client";
-import type { components } from "../src/apis/schema";
+import type { components } from "../src/apis/prototype-schema";
 const contract = parse(
   readFileSync(new URL("../openapi.yaml", import.meta.url), "utf8"),
 ) as { paths: Record<string, Record<string, unknown>> };
+const prototypeOperations = JSON.parse(
+  readFileSync(
+    new URL("../src/apis/mocks/prototype-operations.json", import.meta.url),
+    "utf8",
+  ),
+) as string[];
 const server = setupServer(...handlers, unimplementedApiHandler);
 const base = "http://localhost/api/v1";
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
@@ -139,26 +145,9 @@ const fixtures: {
   { method: "PUT", path: projectPath + "/budget", body: budget },
 ];
 
-describe("contract operation coverage", () => {
-  it("has one explicit MSW handler for every contract operation, without extras", () => {
-    const expected = Object.entries(contract.paths)
-      .flatMap(([path, methods]) =>
-        Object.keys(methods)
-          .filter((method) =>
-            [
-              "get",
-              "post",
-              "put",
-              "patch",
-              "delete",
-              "head",
-              "options",
-              "trace",
-            ].includes(method),
-          )
-          .map((method) => `${method.toUpperCase()} ${path}`),
-      )
-      .sort();
+describe("supported auth and prototype operation coverage", () => {
+  it("has one explicit MSW handler for every explicitly supported operation, without extras", () => {
+    const expected = [...prototypeOperations].sort();
     const actual = handlers
       .map(
         (handler) =>
@@ -171,6 +160,16 @@ describe("contract operation coverage", () => {
     expect(new Set(actual).size).toBe(actual.length);
     expect(fixtures).toHaveLength(expected.length);
   });
+  it("uses backend paths and methods for supported auth mocks", () => {
+    for (const handler of handlers.filter((item) =>
+      /\/auth\/|\/me$/.test(String(item.info.path)),
+    )) {
+      const path = String(handler.info.path).replace(/^\*\/api\/v1/, "");
+      expect(contract.paths[path]).toHaveProperty(
+        String(handler.info.method).toLowerCase(),
+      );
+    }
+  });
   for (const fixture of fixtures) {
     it(`${fixture.method} ${fixture.path} returns its own response shape`, async () => {
       fixture.setup?.();
@@ -182,7 +181,7 @@ describe("contract operation coverage", () => {
       expect(response.status).toBe(
         fixture.method === "DELETE" ||
           fixture.path.endsWith("/columns/order") ||
-          /\/(archive|restore|logout)$/.test(fixture.path)
+          /\/(archive|restore)$/.test(fixture.path)
           ? 204
           : 200,
       );

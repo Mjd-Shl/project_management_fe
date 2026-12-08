@@ -1,6 +1,6 @@
 import { api, workspaceId } from "../apis";
 import { ApiError } from "../apis/client";
-import type { components } from "../apis/schema";
+import type { components } from "../apis/prototype-schema";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
 import { z } from "zod";
 
@@ -58,6 +58,11 @@ export async function loadBoard(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<BoardData> {
+  // Resolve project access before loading its workspace navigation and pages.
+  await api.request("/api/v1/projects/{projectId}", "get", {
+    params: { projectId },
+    signal,
+  });
   const projects: BoardData["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {

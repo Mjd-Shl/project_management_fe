@@ -28,7 +28,7 @@ const empty: State = {
   pendingTasks: [],
   columnBusy: false,
 };
-export function useBoard(projectId: string) {
+export function useBoard(projectId: string, readOnly = false) {
   const [state, setState] = useState<State>(empty);
   const current = useRef(state);
   const generation = useRef(0);
@@ -63,7 +63,7 @@ export function useBoard(projectId: string) {
   }, [projectId, retry, update]);
   function writable() {
     const data = current.current.data;
-    if (!data?.canEdit || data.project.id !== projectId)
+    if (readOnly || !data?.canEdit || data.project.id !== projectId)
       throw new Error("This board is read-only.");
     if (current.current.columnBusy)
       throw new Error("Wait for the column change to finish.");
@@ -319,8 +319,13 @@ export function useBoard(projectId: string) {
         update((value) => ({ ...value, columnBusy: false }));
     }
   }
+  const visible = state.owner === projectId ? state : empty;
   return {
-    ...(state.owner === projectId ? state : empty),
+    ...visible,
+    data:
+      visible.data && readOnly
+        ? { ...visible.data, canEdit: false }
+        : visible.data,
     reload: () => setRetry((value) => value + 1),
     addTask,
     moveTask,

@@ -1,8 +1,8 @@
-﻿import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { projectSchema } from '../../../projectSchema'
 import { db, projectView } from '../db'
 import { body, endpoint, noContent, ok, paginate, permissions, refuse, requireProject, requireWorkspace } from '../helpers'
-import type { components } from '../../schema'
+import type { components } from '../../prototype-schema'
 function values(input: components['schemas']['ProjectInput'], excludeId?: string) {
   if (input.memberIds.some(id => !db.members.some(member => member.id === id))) refuse(400, 'VALIDATION', 'Unknown project member.')
   if (db.projects.some(project => project.key === input.key && project.id !== excludeId)) refuse(409, 'CONFLICT', 'Project key already exists.')

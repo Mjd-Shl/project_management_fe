@@ -1,4 +1,5 @@
 import { setupWorker } from 'msw/browser'
 import { handlers } from './handlers'
 import { unimplementedApiHandler } from './fallback'
-export const worker = setupWorker(...handlers, unimplementedApiHandler)
+import { pendingAuthHandlers } from './resources/auth'
+export const worker = setupWorker(...pendingAuthHandlers, ...handlers, unimplementedApiHandler)

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { BrowserRouter } from "react-router-dom";
 import {
   afterAll,
   afterEach,
@@ -24,6 +25,17 @@ import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
 import App from "../src/App";
 
+vi.mock("../src/services/authSession", () => ({
+  useSession: () => ({
+    status: "authenticated",
+    user: { id: "ali", name: "Ali" },
+  }),
+  restoreSession: vi.fn(),
+  logout: vi.fn(),
+  login: vi.fn(),
+  signup: vi.fn(),
+  publicAuthRequest: vi.fn(),
+}));
 vi.mock("../src/apis", async () => {
   const { createApiClient } = await import("../src/apis/client");
   return {
@@ -107,7 +119,11 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 async function show() {
-  const result = render(<App />);
+  const result = render(
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>,
+  );
   await screen.findByRole("region", { name: "Project board" });
   return result;
 }

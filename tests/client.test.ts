@@ -316,16 +316,14 @@ describe("typed API client", () => {
 });
 
 it("sends FormData without a JSON content type or serialization", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          data: { name: "receipt.pdf", mimeType: "application/pdf", size: 8 },
-        }),
-        { headers: { "Content-Type": "application/json" } },
-      ),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: { name: "receipt.pdf", mimeType: "application/pdf", size: 8 },
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    ),
+  );
   const client = createApiClient({ baseUrl: "http://localhost", fetch });
   client.setAccessToken("access");
   const body = new FormData();

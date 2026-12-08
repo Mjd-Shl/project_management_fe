@@ -21,7 +21,26 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import App from "../src/App";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ExpensesPage from "../src/pages/project/ExpensesPage";
+import { TooltipProvider } from "../src/components/ui/Tooltip";
+import { Toast } from "../src/components/ui/Toast";
+function App() {
+  return (
+    <BrowserRouter>
+      <TooltipProvider>
+        <Routes>
+          <Route
+            path="/projects/:projectId/expenses"
+            element={<ExpensesPage />}
+          />
+        </Routes>
+        <Toast />
+      </TooltipProvider>
+    </BrowserRouter>
+  );
+}
+
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
 vi.mock("../src/apis", async () => {

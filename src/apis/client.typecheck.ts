@@ -33,3 +33,45 @@ function contractChecks() {
   });
 }
 void contractChecks;
+
+async function authContractChecks() {
+  const api = createApiClient();
+  const refreshed = await api.request("/api/v1/auth/refresh", "post", {});
+  const accessToken: string = refreshed.data.accessToken;
+  // @ts-expect-error Backend refresh is token-only; load the user from /me.
+  void refreshed.data.user;
+  const profile = await api.request("/api/v1/me", "get", {});
+  const email: string = profile.data.email;
+  void [accessToken, email];
+  // @ts-expect-error The old /auth/me endpoint is not in backend main.
+  void api.request("/api/v1/auth/me", "get", {});
+}
+void authContractChecks;
+
+async function receiptContractChecks() {
+  const api = createApiClient();
+  const uploaded = await api.request(
+    "/api/v1/expenses/{expenseId}/receipt",
+    "post",
+    { params: { expenseId: "expense-1" }, body: new FormData() },
+  );
+  const name: string = uploaded.data.name;
+  const downloaded: Blob = await api.request(
+    "/api/v1/expenses/{expenseId}/receipt",
+    "get",
+    { params: { expenseId: "expense-1" }, responseType: "blob" },
+  );
+  void [name, downloaded];
+  void api.request("/api/v1/expenses/{expenseId}/receipt", "post", {
+    params: { expenseId: "expense-1" },
+    // @ts-expect-error Receipt uploads require FormData, not JSON.
+    body: { file: "fake" },
+  });
+  // @ts-expect-error Binary receipt downloads require an explicit response type.
+  void api.request("/api/v1/expenses/{expenseId}/receipt", "get", {
+    params: { expenseId: "expense-1" },
+  });
+  // @ts-expect-error JSON auth responses are not binary downloads.
+  void api.request("/api/v1/me", "get", { responseType: "blob" });
+}
+void receiptContractChecks;

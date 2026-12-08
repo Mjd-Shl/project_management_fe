@@ -1,3 +1,4 @@
+import { useWorkspace } from "../../services/workspaceStore";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -56,9 +57,19 @@ const dateLabel = (date: string) =>
 const fieldKey = (id: string) =>
   `titles.${encodeURIComponent(id).replaceAll(".", "%2E")}` as const;
 
-export default function BoardPage() {
+export default function BoardPage({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { projectId = "" } = useParams();
-  const board = useBoard(projectId);
+  const workspace = useWorkspace();
+  const readOnly =
+    embedded &&
+    (workspace.profile.role === "Viewer" ||
+      !!workspace.projects.find((project) => project.id === projectId)
+        ?.archived);
+  const board = useBoard(projectId, readOnly);
   const [editing, setEditing] = useState<BoardColumn | "new" | null>(null);
   const [dialogProject, setDialogProject] = useState("");
   const [deleting, setDeleting] = useState<BoardColumn | null>(null);
@@ -124,7 +135,7 @@ export default function BoardPage() {
         },
       }}
     >
-      <BoardLayout data={data}>
+      <BoardLayout data={data} embedded={embedded}>
         {board.loading ? (
           <div
             role="status"

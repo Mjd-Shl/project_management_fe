@@ -1,4 +1,4 @@
-import type { components } from "../schema";
+import type { components } from "../prototype-schema";
 import type { BoardTask } from "../../types/board";
 type S = components["schemas"];
 export function createSeed() {
@@ -67,6 +67,7 @@ export function createSeed() {
   return {
     session: {
       active: true,
+      usedResetTokens: [] as string[],
       userId: "ali",
       role: (import.meta.env.VITE_MOCK_ROLE === "Viewer"
         ? "Viewer"
