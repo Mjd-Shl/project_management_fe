@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   ChevronRight,
   Columns3,
+  ListTodo,
   FolderKanban,
   Menu,
   List,
@@ -14,6 +15,8 @@ import { AvatarGroup } from "../components/ui/AvatarGroup";
 import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
 import type { BoardData } from "../types/board";
+import { Badge } from "../components/ui/Badge";
+import { useMyTasks } from "../services/myTasksContext";
 import logo from "../assets/taskline-logo.svg";
 
 // Shared project shell from the merged board implementation. No unmerged layouts are imported.
@@ -21,17 +24,20 @@ export type ProjectShellData = Pick<
   BoardData,
   "project" | "projects" | "workspace" | "canEdit"
 >;
+export type WorkspaceShellData = Pick<BoardData, "projects" | "workspace">;
 export default function BoardLayout({
   data,
   children,
   view = "Board",
 }: {
-  data: ProjectShellData | null;
+  data: ProjectShellData | WorkspaceShellData | null;
   children: ReactNode;
-  view?: "Board" | "List" | "Calendar" | "Expenses";
+  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks";
 }) {
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
+  const myTasks = useMyTasks();
+  const projectData = data && "project" in data ? data : null;
   const sidebar = (
     <div className="flex h-full flex-col bg-nav text-nav-ink">
       <Link
@@ -45,8 +51,27 @@ export default function BoardLayout({
         {data?.workspace.name ?? "Workspace"}
       </div>
       <nav aria-label="Workspace navigation" className="px-3">
+        <NavLink
+          to="/my-tasks"
+          onClick={() => setMenu(false)}
+          className={({ isActive }) =>
+            `flex h-9 items-center gap-2 rounded-control px-3 text-sm ${isActive ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`
+          }
+        >
+          <ListTodo size={16} />
+          <span>My Tasks</span>
+          <Badge
+            variant="neutral"
+            data-testid="my-tasks-overdue-count"
+            aria-label={`${myTasks.overdueAndTodayCount} overdue or due today`}
+            className="ml-auto bg-nav-2! text-nav-ink!"
+          >
+            {myTasks.overdueAndTodayCount}
+          </Badge>
+        </NavLink>
         <Link
           to="/"
+          onClick={() => setMenu(false)}
           className="flex h-9 items-center gap-2 rounded-control px-3 text-sm hover:bg-nav-2"
         >
           <FolderKanban size={16} />
@@ -67,8 +92,8 @@ export default function BoardLayout({
               key={project.id}
               to={`/projects/${encodeURIComponent(project.id)}/board`}
               onClick={() => setMenu(false)}
-              aria-current={project.id === data.project.id ? "page" : undefined}
-              className={`flex h-8 shrink-0 items-center gap-2 rounded-control px-3 text-sm ${project.id === data.project.id ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`}
+              aria-current={project.id === projectData?.project.id ? "page" : undefined}
+              className={`flex h-8 shrink-0 items-center gap-2 rounded-control px-3 text-sm ${project.id === projectData?.project.id ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`}
             >
               <span
                 className="size-2 shrink-0 rounded-full"
@@ -104,39 +129,45 @@ export default function BoardLayout({
             className="flex min-w-0 items-center gap-2 text-sm text-ink-3"
           >
             <Link to="/">Projects</Link>
-            <ChevronRight size={14} />
-            <span className="truncate">{data?.project.name ?? "Project"}</span>
+            {view !== "My Tasks" && (
+              <>
+                <ChevronRight size={14} />
+                <span className="truncate">
+                  {projectData?.project.name ?? "Project"}
+                </span>
+              </>
+            )}
             <ChevronRight size={14} />
             <b className="font-semibold text-ink">{view}</b>
           </nav>
           <span className="flex-1" />
-          {data && (
+          {projectData && (
             <span className="text-cap text-ink-3">
-              {data.canEdit ? "Member" : "Read-only"}
+              {projectData.canEdit ? "Member" : "Read-only"}
             </span>
           )}
         </header>
         <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1440px] flex-1 flex-col overflow-hidden">
-          {data && (
+          {projectData && (
             <header className="shrink-0 border-b border-line bg-surface px-4 pt-5 sm:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <span
                   className="grid size-10 shrink-0 place-items-center rounded-menu text-cap font-bold text-primary-ink"
-                  style={{ backgroundColor: data.project.color }}
+                  style={{ backgroundColor: projectData.project.color }}
                 >
-                  {data.project.key}
+                  {projectData.project.key}
                 </span>
                 <div className="min-w-0 flex-1">
                   <h1 className="m-0! text-title! font-semibold tracking-[-.02em]">
-                    {data.project.name}
+                    {projectData.project.name}
                   </h1>
                   <p className="mt-1 line-clamp-1 text-sm text-ink-3">
-                    {data.project.description}
+                    {projectData.project.description}
                   </p>
                 </div>
                 <div className="hidden sm:block">
                   <AvatarGroup
-                    users={data.project.members.map((member) => ({
+                    users={projectData.project.members.map((member) => ({
                       ...member,
                       src: member.avatarUrl ?? undefined,
                     }))}
@@ -144,12 +175,9 @@ export default function BoardLayout({
                   />
                 </div>
               </div>
-              <nav
-                aria-label="Project views"
-                className="mt-3.5 flex overflow-x-auto"
-              >
+              <nav aria-label="Project views" className="mt-3.5 flex overflow-x-auto">
                 <NavLink
-                  to={`/projects/${encodeURIComponent(data.project.id)}/board`}
+                  to={`/projects/${encodeURIComponent(projectData.project.id)}/board`}
                   className={({ isActive }) =>
                     `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3"}`
                   }
@@ -158,7 +186,7 @@ export default function BoardLayout({
                   Board
                 </NavLink>
                 <NavLink
-                  to={`/projects/${encodeURIComponent(data.project.id)}/tasks${search}`}
+                  to={`/projects/${encodeURIComponent(projectData.project.id)}/tasks${search}`}
                   className={({ isActive }) =>
                     `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`
                   }
@@ -167,7 +195,7 @@ export default function BoardLayout({
                   List
                 </NavLink>
                 <NavLink
-                  to={`/projects/${encodeURIComponent(data.project.id)}/calendar${search}`}
+                  to={`/projects/${encodeURIComponent(projectData.project.id)}/calendar${search}`}
                   className={({ isActive }) =>
                     `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`
                   }
@@ -176,7 +204,7 @@ export default function BoardLayout({
                   Calendar
                 </NavLink>
                 <NavLink
-                  to={`/projects/${encodeURIComponent(data.project.id)}/expenses`}
+                  to={`/projects/${encodeURIComponent(projectData.project.id)}/expenses`}
                   className={({ isActive }) =>
                     `inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${isActive ? "border-gold text-ink" : "border-transparent text-ink-3"}`
                   }
@@ -187,7 +215,7 @@ export default function BoardLayout({
               </nav>
             </header>
           )}
-          {data?.project.archived && (
+          {projectData?.project.archived && (
             <p
               role="status"
               className="m-0 shrink-0 bg-warning-soft px-8 py-3 text-sm text-warning"
