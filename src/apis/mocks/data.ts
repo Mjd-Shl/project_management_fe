@@ -53,7 +53,9 @@ export function createSeed() {
     assigneeId: members[i % 3].id,
     dueDate: `2026-12-${String(i + 1).padStart(2, "0")}`,
     reference: `WEB-${18 + i}`,
-    priority: (["high", "medium", "low"] as const)[i % 3],
+    priority: (["HIGH", "MEDIUM", "LOW", "HIGHEST", "LOWEST"] as const)[
+      i % 5
+    ],
     labels: [i % 2 ? "Frontend" : "Design"],
     assigneeIds: [members[i % 3].id],
     checklist:

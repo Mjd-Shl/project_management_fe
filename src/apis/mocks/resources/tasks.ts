@@ -34,21 +34,156 @@ function validateAssignee(assigneeId: string | null) {
   )
     refuse(400, "VALIDATION", "Unknown assignee.");
 }
+const taskPriorities = ["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"];
+const priorityRank = new Map(
+  taskPriorities.map((priority, index) => [priority, index]),
+);
+const taskSortFields = [
+  "title",
+  "status",
+  "assignee",
+  "priority",
+  "dueDate",
+] as const;
+function isValidDate(value: unknown): value is string {
+  return typeof value === "string" && z.iso.date().safeParse(value).success;
+}
+function today() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+function isWithinThisWeek(date: string, todayDate: string) {
+  const current = new Date(`${todayDate}T12:00:00`);
+  const day = current.getDay();
+  current.setDate(current.getDate() + (day === 0 ? -6 : 1 - day));
+  const monday = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
+  current.setDate(current.getDate() + 6);
+  const sunday = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
+  return date >= monday && date <= sunday;
+}
+function filterAndSortTasks(
+  projectId: string,
+  request: Request,
+) {
+  const query = new URL(request.url).searchParams;
+  const search = query.get("q")?.trim().toLocaleLowerCase() ?? "";
+  const todayDate = today();
+  const visible = db.tasks.filter((task) => {
+    if (
+      task.archived ||
+      task.projectId !== projectId ||
+      (query.has("columnId") && task.columnId !== query.get("columnId")) ||
+      (query.has("assigneeId") && task.assigneeId !== query.get("assigneeId"))
+    )
+      return false;
+    const assigneeIds = task.assigneeIds?.length
+      ? task.assigneeIds
+      : task.assigneeId
+        ? [task.assigneeId]
+        : [];
+    if (query.get("assignee") && !assigneeIds.includes(query.get("assignee")!))
+      return false;
+    if (query.get("label") && !task.labels?.includes(query.get("label")!))
+      return false;
+    if (query.get("priority") && task.priority !== query.get("priority"))
+      return false;
+
+    const dueDate = task.dueDate;
+    const column = db.columns.find((item) => item.id === task.columnId);
+    const done =
+      column?.isDone ||
+      ["done", "complete"].includes(column?.name.toLowerCase() ?? "");
+    switch (query.get("due")) {
+      case "no-date":
+        if (isValidDate(dueDate)) return false;
+        break;
+      case "overdue":
+        if (!isValidDate(dueDate) || dueDate >= todayDate || done) return false;
+        break;
+      case "this-week":
+        if (!isValidDate(dueDate) || !isWithinThisWeek(dueDate, todayDate))
+          return false;
+        break;
+    }
+
+    if (search) {
+      const searchable = [
+        task.title,
+        task.description,
+        task.reference ?? "",
+        ...(task.labels ?? []),
+      ]
+        .join(" ")
+        .toLocaleLowerCase();
+      if (!searchable.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const sortValue = query.get("sort");
+  if (!sortValue) return visible;
+  const sort = taskSortFields.includes(sortValue as (typeof taskSortFields)[number])
+    ? sortValue
+    : "title";
+  const direction = query.get("order") === "desc" ? -1 : 1;
+  const compareText = (a: string, b: string) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  const membersById = new Map(db.members.map((member) => [member.id, member]));
+  return visible
+    .map((task, index) => ({ task, index }))
+    .sort(({ task: a, index: aIndex }, { task: b, index: bIndex }) => {
+      let comparison: number;
+      switch (sort) {
+        case "status":
+          comparison =
+            (db.columns.find((column) => column.id === a.columnId)?.position ??
+              -1) -
+            (db.columns.find((column) => column.id === b.columnId)?.position ??
+              -1);
+          break;
+        case "assignee": {
+          const names = (task: (typeof visible)[number]) =>
+            (task.assigneeIds?.length
+              ? task.assigneeIds
+              : task.assigneeId
+                ? [task.assigneeId]
+                : [])
+              .map((id) => membersById.get(id)?.name ?? "")
+              .sort()
+              .join(", ");
+          comparison = compareText(names(a), names(b));
+          break;
+        }
+        case "priority":
+          comparison =
+            (priorityRank.get(a.priority ?? "") ?? 0) -
+            (priorityRank.get(b.priority ?? "") ?? 0);
+          break;
+        case "dueDate":
+          if (!isValidDate(a.dueDate) || !isValidDate(b.dueDate)) {
+            if (!isValidDate(a.dueDate) && !isValidDate(b.dueDate))
+              comparison = 0;
+            else return !isValidDate(a.dueDate) ? 1 : -1;
+          } else {
+            comparison = compareText(a.dueDate, b.dueDate);
+          }
+          break;
+        default:
+          comparison = compareText(a.title, b.title);
+      }
+      return comparison ? comparison * direction : aIndex - bIndex;
+    })
+    .map(({ task }) => task);
+}
 export const taskHandlers = [
   endpoint(
     "get",
     "/api/v1/projects/{projectId}/tasks",
     ({ params, request }) => {
-      requireProject(String(params.projectId));
-      const query = new URL(request.url).searchParams;
-      const tasks = db.tasks.filter(
-        (task) =>
-          !task.archived &&
-          task.projectId === params.projectId &&
-          (!query.has("columnId") || task.columnId === query.get("columnId")) &&
-          (!query.has("assigneeId") ||
-            task.assigneeId === query.get("assigneeId")),
-      );
+      const projectId = String(params.projectId);
+      requireProject(projectId);
+      const tasks = filterAndSortTasks(projectId, request);
+
       return HttpResponse.json(paginate(request, tasks));
     },
   ),
@@ -72,7 +207,7 @@ export const taskHandlers = [
         id: crypto.randomUUID(),
         projectId: project.id,
         reference: `${project.key}-${next}`,
-        priority: "medium" as const,
+        priority: "MEDIUM" as const,
         labels: [],
         assigneeIds: input.assigneeId ? [input.assigneeId] : [],
         checklist: [],
