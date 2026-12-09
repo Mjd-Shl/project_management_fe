@@ -41,9 +41,18 @@ export default function BoardLayout({
         <img src={logo} alt="" width={28} height={28} />
         TASKLINE
       </Link>
-      <div className="mx-3 mb-4 rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold">
-        {data?.workspace.name ?? "Workspace"}
-      </div>
+      {data ? (
+        <Link
+          to={`/w/${encodeURIComponent(data.workspace.id)}`}
+          className="mx-3 mb-4 block rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold hover:text-primary-ink"
+        >
+          {data.workspace.name}
+        </Link>
+      ) : (
+        <div className="mx-3 mb-4 rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold">
+          Workspace
+        </div>
+      )}
       <nav aria-label="Workspace navigation" className="px-3">
         <Link
           to="/"

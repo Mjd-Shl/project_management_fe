@@ -1,7 +1,10 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-import ProjectsPage from "./pages/ProjectsPage";
+import WorkspaceGate, { WorkspaceDashboard } from "./pages/workspace/WorkspaceGate";
+import CreateWorkspacePage from "./pages/workspace/CreateWorkspacePage";
+import WorkspaceSettingsPage from "./pages/workspace/WorkspaceSettingsPage";
+import { WorkspacesProvider } from "./components/WorkspacesProvider";
 import ExpensesPage from "./pages/project/ExpensesPage";
 import BoardPage from "./pages/project/BoardPage";
 import CalendarPage from "./pages/project/CalendarPage";
@@ -19,8 +22,12 @@ function App() {
   return (
     <TooltipProvider>
       <BrowserRouter>
+        <WorkspacesProvider>
         <Routes>
-          <Route path="/" element={<ProjectsPage />} />
+          <Route path="/" element={<WorkspaceGate />} />
+          <Route path="/welcome" element={<CreateWorkspacePage />} />
+          <Route path="/w/:workspaceId" element={<WorkspaceDashboard />} />
+          <Route path="/w/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
           <Route path="/projects/:projectId/board" element={<BoardPage />} />
           <Route path="/projects/:projectId/calendar" element={<CalendarPage />} />
           <Route path="/projects/:projectId/expenses" element={<ExpensesPage />} />
@@ -43,6 +50,7 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </WorkspacesProvider>
 
         <Toast />
       </BrowserRouter>

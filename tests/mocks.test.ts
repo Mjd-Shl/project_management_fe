@@ -75,8 +75,16 @@ const fixtures: {
   { method: "POST", path: "/auth/logout" },
   { method: "GET", path: "/me" },
   { method: "GET", path: "/workspaces" },
+  { method: "POST", path: "/workspaces", body: { name: "Field Notes" } },
   { method: "GET", path: workspace },
+  { method: "PATCH", path: workspace, body: { name: "Atlas Studio Co" } },
+  { method: "DELETE", path: workspace },
   { method: "GET", path: workspace + "/members" },
+  {
+    method: "POST",
+    path: workspace + "/invitations",
+    body: { emails: ["sara@atlas.studio"] },
+  },
   { method: "GET", path: workspace + "/projects" },
   { method: "POST", path: workspace + "/projects", body: project },
   { method: "GET", path: projectPath },
@@ -272,6 +280,9 @@ describe("real refusals and validation", () => {
   });
   it.each([
     ["/workspaces/missing", "GET"],
+    ["/workspaces/missing", "PATCH"],
+    ["/workspaces/missing", "DELETE"],
+    ["/workspaces/missing/invitations", "POST"],
     ["/workspaces/missing/members", "GET"],
     ["/workspaces/missing/projects", "GET"],
     ["/workspaces/missing/projects", "POST"],

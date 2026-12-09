@@ -20,7 +20,7 @@ export function requireProject(id: string) {
   return db.projects.find(project => project.id === id) ?? refuse(404, 'NOT_FOUND', 'Project not found.')
 }
 export function requireWorkspace(id: string) {
-  if (db.workspace.id !== id) refuse(404, 'NOT_FOUND', 'Workspace not found.')
+  return db.workspaces.find(workspace => workspace.id === id) ?? refuse(404, 'NOT_FOUND', 'Workspace not found.')
 }
 export function requireTask(id: string) {
   return db.tasks.find(task => task.id === id) ?? refuse(404, 'NOT_FOUND', 'Task not found.')

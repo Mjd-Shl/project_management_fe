@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import {
   Archive,
   Check,
@@ -7,9 +8,12 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Settings,
   X,
 } from 'lucide-react'
 import { ProjectCard } from '../components/ProjectCard'
+import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
+import { useWorkspaces } from '../services/workspaceContext'
 import { ProjectDialog } from '../components/ProjectDialog'
 import {
   archiveProject,
@@ -51,6 +55,9 @@ function nextToastId() {
 }
 
 export default function ProjectsPage() {
+  const { workspaceId = '' } = useParams()
+  const { workspaces } = useWorkspaces()
+  const workspaceName = workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? 'Workspace'
   const [projects, setProjects] = useState<Project[]>([])
   const [members, setMembers] = useState<WorkspaceMember[]>([])
   const [permissions, setPermissions] = useState(emptyPermissions)
@@ -66,8 +73,8 @@ export default function ProjectsPage() {
     setPageError('')
     try {
       const [projectResult, workspaceMembers] = await Promise.all([
-        fetchProjects(),
-        fetchWorkspaceMembers(),
+        fetchProjects(workspaceId),
+        fetchWorkspaceMembers(workspaceId),
       ])
       setProjects(projectResult.projects)
       setPermissions(projectResult.permissions)
@@ -77,7 +84,7 @@ export default function ProjectsPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [workspaceId])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch on mount
@@ -126,7 +133,7 @@ export default function ProjectsPage() {
       return
     }
 
-    const created = await createProject(values)
+    const created = await createProject(workspaceId, values)
     setProjects((current) => [created, ...current])
     setShowArchived(false)
     setDialogProject(undefined)
@@ -181,22 +188,19 @@ export default function ProjectsPage() {
           <span className="brand-mark">a</span>
           <span>aforium</span>
         </a>
-        <div className="workspace-switcher">
-          <span className="workspace-icon">A</span>
-          <span className="workspace-copy">
-            <strong>Workspace</strong>
-            <small>Projects</small>
-          </span>
-        </div>
+        <WorkspaceSwitcher currentId={workspaceId} />
         <div className="nav-caption">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Workspace navigation">
           <a className="nav-item" href="#projects"><FolderKanban size={18} /> Projects</a>
+          <Link className="nav-item" to={`/w/${encodeURIComponent(workspaceId)}/settings`}>
+            <Settings size={18} /> Settings
+          </Link>
         </nav>
       </aside>
 
       <main className="main-content" id="projects">
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>Projects</strong></div>
+          <div className="breadcrumb"><span>{workspaceName}</span><span className="crumb-slash">/</span><strong>Projects</strong></div>
           <div className="topbar-right">
             <span className="today-label">Workspace projects</span>
           </div>

@@ -76,6 +76,12 @@ Accessibility: every control has a visible focus ring and accessible name; Modal
 
 A component showcase is available at `/dev/components` **in development only**. The route and its chunk are excluded from production bundles.
 
+## Workspaces
+
+A user with no workspace lands on `/welcome` (create-your-first-workspace), which also takes optional teammate emails; invitees join as members. Each workspace's dashboard lives at `/w/:workspaceId`, and the sidebar switcher navigates between them. `/w/:workspaceId/settings` holds rename and delete: owners and admins can rename, only owners can delete, and members and viewers see the name read-only. Deleting asks the user to type the workspace name to confirm, then lands them in their next workspace, or back on `/welcome` if it was their only one. Workspace roles come from the API (`OWNER`/`ADMIN`/`MEMBER`/`VIEWER`, `src/services/workspaceRoles.ts` maps them to UI actions); the server remains the authority and the UI only hides what a role cannot do.
+
+The workspace create/rename/delete/invitation operations and the `role` field on `Workspace` are **provisional contract additions** (like the rest of `openapi.yaml`) and must be reconciled with the backend's TL-102 contract when it merges.
+
 ## API contract and client
 
 `openapi.yaml` is a provisional OpenAPI 3.1 draft (JSON is valid YAML). TL-102 has not merged into this repository. The draft covers authentication, workspaces, members, projects, columns, tasks, task moves, task comments, budgets and expenses. Replace it with Karine's TL-102 file **unchanged** when that merges. Raise disagreements in her PR, then adapt client calls, mocks and tests to the agreed contract rather than editing only a local copy.
@@ -100,7 +106,7 @@ openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the
 
 The agreed merge order is #3 (design system), then #2 (Ali), then #4 (Habib); each later branch rebases on main after the previous one merges. Confirm the order and the compiler choice at standup. Do not merge the competing PRs into this branch or claim agreement before the others respond.
 
-The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace that constant when workspace selection is implemented. The app currently has a project screen at `/`; other resources are ready for later screens.
+The active workspace lives in `src/apis/index.ts` as a live binding that the `/w/:workspaceId` routes keep in sync with the URL; project views read it at call time. `/` redirects to the user's workspace dashboard (or to `/welcome` when they have none); other resources are ready for later screens.
 
 ## TL-141 expenses
 
