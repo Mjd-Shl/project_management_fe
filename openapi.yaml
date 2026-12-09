@@ -1413,6 +1413,59 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "assignee",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"]
+            }
+          },
+          {
+            "name": "due",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["overdue", "this-week", "no-date"]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["title", "status", "assignee", "priority", "dueDate"]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
           }
         ]
       },
@@ -3698,11 +3751,11 @@
           "priority": {
             "type": "string",
             "enum": [
-              "lowest",
-              "low",
-              "medium",
-              "high",
-              "highest"
+              "LOWEST",
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "HIGHEST"
             ]
           },
           "labels": {
@@ -4141,11 +4194,11 @@
           "priority": {
             "type": "string",
             "enum": [
-              "lowest",
-              "low",
-              "medium",
-              "high",
-              "highest"
+              "LOWEST",
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "HIGHEST"
             ]
           },
           "labels": {

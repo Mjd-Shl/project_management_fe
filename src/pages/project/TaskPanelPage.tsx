@@ -444,10 +444,10 @@ function TaskEditor({
             label="Priority"
             value={shown.priority}
             disabled={!canEdit || edits.saving.priority}
-            options={["lowest", "low", "medium", "high", "highest"].map(
+            options={["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"].map(
               (value) => ({
                 value,
-                label: value.charAt(0).toUpperCase() + value.slice(1),
+                label: value.charAt(0).toUpperCase() + value.slice(1).toLowerCase(),
               }),
             )}
             onChange={(event) =>

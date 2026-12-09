@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import {
   afterAll,
   afterEach,
@@ -175,10 +175,10 @@ describe("TL-122 task panel", () => {
     expect(
       await panel().findByRole("status", { name: "Saving title" }),
     ).toBeTruthy();
-    await user.selectOptions(panel().getByLabelText("Priority"), "highest");
+    await user.selectOptions(panel().getByLabelText("Priority"), "HIGHEST");
     await waitFor(() =>
       expect(db.tasks.find((task) => task.id === "task-1")?.priority).toBe(
-        "highest",
+        "HIGHEST",
       ),
     );
     expect(panel().getByRole("status", { name: "Saving title" })).toBeTruthy();
@@ -186,7 +186,7 @@ describe("TL-122 task panel", () => {
     await panel().findByRole("status", { name: "Saved title" });
     expect(
       (panel().getByLabelText("Priority") as HTMLSelectElement).value,
-    ).toBe("highest");
+    ).toBe("HIGHEST");
   });
   it("keeps failed input editable and retries just that field", async () => {
     let fail = true;

@@ -9,15 +9,12 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
-/** The five API priority values, LOWEST to HIGHEST.
- *  "urgent" is a deprecated alias of "highest". */
 export type TaskPriority =
-  | "lowest"
-  | "low"
-  | "medium"
-  | "high"
-  | "highest"
-  | "urgent";
+  | "LOWEST"
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "HIGHEST";
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?:
@@ -46,23 +43,21 @@ const variants: Record<string, string> = {
   "done": "bg-positive-soft text-positive",
 
   /* Task priority: arrow icon, soft tint */
-  highest: "bg-negative-soft text-negative",
-  high: "bg-orange-soft text-orange",
-  medium: "bg-gold-soft text-gold-ink",
-  low: "bg-info-soft text-info",
-  lowest: "bg-surface-3 text-ink-3",
-  urgent: "bg-negative-soft text-negative",
+  HIGHEST: "bg-negative-soft text-negative",
+  HIGH: "bg-orange-soft text-orange",
+  MEDIUM: "bg-gold-soft text-gold-ink",
+  LOW: "bg-info-soft text-info",
+  LOWEST: "bg-surface-3 text-ink-3",
 };
 
 const statusDot: TaskStatus[] = ["todo", "in-progress", "in-review", "done"];
 
 const priorityIcons: Partial<Record<string, LucideIcon>> = {
-  highest: ChevronsUp,
-  urgent: ChevronsUp,
-  high: ChevronUp,
-  medium: Equal,
-  low: ChevronDown,
-  lowest: ChevronsDown,
+  HIGHEST: ChevronsUp,
+  HIGH: ChevronUp,
+  MEDIUM: Equal,
+  LOW: ChevronDown,
+  LOWEST: ChevronsDown,
 };
 
 export function Badge({

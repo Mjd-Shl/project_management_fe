@@ -457,7 +457,7 @@ export interface components {
             dueDate: string | null;
             reference?: string;
             /** @enum {string} */
-            priority?: "lowest" | "low" | "medium" | "high" | "highest";
+            priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
             labels?: string[];
             assigneeIds?: string[];
             checklist?: components["schemas"]["ChecklistItem"][];
@@ -565,7 +565,7 @@ export interface components {
             assigneeId?: string | null;
             dueDate?: string | null;
             /** @enum {string} */
-            priority?: "lowest" | "low" | "medium" | "high" | "highest";
+            priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
             labels?: string[];
             assigneeIds?: string[];
             checklist?: components["schemas"]["ChecklistItem"][];
@@ -1574,6 +1574,13 @@ export interface operations {
                 search?: string;
                 columnId?: string;
                 assigneeId?: string;
+                assignee?: string;
+                label?: string;
+                priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";
+                due?: "overdue" | "this-week" | "no-date";
+                q?: string;
+                sort?: "title" | "status" | "assignee" | "priority" | "dueDate";
+                order?: "asc" | "desc";
             };
             header?: never;
             path: {
