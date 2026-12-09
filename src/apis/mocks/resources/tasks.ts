@@ -1,4 +1,5 @@
-﻿import { HttpResponse } from "msw";
+import { recordActivity } from "../activity";
+import { HttpResponse } from "msw";
 import { z } from "zod";
 import { db } from "../db";
 import {
@@ -69,6 +70,7 @@ function filterAndSortTasks(
   const todayDate = today();
   const visible = db.tasks.filter((task) => {
     if (
+      task.archived ||
       task.projectId !== projectId ||
       (query.has("columnId") && task.columnId !== query.get("columnId")) ||
       (query.has("assigneeId") && task.assigneeId !== query.get("assigneeId"))
@@ -181,6 +183,7 @@ export const taskHandlers = [
       const projectId = String(params.projectId);
       requireProject(projectId);
       const tasks = filterAndSortTasks(projectId, request);
+
       return HttpResponse.json(paginate(request, tasks));
     },
   ),
@@ -215,10 +218,85 @@ export const taskHandlers = [
   ),
   endpoint("patch", "/api/v1/tasks/{taskId}", async ({ params, request }) => {
     const existing = requireTask(String(params.taskId));
-    const input = await body(request, taskInput);
-    validateColumn(input.columnId, existing.projectId);
-    validateAssignee(input.assigneeId);
+    if (existing.archived) refuse(404, "NOT_FOUND", "Task is archived.");
+    if (requireProject(existing.projectId).archived)
+      refuse(403, "FORBIDDEN", "Archived projects are read-only.");
+    const input = await body(
+      request,
+      z
+        .object({
+          title: z.string().trim().min(1).max(250).optional(),
+          description: z.string().max(20000).optional(),
+          columnId: z.string().optional(),
+          assigneeId: z.string().nullable().optional(),
+          dueDate: z.iso.date().nullable().optional(),
+          priority: z
+            .enum(["lowest", "low", "medium", "high", "highest"])
+            .optional(),
+          labels: z.array(z.string()).max(100).optional(),
+          assigneeIds: z.array(z.string()).max(100).optional(),
+          checklist: z
+            .array(
+              z.object({
+                id: z.string().min(1),
+                text: z.string().trim().min(1).max(250),
+                done: z.boolean(),
+              }),
+            )
+            .max(100)
+            .optional(),
+        })
+        .strict()
+        .refine(
+          (value) => Object.keys(value).length > 0,
+          "Submit a field to update.",
+        ),
+    );
+    if (input.columnId !== undefined)
+      validateColumn(input.columnId, existing.projectId);
+    if (input.assigneeId !== undefined) validateAssignee(input.assigneeId);
+    if (input.assigneeIds) {
+      if (
+        new Set(input.assigneeIds).size !== input.assigneeIds.length ||
+        input.assigneeIds.some(
+          (id) =>
+            !requireProject(existing.projectId).members.some(
+              (member) => member.id === id,
+            ),
+        )
+      )
+        refuse(400, "VALIDATION", "Choose assignees from this project.");
+    }
+    if (
+      input.labels &&
+      (new Set(input.labels).size !== input.labels.length ||
+        input.labels.some(
+          (name) => !db.labels.some((label) => label.name === name),
+        ))
+    )
+      refuse(400, "VALIDATION", "Choose labels from this workspace.");
+    if (
+      input.checklist &&
+      new Set(input.checklist.map((item) => item.id)).size !==
+        input.checklist.length
+    )
+      refuse(400, "VALIDATION", "Checklist item IDs must be unique.");
     Object.assign(existing, input);
+    recordActivity(
+      existing.id,
+      "Updated " + Object.keys(input).join(", ") + ".",
+    );
+    if (input.assigneeIds) existing.assigneeId = input.assigneeIds[0] ?? null;
+    else if (input.assigneeId !== undefined)
+      existing.assigneeIds = input.assigneeId ? [input.assigneeId] : [];
+    return ok(existing);
+  }),
+  endpoint("post", "/api/v1/tasks/{taskId}/archive", ({ params }) => {
+    const existing = requireTask(String(params.taskId));
+    if (requireProject(existing.projectId).archived)
+      refuse(403, "FORBIDDEN", "Archived projects are read-only.");
+    existing.archived = true;
+    recordActivity(existing.id, "Archived the task.");
     return ok(existing);
   }),
   endpoint("delete", "/api/v1/tasks/{taskId}", ({ params }) => {
@@ -234,6 +312,7 @@ export const taskHandlers = [
     "/api/v1/tasks/{taskId}/move",
     async ({ params, request }) => {
       const existing = requireTask(String(params.taskId));
+      if (existing.archived) refuse(404, "NOT_FOUND", "Task is archived.");
       const input = await body(
         request,
         z.object({
@@ -278,6 +357,12 @@ export const taskHandlers = [
         refuse(400, "VALIDATION", "The destination changed. Try again.");
       db.tasks.splice(db.tasks.indexOf(existing), 1);
       existing.columnId = input.columnId;
+      recordActivity(
+        existing.id,
+        "Moved the task to " +
+          db.columns.find((column) => column.id === input.columnId)!.name +
+          ".",
+      );
       const following = siblings[position];
       const preceding = siblings[position - 1];
       const insertion = following

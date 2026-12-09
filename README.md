@@ -115,3 +115,31 @@ Optional JPEG/PNG/WebP/PDF receipts are limited to 10 MB and checked for extensi
 The phone layout caps the filter/summary header, offers collapsible filters, and keeps the list in a separate scrolling container. Automated DOM tests check the containment classes; physical device/browser scrolling and visual checks remain separate.
 
 Use `npm run test:expenses` for expense validation, receipt, API/MSW and page tests, or `npm test` for the full suite. Requires Node >=22.22.2. No backend or database was added.
+
+
+## TL-122 task detail panel
+
+Open a board card or share `/projects/website-redesign/tasks/WEB-18`. The task route keeps the board mounted behind the existing Drawer. Escape returns to the board (including its query parameters) and focuses the originating card, with the board region as a fallback when a card was archived. Missing tasks and loading failures have explicit states.
+
+Title and description use React Hook Form and Zod. Each field saves separately with saving, saved and retry feedback. Submitted fields alone are applied from responses so independent saves cannot overwrite each other. Per-field locks survive closing/reopening the panel; board generation checks discard changes from an earlier project load. Task writes disable board manipulation for that task until they finish. Viewers and archived projects are read-only, with permissions also enforced by MSW.
+
+Descriptions render through react-markdown with `skipHtml`, its default URL sanitizer and no raw HTML plugin. The panel reuses core controls for project column/status moves, priority, due date, multiple assignees, workspace labels, checklist editing and task archiving.
+
+The provisional frontend contract/MSW now includes partial task metadata updates, task archive and workspace label list/create operations. These additions are mock integration scaffolding, not a claim that the backend supports them. Reconcile paths, field names and responses with the agreed backend contract before real integration. Archived tasks stay in the mock store but are excluded from task lists and project totals. Workspace label creation deduplicates names without regard to case. Existing move requests remain unchanged.
+
+Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.
+
+
+## TL-130 comments, mentions and attachments
+
+This branch builds on TL-122's task panel. Open `/projects/website-redesign/tasks/WEB-18` with `VITE_USE_MOCKS=true`. TaskDiscussion reuses the core UI components and React Hook Form/Zod; the Textarea now explicitly types its React 19 ref for cursor placement and form registration.
+
+Typing `@` filters project members. Arrow keys and Enter/Tab choose a person; Escape dismisses the picker before closing the drawer. The editor displays the person's name and tracks its selected identity, serializing mentions as `@[name](userId)`. Editing a selected name removes its identity metadata. Comments render as escaped text with highlighted mention names. New comments appear optimistically; failed requests remove the temporary comment and preserve the draft for retry. Only the author sees edit/delete controls, with ownership also enforced by MSW. Viewers can comment, including editing/deleting their own comments, but cannot upload.
+
+The history filter offers All, Comments and Activity. Comments, attachments and activity refetch when the window regains focus and every 30 seconds while the panel is mounted. Concurrent refetches are coalesced; results started before a write cannot erase optimistic or confirmed changes. Cleanup stops polling and aborts reads/uploads. No WebSocket connection is used.
+
+Uploads support JPEG, PNG, WebP, GIF, AVIF, PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX and ZIP, up to 10 MiB per file. Empty, oversized, unsupported, mismatched extension/MIME and mismatched signature files are refused before an upload request. MSW repeats validation. File selection and drag/drop share the upload flow. Real XHR upload byte events provide progress through the shared API client's existing credentials and refresh/retry handling; percentages are not simulated in production code. Images use authenticated blob thumbnails; other files use icons. Downloads use authenticated blob responses, and object URLs are revoked when no longer needed.
+
+The provisional frontend contract adds comment edit/delete, task attachment list/upload/download and activity list operations. They are backed by the existing centralized MSW store, with file bytes kept separately from attachment metadata. Task field changes, moves, archiving, comments and uploads record activity. These operations still need reconciliation with the agreed backend contract and real API verification. No backend or database was added. The branch includes the TL-122 dependency until that PR merges.
+
+`npm run test:discussion` runs mention/file validation, API permissions, discussion UI and upload transport regressions. The UI upload tests adapt jsdom's Node/browser FormData realm boundary via a fetch transport; separate XHR tests verify real byte-event callbacks, credentials, aborts and refresh retries. Use `npm test` for the complete suite. Physical browser/device visual and file-picker checks remain pending when browser access is unavailable.

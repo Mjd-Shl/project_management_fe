@@ -1,3 +1,4 @@
+import { uploadTransport } from "./uploadTransport";
 import type { paths, components } from "./schema";
 
 export type ErrorPayload = components["schemas"]["ApiError"]["error"];
@@ -33,6 +34,7 @@ type Options<O> = PathParams<O> &
   ([Body<O>] extends [never] ? { body?: never } : { body: Body<O> }) & {
     query?: Query<O>;
     signal?: AbortSignal;
+    onUploadProgress?: (loaded: number, total: number) => void;
   } & (Result<O> extends Blob
     ? { responseType: "blob" }
     : { responseType?: never });
@@ -159,7 +161,10 @@ export function createApiClient(
       }
       if (query.size) endpoint += `?${query}`;
       const send = () =>
-        transport(url(endpoint), {
+        (options.onUploadProgress
+          ? (input: string, init: RequestInit) =>
+              uploadTransport(input, init, options.onUploadProgress!)
+          : transport)(url(endpoint), {
           method: method.toUpperCase(),
           credentials: "include",
           signal: options.signal,
