@@ -3,6 +3,7 @@ import type { TaskPriority, TaskStatus } from "../components/ui/Badge";
 
 export type TaskSort = "title" | "status" | "assignee" | "priority" | "dueDate";
 export type TaskOrder = "asc" | "desc";
+export const TASKS_CHANGED_EVENT = "tasks:changed";
 export type TaskTableQuery = {
   assignee: string;
   label: string;
@@ -50,6 +51,10 @@ export function readTaskTableQuery(params: URLSearchParams): TaskTableQuery {
 
 export function taskDetailsPath(projectId: string, reference: string) {
   return `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(reference)}`;
+}
+
+export function notifyTaskDataChanged() {
+  window.dispatchEvent(new Event(TASKS_CHANGED_EVENT));
 }
 
 export function taskStatus(column: BoardColumn | undefined): {

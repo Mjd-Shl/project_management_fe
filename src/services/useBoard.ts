@@ -2,6 +2,7 @@ import { placeTask } from "./boardOrdering";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
 import type { TaskTableQuery } from "./taskTable";
+import { notifyTaskDataChanged } from "./taskTable";
 import {
   createBoardColumn,
   createBoardTask,
@@ -117,6 +118,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
         title,
         data.project.key,
       );
+      notifyTaskDataChanged();
       if (generation.current === version)
         update((value) => ({
           ...value,
@@ -182,6 +184,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
         siblings[position]?.id ?? null,
         siblings[position - 1]?.id ?? null,
       );
+      notifyTaskDataChanged();
     } catch (error) {
       if (generation.current === version)
         update((value) => ({
@@ -295,6 +298,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
       // successful move visible and resync on failure rather than fabricate rollback.
       for (const task of tasks) {
         await moveBoardTask(task.id, destinationId!);
+        notifyTaskDataChanged();
         if (generation.current !== version) return;
         update((value) => ({
           ...value,

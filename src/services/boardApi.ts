@@ -88,11 +88,7 @@ export async function loadBoardTasks(
     if (page >= result.meta.totalPages) return rows;
   }
 }
-export async function loadBoard(
-  projectId: string,
-  signal?: AbortSignal,
-  taskQuery?: TaskTableQuery,
-): Promise<BoardData> {
+export async function loadWorkspaceProjects(signal?: AbortSignal) {
   const projects: BoardData["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {
@@ -103,8 +99,31 @@ export async function loadBoard(
     );
     projects.push(...result.data);
     canEdit = result.meta.permissions.canEdit;
-    if (page >= result.meta.totalPages) break;
+    if (page >= result.meta.totalPages) return { projects, canEdit };
   }
+}
+export async function loadBoardColumns(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<BoardColumn[]> {
+  const rows: BoardColumn[] = [];
+  for (let page = 1; ; page++) {
+    const result = await api.request(
+      "/api/v1/projects/{projectId}/columns",
+      "get",
+      { params: { projectId }, query: { page, perPage: 100 }, signal },
+    );
+    rows.push(...result.data);
+    if (page >= result.meta.totalPages)
+      return rows.sort((a, b) => a.position - b.position);
+  }
+}
+export async function loadBoard(
+  projectId: string,
+  signal?: AbortSignal,
+  taskQuery?: TaskTableQuery,
+): Promise<BoardData> {
+  const { projects, canEdit } = await loadWorkspaceProjects(signal);
   const project = projects.find((item) => item.id === projectId);
   if (!project)
     throw new ApiError(404, {
@@ -116,19 +135,7 @@ export async function loadBoard(
       params: { workspaceId },
       signal,
     }),
-    (async () => {
-      const rows: BoardColumn[] = [];
-      for (let page = 1; ; page++) {
-        const result = await api.request(
-          "/api/v1/projects/{projectId}/columns",
-          "get",
-          { params: { projectId }, query: { page, perPage: 100 }, signal },
-        );
-        rows.push(...result.data);
-        if (page >= result.meta.totalPages)
-          return rows.sort((a, b) => a.position - b.position);
-      }
-    })(),
+    loadBoardColumns(projectId, signal),
     loadBoardTasks(projectId, project.key, taskQuery, signal),
   ]);
   return {

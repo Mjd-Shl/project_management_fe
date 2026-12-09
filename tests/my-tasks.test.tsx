@@ -1,0 +1,341 @@
+// @vitest-environment jsdom
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Toast } from "../src/components/ui/Toast";
+import { handlers } from "../src/apis/mocks/handlers";
+import { db, resetDb } from "../src/apis/mocks/db";
+import MyTasksPage from "../src/pages/MyTasksPage";
+import { TaskDetailsPlaceholder } from "../src/pages/project/TaskTablePage";
+import { boardToday } from "../src/services/boardApi";
+import { TASKS_CHANGED_EVENT } from "../src/services/taskTable";
+import { MyTasksProvider } from "../src/services/MyTasksProvider";
+import { setupServer } from "msw/node";
+
+vi.mock("../src/apis", async () => {
+  const { createApiClient } = await import("../src/apis/client");
+  return {
+    api: createApiClient({
+      baseUrl: "http://localhost",
+      fetch: (input, init) => globalThis.fetch(input, init),
+    }),
+    workspaceId: "atlas-studio",
+  };
+});
+
+const server = setupServer(...handlers);
+
+function addDays(date: string, days: number) {
+  const value = new Date(`${date}T12:00:00`);
+  value.setDate(value.getDate() + days);
+  return [
+    value.getFullYear(),
+    String(value.getMonth() + 1).padStart(2, "0"),
+    String(value.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function addProject() {
+  const project = {
+    id: "brand-campaign",
+    name: "Brand campaign",
+    key: "BRAND",
+    color: "#6965db",
+    description: "Brand campaign work.",
+    members: db.members,
+    archived: false,
+  };
+  db.projects.push(project);
+  db.columns.push(
+    {
+      id: "brand-todo",
+      projectId: project.id,
+      name: "In progress",
+      position: 0,
+      isDone: false,
+    },
+    {
+      id: "brand-done",
+      projectId: project.id,
+      name: "Done",
+      position: 1,
+      isDone: true,
+    },
+  );
+  return project;
+}
+
+function addTask({
+  id,
+  projectId = "website-redesign",
+  columnId = "column-0",
+  title,
+  dueDate,
+  assigneeId = "ali",
+  reference,
+}: {
+  id: string;
+  projectId?: string;
+  columnId?: string;
+  title: string;
+  dueDate: string | null;
+  assigneeId?: string;
+  reference: string;
+}) {
+  db.tasks.push({
+    id,
+    projectId,
+    title,
+    description: "",
+    columnId,
+    assigneeId,
+    dueDate,
+    reference,
+    priority: "HIGH",
+    labels: [],
+    assigneeIds: [assigneeId],
+    checklist: [],
+  });
+}
+
+function seedMyTasks() {
+  const today = boardToday();
+  for (const task of db.tasks) {
+    task.assigneeId = "maya";
+    task.assigneeIds = ["maya"];
+  }
+  const project = addProject();
+  addTask({
+    id: "my-overdue",
+    title: "Overdue task",
+    dueDate: addDays(today, -1),
+    reference: "WEB-100",
+  });
+  addTask({
+    id: "my-today",
+    title: "Today's task",
+    dueDate: today,
+    reference: "WEB-101",
+  });
+  addTask({
+    id: "my-upcoming",
+    title: "Future task",
+    dueDate: addDays(today, 1),
+    reference: "WEB-102",
+  });
+  addTask({
+    id: "my-undated",
+    title: "Unscheduled task",
+    dueDate: null,
+    reference: "WEB-103",
+  });
+  addTask({
+    id: "my-completed",
+    title: "Completed task",
+    columnId: "column-3",
+    dueDate: today,
+    reference: "WEB-104",
+  });
+  addTask({
+    id: "other-user",
+    title: "Other user's task",
+    dueDate: today,
+    assigneeId: "maya",
+    reference: "WEB-105",
+  });
+  addTask({
+    id: "second-project-task",
+    projectId: project.id,
+    columnId: "brand-todo",
+    title: "Second project task",
+    dueDate: today,
+    reference: "BRAND-1",
+  });
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <output aria-label="Current location">
+      {location.pathname}
+      {location.search}
+    </output>
+  );
+}
+
+function show() {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={["/my-tasks"]}>
+      <MyTasksProvider>
+        <Routes>
+          <Route path="/my-tasks" element={<MyTasksPage />} />
+          <Route
+            path="/projects/:projectId/tasks/:reference"
+            element={
+              <>
+                <TaskDetailsPlaceholder />
+                <LocationProbe />
+              </>
+            }
+          />
+        </Routes>
+        <Toast />
+      </MyTasksProvider>
+    </MemoryRouter>,
+  );
+  return user;
+}
+
+beforeAll(() => server.listen());
+afterAll(() => server.close());
+beforeEach(() => {
+  resetDb();
+  seedMyTasks();
+});
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+});
+
+describe("My Tasks", () => {
+  it("groups open assigned tasks across projects and counts only overdue and today in the sidebar", async () => {
+    show();
+
+    expect(await screen.findByRole("heading", { name: "Overdue (1)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Today (2)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Upcoming (2)" })).toBeTruthy();
+    expect(screen.getAllByText("Website redesign").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("Brand campaign").length).toBeGreaterThan(1);
+    expect(screen.queryByText("Completed task")).toBeNull();
+    expect(screen.queryByText("Other user's task")).toBeNull();
+    expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("3");
+
+    const upcoming = within(
+      screen.getByRole("region", { name: "Upcoming tasks" }),
+    ).getAllByRole("listitem");
+    expect(upcoming[0].textContent).toContain("Future task");
+    expect(upcoming[1].textContent).toContain("Unscheduled task");
+  });
+
+  it("moves completed tasks into their project Done column and removes them immediately", async () => {
+    const user = show();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Mark WEB-100 complete" }),
+    );
+
+    await waitFor(() => {
+      expect(db.tasks.find((task) => task.id === "my-overdue")?.columnId).toBe(
+        "column-3",
+      );
+      expect(screen.queryByText("Overdue task")).toBeNull();
+      expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("2");
+    });
+  });
+
+  it("restores a task and displays the API error when completion fails", async () => {
+    const user = show();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+    server.use(
+      http.post("http://localhost/api/v1/tasks/:taskId/move", () =>
+        HttpResponse.json(
+          { error: { code: "CONFLICT", message: "Move was rejected." } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Mark WEB-100 complete" }),
+    );
+
+    expect(await screen.findByText("Move was rejected.")).toBeTruthy();
+    expect(screen.getByText("Overdue task")).toBeTruthy();
+    expect(db.tasks.find((task) => task.id === "my-overdue")?.columnId).toBe(
+      "column-0",
+    );
+    expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("3");
+  });
+
+  it("navigates to the task detail route for the task's project and reference", async () => {
+    const user = show();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+
+    await user.click(
+      screen.getByRole("link", {
+        name: "Open task BRAND-1: Second project task",
+      }),
+    );
+
+    expect(await screen.findByText("Task details are coming soon")).toBeTruthy();
+    expect(screen.getByLabelText("Current location").textContent).toBe(
+      "/projects/brand-campaign/tasks/BRAND-1",
+    );
+  });
+
+  it("refreshes the sidebar count when task data changes elsewhere", async () => {
+    show();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+    expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("3");
+
+    const task = db.tasks.find((candidate) => candidate.id === "my-overdue");
+    if (!task) throw new Error("Expected test task was not seeded.");
+    task.columnId = "column-3";
+    window.dispatchEvent(new Event(TASKS_CHANGED_EVENT));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("2"),
+    );
+  });
+
+  it("shows loading, retryable API error, and friendly empty states", async () => {
+    server.use(
+      http.get("http://localhost/api/v1/me", async () => {
+        await delay(50);
+        return HttpResponse.json({ data: db.members[0] });
+      }),
+    );
+    show();
+    expect(
+      await screen.findByRole("status", { name: "Loading my tasks" }),
+    ).toBeTruthy();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+
+    cleanup();
+    server.use(
+      http.get("http://localhost/api/v1/me", () =>
+        HttpResponse.json(
+          { error: { code: "UNAVAILABLE", message: "Tasks are unavailable." } },
+          { status: 503 },
+        ),
+      ),
+    );
+    show();
+    expect(await screen.findByText("Tasks are unavailable.")).toBeTruthy();
+
+    server.resetHandlers();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+
+    cleanup();
+    for (const task of db.tasks) {
+      task.assigneeId = "maya";
+      task.assigneeIds = ["maya"];
+    }
+    show();
+    expect(await screen.findByText("You're all caught up")).toBeTruthy();
+  });
+});
