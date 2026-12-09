@@ -6,6 +6,8 @@ interface EmptyStateProps {
   description?: string;
   icon?: ReactNode;
   action?: ReactNode;
+  headingLevel?: 2 | 3;
+  className?: string;
 }
 
 export function EmptyState({
@@ -13,9 +15,13 @@ export function EmptyState({
   description,
   icon,
   action,
+  headingLevel = 3,
+  className = "",
 }: EmptyStateProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+
   return (
-    <div className="flex flex-col items-center gap-1.5 px-6 py-8 text-center">
+    <div className={`flex flex-col items-center gap-1.5 px-6 py-8 text-center ${className}`}>
       <div
         aria-hidden="true"
         className="
@@ -26,9 +32,9 @@ export function EmptyState({
         {icon ?? <Inbox size={22} />}
       </div>
 
-      <h3 className="text-body font-semibold">
+      <Heading className="text-body font-semibold">
         {title}
-      </h3>
+      </Heading>
 
       {description && (
         <p className="max-w-xs text-sm text-ink-3">
