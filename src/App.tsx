@@ -3,9 +3,10 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import ProjectsPage from "./pages/ProjectsPage";
 import ExpensesPage from "./pages/project/ExpensesPage";
+import TaskPanelPage from "./pages/project/TaskPanelPage";
 import BoardPage from "./pages/project/BoardPage";
 import CalendarPage from "./pages/project/CalendarPage";
-import TaskTablePage, { TaskDetailsPlaceholder } from "./pages/project/TaskTablePage";
+import TaskTablePage from "./pages/project/TaskTablePage";
 import { Toast } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
 
@@ -21,14 +22,13 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<ProjectsPage />} />
-          <Route path="/projects/:projectId/board" element={<BoardPage />} />
+          <Route path="/projects/:projectId" element={<BoardPage />}>
+            <Route path="board" element={null} />
+            <Route path="tasks/:reference" element={<TaskPanelPage />} />
+          </Route>
           <Route path="/projects/:projectId/calendar" element={<CalendarPage />} />
           <Route path="/projects/:projectId/expenses" element={<ExpensesPage />} />
           <Route path="/projects/:projectId/tasks" element={<TaskTablePage />} />
-          <Route
-            path="/projects/:projectId/tasks/:reference"
-            element={<TaskDetailsPlaceholder />}
-          />
 
           {ComponentShowcase && (
             <Route

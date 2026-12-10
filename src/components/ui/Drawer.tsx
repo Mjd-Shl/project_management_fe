@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { IconButton } from "./IconButton";
 
 interface DrawerProps {
@@ -12,6 +12,7 @@ interface DrawerProps {
   children: ReactNode;
   footer?: ReactNode;
   side?: "left" | "right";
+  onCloseAutoFocus?: ComponentProps<typeof Dialog.Content>["onCloseAutoFocus"];
 }
 
 export function Drawer({
@@ -22,6 +23,7 @@ export function Drawer({
   children,
   footer,
   side = "right",
+  onCloseAutoFocus,
 }: DrawerProps) {
   // The drawer is opened programmatically (no Dialog.Trigger), so Radix
   // cannot restore focus by itself. Remember the opener and focus it on close.
@@ -41,6 +43,10 @@ export function Drawer({
         <Dialog.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
           onCloseAutoFocus={(event) => {
+            if (onCloseAutoFocus) {
+              onCloseAutoFocus(event);
+              return;
+            }
             event.preventDefault();
             openerRef.current?.focus();
           }}

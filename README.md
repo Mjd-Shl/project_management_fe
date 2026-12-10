@@ -109,3 +109,16 @@ Optional JPEG/PNG/WebP/PDF receipts are limited to 10 MB and checked for extensi
 The phone layout caps the filter/summary header, offers collapsible filters, and keeps the list in a separate scrolling container. Automated DOM tests check the containment classes; physical device/browser scrolling and visual checks remain separate.
 
 Use `npm run test:expenses` for expense validation, receipt, API/MSW and page tests, or `npm test` for the full suite. Requires Node >=22.22.2. No backend or database was added.
+
+
+## TL-122 task detail panel
+
+Open a board card or share `/projects/website-redesign/tasks/WEB-18`. The task route keeps the board mounted behind the existing Drawer. Escape returns to the board (including its query parameters) and focuses the originating card, with the board region as a fallback when a card was archived. Missing tasks and loading failures have explicit states.
+
+Title and description use React Hook Form and Zod. Each field saves separately with saving, saved and retry feedback. Submitted fields alone are applied from responses so independent saves cannot overwrite each other. Per-field locks survive closing/reopening the panel; board generation checks discard changes from an earlier project load. Task writes disable board manipulation for that task until they finish. Viewers and archived projects are read-only, with permissions also enforced by MSW.
+
+Descriptions render through react-markdown with `skipHtml`, its default URL sanitizer and no raw HTML plugin. The panel reuses core controls for project column/status moves, priority, due date, multiple assignees, workspace labels, checklist editing and task archiving.
+
+The provisional frontend contract/MSW now includes partial task metadata updates, task archive and workspace label list/create operations. These additions are mock integration scaffolding, not a claim that the backend supports them. Reconcile paths, field names and responses with the agreed backend contract before real integration. Archived tasks stay in the mock store but are excluded from task lists and project totals. Workspace label creation deduplicates names without regard to case. Existing move requests remain unchanged.
+
+Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.
