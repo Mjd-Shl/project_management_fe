@@ -26,7 +26,7 @@ beforeEach(() => resetDb());
 afterEach(() => server.resetHandlers());
 const project = {
   name: "Client portal",
-  key: "PORTAL",
+  key: "PORT",
   color: "#6965db",
   description: "Client hub",
   memberIds: ["ali"],
@@ -334,6 +334,19 @@ describe("real refusals and validation", () => {
       key: "WEB",
     });
     expect(response.status).toBe(409);
+  });
+  it("allows updating a project with a legacy key without changing the key", async () => {
+    db.projects[0].key = "old_123";
+    const response = await request(projectPath, "PATCH", {
+      ...project,
+      key: "old_123",
+      name: "Updated client portal",
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toMatchObject({
+      key: "old_123",
+      name: "Updated client portal",
+    });
   });
   it("rejects unknown project members, task assignees and target columns", async () => {
     expect(
