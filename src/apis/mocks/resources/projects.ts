@@ -1,5 +1,5 @@
 ﻿import { HttpResponse } from 'msw'
-import { projectSchema } from '../../../projectSchema'
+import { projectEditSchema, projectSchema } from '../../../projectSchema'
 import { db, projectView } from '../db'
 import { body, endpoint, noContent, ok, paginate, permissions, refuse, requireProject, requireWorkspace } from '../helpers'
 import type { components } from '../../schema'
@@ -26,7 +26,8 @@ export const projectHandlers = [
   endpoint('get', '/api/v1/projects/{projectId}', ({ params }) => ok(projectView(requireProject(String(params.projectId))))),
   endpoint('patch', '/api/v1/projects/{projectId}', async ({ params, request }) => {
     const project = requireProject(String(params.projectId))
-    Object.assign(project, values(await body(request, projectSchema), project.id))
+    const input = await body(request, projectEditSchema)
+    Object.assign(project, values({ ...input, key: project.key }, project.id))
     return ok(projectView(project))
   }),
   endpoint('post', '/api/v1/projects/{projectId}/archive', ({ params }) => { requireProject(String(params.projectId)).archived = true; return noContent() }),

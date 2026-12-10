@@ -29,31 +29,25 @@ Open `/projects/website-redesign/tasks` to view a project's tasks as a sortable,
 
 ## Staging build and deployment
 
-The frontend is a Vite single-page application hosted on Netlify. The GitHub Actions workflow builds it with Node.js 22 and `npm ci`, then deploys the `dist` directory. Disable Netlify's automatic Git builds for the staging site; GitHub Actions must be the only deployment mechanism.
+Staging is hosted on Vercel in the `taskline-staging` project at [https://taskline-staging.vercel.app](https://taskline-staging.vercel.app). The frontend is a Vite single-page application. Its API runs on Railway; the browser calls relative `/api` paths on the staging domain, and the Vercel rewrite in `vercel.json` forwards those requests to the Railway staging API. This same-site routing preserves the TL-111 authentication and cookie setup without browser-side cross-origin API calls.
 
-### Configure the staging API
+### Environment variables
 
-TL-105 is merged into `main`. The frontend uses the typed API client and its contract paths already include `/api/v1`; it does not use per-endpoint URL or HTTP-method environment variables. Copy `.env.example` to `.env.local`. Set `VITE_API_BASE_URL` to the backend origin for a separate API host, or leave it empty when the API is served from the same origin. This is a public build-time setting, not a secret; never put credentials or tokens in a `VITE_*` variable.
+- Keep `VITE_API_BASE_URL` empty on staging so the frontend requests `/api` on its own domain. Vercel forwards those requests to Railway.
+- Set `VITE_USE_MOCKS=false` on staging.
+- These are public build-time settings; never put credentials or tokens in a `VITE_*` variable. For local development, copy `.env.example` to `.env.local`; set `VITE_USE_MOCKS=true` only when intentionally developing with mocks.
 
-For CI deployments, configure `VITE_API_BASE_URL` as a variable in the GitHub `staging` environment when a separate backend origin is needed. The workflow injects it into the build; the value may be empty for same-origin API requests.
+### Configure Vercel
 
-### Configure Netlify and GitHub
+1. Connect the GitHub repository to Vercel and create or select the `taskline-staging` project.
+2. Select `main` as the production deployment branch.
+3. Configure the framework preset as **Vite**.
+4. Set the build command to `npm run build`.
+5. Set the output directory to `dist`.
+6. Configure the Production environment variables: leave `VITE_API_BASE_URL` empty and set `VITE_USE_MOCKS` to `false`.
+7. Deploy, then verify the staging page loads, a client-side deep link works after refresh, and API requests use same-domain `/api` paths.
 
-1. Create or select the Netlify site for staging. The frontend domain and cookie/CORS setup depend on the still-pending TL-111 same-site decision; do not assume the Netlify default hostname satisfies it.
-2. In GitHub, create an environment named `staging`.
-3. Add `NETLIFY_SITE_ID` as an environment variable and `NETLIFY_AUTH_TOKEN` as an environment secret. Add `VITE_API_BASE_URL` as an environment variable if the backend is hosted separately.
-
-The Netlify token is passed to the CLI through the `NETLIFY_AUTH_TOKEN` environment variable from GitHub Secrets; it must not be printed or stored in source. The exact frontend domain, backend CORS policy, and cookie attributes remain subject to TL-111 and backend configuration.
-
-### Deploy to staging
-
-Push or merge changes to `main` to run **Deploy staging**. The workflow builds with mocks explicitly disabled and deploys to Netlify. Its deployment job only runs on `main`; feature-branch pushes do not deploy. A manual workflow dispatch is also available, but is likewise restricted to `main`.
-
-`netlify.toml` is at the repository root, where Netlify reads it during deployment. Its build configuration publishes `dist`, and its SPA redirect rewrites unmatched paths to `/index.html` so client-side routes load on refresh. If TL-111 chooses a `/api/*` proxy, add that specific redirect before the `/*` SPA fallback and use only a destination confirmed by that decision; no proxy destination is configured here.
-
-### Same-site setup still required
-
-TL-111's same-site decision is still pending. Confirm its chosen domain arrangement and any required API routing, then configure the Netlify domain and backend CORS/cookie settings to match. No same-site configuration or successful staging deployment is claimed until that decision and the required platform settings are in place.
+Once the repository is connected to the Vercel project, every merge to `main` triggers an automatic Vercel deployment. Automatic deployments depend on that repository connection and the `main` production-branch setting; this repository configuration alone does not establish that the project is connected or that a deployment is live.
 
 ## Scripts
 
@@ -121,3 +115,16 @@ Optional JPEG/PNG/WebP/PDF receipts are limited to 10 MB and checked for extensi
 The phone layout caps the filter/summary header, offers collapsible filters, and keeps the list in a separate scrolling container. Automated DOM tests check the containment classes; physical device/browser scrolling and visual checks remain separate.
 
 Use `npm run test:expenses` for expense validation, receipt, API/MSW and page tests, or `npm test` for the full suite. Requires Node >=22.22.2. No backend or database was added.
+
+
+## TL-122 task detail panel
+
+Open a board card or share `/projects/website-redesign/tasks/WEB-18`. The task route keeps the board mounted behind the existing Drawer. Escape returns to the board (including its query parameters) and focuses the originating card, with the board region as a fallback when a card was archived. Missing tasks and loading failures have explicit states.
+
+Title and description use React Hook Form and Zod. Each field saves separately with saving, saved and retry feedback. Submitted fields alone are applied from responses so independent saves cannot overwrite each other. Per-field locks survive closing/reopening the panel; board generation checks discard changes from an earlier project load. Task writes disable board manipulation for that task until they finish. Viewers and archived projects are read-only, with permissions also enforced by MSW.
+
+Descriptions render through react-markdown with `skipHtml`, its default URL sanitizer and no raw HTML plugin. The panel reuses core controls for project column/status moves, priority, due date, multiple assignees, workspace labels, checklist editing and task archiving.
+
+The provisional frontend contract/MSW now includes partial task metadata updates, task archive and workspace label list/create operations. These additions are mock integration scaffolding, not a claim that the backend supports them. Reconcile paths, field names and responses with the agreed backend contract before real integration. Archived tasks stay in the mock store but are excluded from task lists and project totals. Workspace label creation deduplicates names without regard to case. Existing move requests remain unchanged.
+
+Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.

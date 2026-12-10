@@ -1,15 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ApiError } from '../apis/client'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { projectSchema, suggestProjectKey, type ProjectFormValues } from '../projectSchema'
+import { projectEditSchema, projectSchema, suggestProjectKey, type ProjectFormValues } from '../projectSchema'
 import type { Project, ProjectValues, WorkspaceMember } from '../types/apiTypes'
+import { Avatar } from './ui/Avatar'
+import { Button } from './ui/Button'
 
 type ProjectFormProps = {
   project: Project | null
   members: WorkspaceMember[]
   onSubmit: (values: ProjectValues) => Promise<void>
   onCancel: () => void
+  onSubmittingChange: (isSubmitting: boolean) => void
 }
 
 const defaultValues: ProjectFormValues = {
@@ -20,7 +23,7 @@ const defaultValues: ProjectFormValues = {
   memberIds: [],
 }
 
-export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFormProps) {
+export function ProjectForm({ project, members, onSubmit, onCancel, onSubmittingChange }: ProjectFormProps) {
   const {
     register,
     control,
@@ -29,7 +32,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ProjectFormValues>({
-    resolver: zodResolver(projectSchema),
+    resolver: zodResolver(project ? projectEditSchema : projectSchema),
     defaultValues: project
       ? {
           name: project.name,
@@ -43,19 +46,24 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
   const name = useWatch({ control, name: 'name' })
   const description = useWatch({ control, name: 'description' })
   const color = useWatch({ control, name: 'color' })
+  const manuallyEditedKey = useRef(Boolean(project))
+  const keyRegistration = register('key')
 
   useEffect(() => {
-    if (!project) {
+    if (!project && !manuallyEditedKey.current) {
       setValue('key', suggestProjectKey(name ?? ''), { shouldValidate: true })
     }
   }, [name, project, setValue])
 
   async function submit(values: ProjectFormValues) {
+    onSubmittingChange(true)
+    let succeeded = false
     try {
       await onSubmit({
         ...values,
         key: project ? project.key : values.key,
       })
+      succeeded = true
     } catch (error) {
       if (error instanceof ApiError && error.fields) {
         for (const name of ['name', 'key', 'color', 'description', 'memberIds'] as const) {
@@ -66,6 +74,8 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
       setError('root.server', {
         message: error instanceof Error ? error.message : 'The project could not be saved.',
       })
+    } finally {
+      if (!succeeded) onSubmittingChange(false)
     }
   }
 
@@ -80,6 +90,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
         <input
           autoFocus
           placeholder="e.g. Product launch"
+          maxLength={100}
           {...register('name')}
           aria-invalid={Boolean(errors.name)}
         />
@@ -91,9 +102,17 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
           <span>Project key <span className="required">*</span></span>
           <input
             placeholder="e.g. LAUNCH"
-            maxLength={10}
-            disabled={Boolean(project)}
-            {...register('key')}
+            maxLength={5}
+            readOnly={Boolean(project)}
+            {...keyRegistration}
+            onChange={(event) => {
+              manuallyEditedKey.current = true
+              setValue(
+                'key',
+                event.currentTarget.value.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 5),
+                { shouldDirty: true, shouldValidate: true },
+              )
+            }}
             aria-invalid={Boolean(errors.key)}
           />
           <span className="field-hint">
@@ -138,7 +157,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
             {members.map((member) => (
               <label className="member-option" key={member.id}>
                 <input type="checkbox" value={member.id} {...register('memberIds')} />
-                <MemberAvatar member={member} />
+                <Avatar name={member.name} src={member.avatarUrl ?? undefined} size="md" />
                 <span>{member.name}</span>
               </label>
             ))}
@@ -150,33 +169,23 @@ export function ProjectForm({ project, members, onSubmit, onCancel }: ProjectFor
       </fieldset>
 
       <div className="dialog-actions">
-        <button className="button button-quiet" type="button" onClick={onCancel} disabled={isSubmitting}>
+        <Button
+          className="button button-quiet"
+          variant="secondary"
+          type="button"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Cancel
-        </button>
-        <button className="button button-primary" type="submit" disabled={isSubmitting}>
+        </Button>
+        <Button
+          className="button button-primary"
+          type="submit"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? <><span className="button-spinner" /> Saving…</> : project ? 'Save changes' : 'Create project'}
-        </button>
+        </Button>
       </div>
     </form>
-  )
-}
-
-export function MemberAvatar({ member, size = 'normal' }: {
-  member: WorkspaceMember
-  size?: 'normal' | 'small'
-}) {
-  const initials = member.name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-
-  return member.avatarUrl ? (
-    <img className={`avatar avatar-${size}`} src={member.avatarUrl} alt="" />
-  ) : (
-    <span className={`avatar avatar-${size} avatar-initials`} aria-hidden="true">
-      {initials}
-    </span>
   )
 }

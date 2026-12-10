@@ -26,7 +26,7 @@ beforeEach(() => resetDb());
 afterEach(() => server.resetHandlers());
 const project = {
   name: "Client portal",
-  key: "PORTAL",
+  key: "PORT",
   color: "#6965db",
   description: "Client hub",
   memberIds: ["ali"],
@@ -62,6 +62,7 @@ receiptBody.append(
 );
 const fixtures: {
   method: string;
+  expectedStatus?: number;
   path: string;
   body?: unknown;
   setup?: () => void;
@@ -145,6 +146,9 @@ const fixtures: {
   { method: "DELETE", path: "/expenses/expense-1" },
   { method: "GET", path: projectPath + "/budget" },
   { method: "PUT", path: projectPath + "/budget", body: budget },
+  { method: 'GET', path: workspace + '/labels' },
+  { method: 'POST', path: workspace + '/labels', body: { name: 'Accessibility' } },
+  { method: 'POST', path: '/tasks/task-1/archive', expectedStatus: 200 },
 ];
 
 describe("contract operation coverage", () => {
@@ -188,11 +192,11 @@ describe("contract operation coverage", () => {
         fixture.body,
       );
       expect(response.status).toBe(
-        fixture.method === "DELETE" ||
+        fixture.expectedStatus ?? (fixture.method === "DELETE" ||
           fixture.path.endsWith("/columns/order") ||
           /\/(archive|restore|logout)$/.test(fixture.path)
           ? 204
-          : 200,
+          : 200),
       );
       if (response.status === 204) {
         expect(await response.text()).toBe("");
@@ -345,6 +349,19 @@ describe("real refusals and validation", () => {
       key: "WEB",
     });
     expect(response.status).toBe(409);
+  });
+  it("allows updating a project with a legacy key without changing the key", async () => {
+    db.projects[0].key = "old_123";
+    const response = await request(projectPath, "PATCH", {
+      ...project,
+      key: "old_123",
+      name: "Updated client portal",
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toMatchObject({
+      key: "old_123",
+      name: "Updated client portal",
+    });
   });
   it("rejects unknown project members, task assignees and target columns", async () => {
     expect(
