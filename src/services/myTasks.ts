@@ -1,6 +1,6 @@
 import { api, workspaceId } from "../apis";
 import type { components } from "../apis/schema";
-import type { BoardTask } from "../types/board";
+import type { BoardColumn, BoardTask } from "../types/board";
 import {
   boardToday,
   loadBoardColumns,
@@ -42,8 +42,32 @@ const assignedTasksQuery: TaskTableQuery = {
   order: "asc",
 };
 
-function isAssignedTo(task: BoardTask, userId: string) {
+export function isAssignedTo(task: BoardTask, userId: string) {
   return task.assigneeId === userId || task.assigneeIds.includes(userId);
+}
+
+export function taskChangeAffectsMyTasks(
+  previous: BoardTask | null,
+  next: BoardTask | null,
+  userId: string,
+) {
+  return (
+    (previous !== null && isAssignedTo(previous, userId)) ||
+    (next !== null && isAssignedTo(next, userId))
+  );
+}
+
+export function taskMoveAffectsMyTasks(
+  task: BoardTask,
+  sourceColumn: BoardColumn | undefined,
+  destinationColumn: BoardColumn | undefined,
+  userId: string,
+) {
+  if (!isAssignedTo(task, userId)) return false;
+  return (
+    (taskStatus(sourceColumn).variant === "done") !==
+    (taskStatus(destinationColumn).variant === "done")
+  );
 }
 
 export async function loadMyTasks(signal?: AbortSignal): Promise<MyTasksData> {
@@ -57,30 +81,32 @@ export async function loadMyTasks(signal?: AbortSignal): Promise<MyTasksData> {
   ]);
   const query = { ...assignedTasksQuery, assignee: userResult.data.id };
   const tasksByProject = await Promise.all(
-    projectResult.projects.map(async (project) => {
-      const tasks = (
-        await loadBoardTasks(project.id, project.key, query, signal)
-      ).filter((task) => isAssignedTo(task, userResult.data.id));
-      if (tasks.length === 0) return [];
+    projectResult.projects
+      .filter((project) => !project.archived)
+      .map(async (project) => {
+        const tasks = (
+          await loadBoardTasks(project.id, project.key, query, signal)
+        ).filter((task) => isAssignedTo(task, userResult.data.id));
+        if (tasks.length === 0) return [];
 
-      const columns = await loadBoardColumns(project.id, signal);
-      const doneColumn = columns.find(
-        (column) => taskStatus(column).variant === "done",
-      );
-      return tasks
-        .filter(
-          (task) =>
-            taskStatus(columns.find((column) => column.id === task.columnId))
-              .variant !== "done",
-        )
-        .map((task) => ({
-          task,
-          project,
-          doneColumnId: doneColumn?.id ?? null,
-          canComplete:
-            projectResult.canEdit && !project.archived && !!doneColumn,
-        }));
-    }),
+        const columns = await loadBoardColumns(project.id, signal);
+        const doneColumn = columns.find(
+          (column) => taskStatus(column).variant === "done",
+        );
+        return tasks
+          .filter(
+            (task) =>
+              taskStatus(columns.find((column) => column.id === task.columnId))
+                .variant !== "done",
+          )
+          .map((task) => ({
+            task,
+            project,
+            doneColumnId: doneColumn?.id ?? null,
+            canComplete:
+              projectResult.canEdit && !project.archived && !!doneColumn,
+          }));
+      }),
   );
   return {
     user: userResult.data,

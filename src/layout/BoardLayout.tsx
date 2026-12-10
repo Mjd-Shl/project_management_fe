@@ -60,14 +60,16 @@ export default function BoardLayout({
         >
           <ListTodo size={16} />
           <span>My Tasks</span>
-          <Badge
-            variant="neutral"
-            data-testid="my-tasks-overdue-count"
-            aria-label={`${myTasks.overdueAndTodayCount} overdue or due today`}
-            className="ml-auto bg-nav-2! text-nav-ink!"
-          >
-            {myTasks.overdueAndTodayCount}
-          </Badge>
+          {myTasks.data && myTasks.overdueAndTodayCount > 0 && (
+            <Badge
+              variant="neutral"
+              data-testid="my-tasks-overdue-count"
+              aria-label={`${myTasks.overdueAndTodayCount} overdue or due today`}
+              className="ml-auto bg-nav-2! text-nav-ink!"
+            >
+              {myTasks.overdueAndTodayCount}
+            </Badge>
+          )}
         </NavLink>
         <Link
           to="/"

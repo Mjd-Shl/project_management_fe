@@ -146,9 +146,7 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     mounted.current = true;
-    const onTasksChanged = () => {
-      if (stateRef.current.data) void load(true);
-    };
+    const onTasksChanged = () => void load(true);
     const onSignOut = () => {
       request.current?.controller.abort();
       request.current = null;

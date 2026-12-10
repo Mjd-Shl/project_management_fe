@@ -35,6 +35,12 @@ vi.mock("../src/apis", async () => {
 });
 
 const server = setupServer(...handlers);
+let requests: Request[] = [];
+
+const requestCount = (path: string) =>
+  requests.filter(
+    (request) => new URL(request.url).pathname === path,
+  ).length;
 
 function addDays(date: string, days: number) {
   const value = new Date(`${date}T12:00:00`);
@@ -199,10 +205,14 @@ function show() {
 }
 
 beforeAll(() => server.listen());
+beforeAll(() => {
+  server.events.on("request:start", ({ request }) => requests.push(request));
+});
 afterAll(() => server.close());
 beforeEach(() => {
   resetDb();
   seedMyTasks();
+  requests = [];
 });
 afterEach(() => {
   cleanup();
@@ -221,6 +231,7 @@ describe("My Tasks", () => {
     expect(screen.queryByText("Completed task")).toBeNull();
     expect(screen.queryByText("Other user's task")).toBeNull();
     expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("3");
+    expect(requestCount("/api/v1/me")).toBe(1);
 
     const upcoming = within(
       screen.getByRole("region", { name: "Upcoming tasks" }),
@@ -301,6 +312,61 @@ describe("My Tasks", () => {
     );
   });
 
+  it("adds and removes tasks from the list when their assignment changes", async () => {
+    show();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+    expect(screen.queryByText("Other user's task")).toBeNull();
+
+    const task = db.tasks.find((candidate) => candidate.id === "other-user");
+    if (!task) throw new Error("Expected test task was not seeded.");
+    task.assigneeId = "ali";
+    task.assigneeIds = ["ali"];
+    window.dispatchEvent(new Event(TASKS_CHANGED_EVENT));
+
+    expect(await screen.findByText("Other user's task")).toBeTruthy();
+
+    const overdueTask = db.tasks.find(
+      (candidate) => candidate.id === "my-overdue",
+    );
+    if (!overdueTask) throw new Error("Expected overdue task was not seeded.");
+    overdueTask.assigneeId = "omar";
+    overdueTask.assigneeIds = ["omar"];
+    window.dispatchEvent(new Event(TASKS_CHANGED_EVENT));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Overdue task")).toBeNull();
+      expect(
+        screen.getByTestId("my-tasks-overdue-count").textContent,
+      ).toBe("3");
+    });
+  });
+
+  it("excludes archived projects without hiding active-project tasks", async () => {
+    const archived = db.projects.find(
+      (project) => project.id === "website-redesign",
+    );
+    if (!archived) throw new Error("Expected website project was not seeded.");
+    archived.archived = true;
+
+    show();
+
+    expect(await screen.findByText("Second project task")).toBeTruthy();
+    expect(screen.queryByText("Overdue task")).toBeNull();
+    expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("1");
+  });
+
+  it("hides the sidebar badge when there are no overdue or today's tasks", async () => {
+    for (const task of db.tasks) {
+      task.assigneeId = "omar";
+      task.assigneeIds = ["omar"];
+    }
+
+    show();
+
+    expect(await screen.findByText("You're all caught up")).toBeTruthy();
+    expect(screen.queryByTestId("my-tasks-overdue-count")).toBeNull();
+  });
+
   it("shows loading, retryable API error, and friendly empty states", async () => {
     server.use(
       http.get("http://localhost/api/v1/me", async () => {
@@ -312,6 +378,7 @@ describe("My Tasks", () => {
     expect(
       await screen.findByRole("status", { name: "Loading my tasks" }),
     ).toBeTruthy();
+    expect(screen.queryByTestId("my-tasks-overdue-count")).toBeNull();
     await screen.findByRole("heading", { name: "Overdue (1)" });
 
     cleanup();
@@ -325,6 +392,7 @@ describe("My Tasks", () => {
     );
     show();
     expect(await screen.findByText("Tasks are unavailable.")).toBeTruthy();
+    expect(screen.queryByTestId("my-tasks-overdue-count")).toBeNull();
 
     server.resetHandlers();
     await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
