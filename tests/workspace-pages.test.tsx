@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { setupServer } from 'msw/node'
+import App from '../src/App'
+import { handlers } from '../src/apis/mocks/handlers'
+import { db, resetDb } from '../src/apis/mocks/db'
+
+vi.mock('../src/apis', async () => {
+  const { createApiClient } = await import('../src/apis/client')
+  let active = 'atlas-studio'
+  return {
+    api: createApiClient({ baseUrl: 'http://localhost', fetch: (input, init) => globalThis.fetch(input, init) }),
+    get workspaceId() { return active },
+    setActiveWorkspaceId: (id: string) => { active = id },
+  }
+})
+
+const server = setupServer(...handlers)
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterAll(() => server.close())
+beforeEach(() => resetDb())
+afterEach(() => { cleanup(); server.resetHandlers() })
+
+function show(path: string) {
+  window.history.replaceState({}, '', path)
+  return { user: userEvent.setup(), ...render(<App />) }
+}
+
+describe('first-run and workspace routing', () => {
+  it('sends a user with no workspaces to create-your-first-workspace', async () => {
+    db.workspaces.length = 0
+    show('/')
+    expect(
+      await screen.findByRole('heading', { name: 'Create your first workspace' }),
+    ).toBeTruthy()
+    expect(window.location.pathname).toBe('/welcome')
+  })
+  it('sends a user with workspaces to their workspace dashboard', async () => {
+    show('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeTruthy()
+    expect(window.location.pathname).toBe('/w/atlas-studio')
+  })
+  it('creating a workspace lands on its empty dashboard', async () => {
+    const { user } = show('/welcome')
+    await user.type(await screen.findByLabelText('Workspace name'), 'Field Notes')
+    await user.click(screen.getByRole('button', { name: 'Create workspace' }))
+    expect(await screen.findByText('Field Notes is ready.')).toBeTruthy()
+    expect(window.location.pathname).toBe('/w/field-notes')
+    expect(await screen.findByText('No projects yet')).toBeTruthy()
+  })
+  it('requires a workspace name and valid invite emails', async () => {
+    db.workspaces.length = 0
+    const { user } = show('/welcome')
+    await user.click(await screen.findByRole('button', { name: 'Create workspace' }))
+    expect(await screen.findByText('Give your workspace a name.')).toBeTruthy()
+    await user.type(screen.getByLabelText('Workspace name'), 'Field Notes')
+    await user.type(screen.getByLabelText('Teammate email 1'), 'not-an-email')
+    await user.click(screen.getByRole('button', { name: 'Create workspace' }))
+    expect(await screen.findByText(/Check this address/)).toBeTruthy()
+    expect(window.location.pathname).toBe('/welcome')
+  })
+})
+
+describe('workspace switcher', () => {
+  it('switches to the chosen workspace dashboard and updates the sidebar', async () => {
+    const { user } = show('/w/atlas-studio')
+    await user.click(await screen.findByRole('button', { name: 'Switch workspace' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Nimbus Field' }))
+    expect(window.location.pathname).toBe('/w/nimbus-field')
+    const switcher = await screen.findByRole('button', { name: 'Switch workspace' })
+    expect(within(switcher).getByText('Nimbus Field')).toBeTruthy()
+    expect(await screen.findByText('No projects yet')).toBeTruthy()
+  })
+})
+
+describe('workspace settings', () => {
+  it('lets an owner rename the workspace', async () => {
+    const { user } = show('/w/atlas-studio/settings')
+    const input = await screen.findByLabelText('Name')
+    await user.clear(input)
+    await user.type(input, 'Atlas Studio Co')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(await screen.findByText('Workspace renamed.')).toBeTruthy()
+    expect(db.workspaces[0].name).toBe('Atlas Studio Co')
+  })
+  it('shows members a read-only name and no danger zone', async () => {
+    show('/w/nimbus-field/settings')
+    const input = await screen.findByLabelText('Name')
+    expect(input.getAttribute('readonly')).not.toBeNull()
+    expect(screen.getByText('Only owners and admins can rename this workspace.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Save name' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete this workspace' })).toBeNull()
+    expect(screen.getByText('Member')).toBeTruthy()
+  })
+  it('requires typing the workspace name to confirm deletion, then lands in the next workspace', async () => {
+    const { user } = show('/w/atlas-studio/settings')
+    await user.click(await screen.findByRole('button', { name: 'Delete this workspace' }))
+    const confirm = await screen.findByRole('button', { name: 'Delete workspace' })
+    expect(confirm.hasAttribute('disabled')).toBe(true)
+    await user.type(screen.getByLabelText('Type “Atlas Studio” to confirm'), 'Atlas Studio')
+    expect(confirm.hasAttribute('disabled')).toBe(false)
+    await user.click(confirm)
+    expect(await screen.findByText('Atlas Studio was deleted.')).toBeTruthy()
+    expect(window.location.pathname).toBe('/w/nimbus-field')
+  })
+  it('deleting the only workspace lands on create-your-first-workspace', async () => {
+    db.workspaces.splice(1)
+    const { user } = show('/w/atlas-studio/settings')
+    await user.click(await screen.findByRole('button', { name: 'Delete this workspace' }))
+    await user.type(
+      await screen.findByLabelText('Type “Atlas Studio” to confirm'),
+      'Atlas Studio',
+    )
+    await user.click(screen.getByRole('button', { name: 'Delete workspace' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Create your first workspace' }),
+    ).toBeTruthy()
+    expect(window.location.pathname).toBe('/welcome')
+  })
+})

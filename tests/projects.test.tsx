@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRef, useState } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ApiError } from '../src/apis/client'
 import { ArchiveUndoToast } from '../src/components/ArchiveUndoToast'
@@ -12,6 +12,7 @@ import { ProjectForm } from '../src/components/ProjectForm'
 import ProjectsPage from '../src/pages/ProjectsPage'
 import { useProjects } from '../src/hooks/useProjects'
 import { useWorkspaceData } from '../src/hooks/useWorkspaceData'
+import { WorkspacesContext } from '../src/services/workspaceContext'
 import type { Project, WorkspaceMember, WorkspacePermissions } from '../src/types/apiTypes'
 
 const serviceMocks = vi.hoisted(() => ({
@@ -60,9 +61,21 @@ function deferred<T>() {
 
 function renderProjectsPage() {
   return render(
-    <MemoryRouter>
-      <ProjectsPage />
-    </MemoryRouter>,
+    <WorkspacesContext.Provider
+      value={{
+        workspaces: [{ id: 'atlas-studio', name: 'Atlas Studio', role: 'OWNER' }],
+        loading: false,
+        loaded: true,
+        error: '',
+        reload: async () => {},
+      }}
+    >
+      <MemoryRouter initialEntries={['/w/atlas-studio']}>
+        <Routes>
+          <Route path="/w/:workspaceId" element={<ProjectsPage />} />
+        </Routes>
+      </MemoryRouter>
+    </WorkspacesContext.Provider>,
   )
 }
 
@@ -73,7 +86,7 @@ beforeEach(() => {
     permissions: ownerPermissions,
   })
   serviceMocks.fetchWorkspaceMembers.mockResolvedValue([member])
-  serviceMocks.createProject.mockImplementation(async (values) => ({
+  serviceMocks.createProject.mockImplementation(async (_workspaceId, values) => ({
     ...project,
     ...values,
     id: 'new-project',
@@ -273,6 +286,7 @@ describe('ProjectsPage workflows', () => {
     await user.type(key, 'q4x')
     await user.click(within(dialog).getByRole('button', { name: 'Create project' }))
     await waitFor(() => expect(serviceMocks.createProject).toHaveBeenCalledWith(
+      'atlas-studio',
       expect.objectContaining({ name: 'New Launch', key: 'QX' }),
     ))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -344,7 +358,7 @@ describe('ProjectsPage workflows', () => {
   it('prevents duplicate archive requests while the first request is pending', async () => {
     const pending = deferred<void>()
     serviceMocks.archiveProject.mockReturnValue(pending.promise)
-    const { result } = renderHook(() => useProjects())
+    const { result } = renderHook(() => useProjects('atlas-studio'))
     await waitFor(() => expect(result.current.visibleProjects).toHaveLength(1))
 
     let firstRequest!: Promise<void>
@@ -369,11 +383,11 @@ describe('workspace data request cleanup', () => {
       permissions: WorkspacePermissions
     }>()
     let requestSignal: AbortSignal | undefined
-    serviceMocks.fetchProjects.mockImplementation((signal: AbortSignal) => {
+    serviceMocks.fetchProjects.mockImplementation((_workspaceId: string, signal: AbortSignal) => {
       requestSignal = signal
       return pending.promise
     })
-    const { unmount } = renderHook(() => useWorkspaceData())
+    const { unmount } = renderHook(() => useWorkspaceData('atlas-studio'))
     await waitFor(() => expect(requestSignal).toBeDefined())
 
     unmount()

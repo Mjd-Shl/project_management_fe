@@ -7,9 +7,12 @@ export function createSeed() {
     { id: "maya", name: "Maya Khoury", avatarUrl: null },
     { id: "omar", name: "Omar Haddad", avatarUrl: null },
   ];
-  const projects: Omit<S["Project"], "openTaskCount" | "progress">[] = [
+  const projects: (Omit<S["Project"], "openTaskCount" | "progress"> & {
+    workspaceId: string;
+  })[] = [
     {
       id: "website-redesign",
+      workspaceId: "atlas-studio",
       name: "Website redesign",
       key: "WEB",
       color: "#6965db",
@@ -84,10 +87,13 @@ export function createSeed() {
         createdAt: "2026-11-27T09:00:00Z",
       },
     ] as S["Comment"][],
-    workspace: {
-      id: "atlas-studio",
-      name: "Atlas Studio",
-    } satisfies S["Workspace"],
+    // The signed-in user is OWNER of Atlas Studio and a plain MEMBER of
+    // Nimbus Field, so both sides of the role-gated settings UI are reachable.
+    workspaces: [
+      { id: "atlas-studio", name: "Atlas Studio", role: "OWNER" },
+      { id: "nimbus-field", name: "Nimbus Field", role: "MEMBER" },
+    ] as S["Workspace"][],
+    invitations: [] as { workspaceId: string; email: string; role: "MEMBER" }[],
     members,
     projects,
     columns,

@@ -1,0 +1,161 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { ArrowLeft, Plus, X } from "lucide-react";
+import { ApiError } from "../../apis/client";
+import { useWorkspaces } from "../../services/workspaceContext";
+import { createWorkspace, inviteToWorkspace } from "../../services/workspacesApi";
+import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
+import { Input } from "../../components/ui/Input";
+import logo from "../../assets/taskline-logo.svg";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
+}
+
+export default function CreateWorkspacePage() {
+  const { workspaces, reload } = useWorkspaces();
+  const navigate = useNavigate();
+  const firstRun = workspaces.length === 0;
+
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [emails, setEmails] = useState<string[]>([""]);
+  const [inviteError, setInviteError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  function setEmail(index: number, value: string) {
+    setEmails((current) => current.map((email, i) => (i === index ? value : email)));
+  }
+  function removeEmail(index: number) {
+    setEmails((current) => (current.length === 1 ? [""] : current.filter((_, i) => i !== index)));
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    const inviteList = emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
+    const invalid = inviteList.filter((email) => !EMAIL_PATTERN.test(email));
+    setNameError(trimmedName ? "" : "Give your workspace a name.");
+    setInviteError(invalid.length ? `Check ${invalid.length === 1 ? "this address" : "these addresses"}: ${invalid.join(", ")}` : "");
+    setFormError("");
+    if (!trimmedName || invalid.length) return;
+
+    setSubmitting(true);
+    try {
+      const created = await createWorkspace(trimmedName);
+      if (inviteList.length) {
+        try {
+          const result = await inviteToWorkspace(created.id, [...new Set(inviteList)]);
+          toast.success(`Invited ${result.invited.length} ${result.invited.length === 1 ? "person" : "people"} as members.`);
+        } catch (caught) {
+          toast.error(`${created.name} was created, but the invitations failed: ${errorMessage(caught)}`);
+        }
+      }
+      await reload();
+      toast.success(`${created.name} is ready.`);
+      await navigate(`/w/${encodeURIComponent(created.id)}`, { replace: true });
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.fields?.name?.length) {
+        setNameError(caught.fields.name[0]);
+      } else {
+        setFormError(errorMessage(caught));
+      }
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col items-center bg-canvas px-4 py-10 sm:justify-center sm:py-12">
+      <main className="w-full max-w-120">
+        {!firstRun && (
+          <Link
+            to="/"
+            className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink"
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Back to my workspace
+          </Link>
+        )}
+
+        <div className="rounded-dialog border border-line bg-surface p-6 shadow-card sm:p-8">
+          <img src={logo} alt="" width={36} height={36} />
+          <h1 className="mt-4 text-title font-semibold tracking-[-.02em]">
+            {firstRun ? "Create your first workspace" : "Create a workspace"}
+          </h1>
+          <p className="mt-1 text-sm text-ink-3">
+            A workspace holds your team’s projects, boards and budgets.
+          </p>
+
+          <form onSubmit={(event) => void submit(event)} noValidate className="mt-6 flex flex-col gap-5">
+            <Input
+              label="Workspace name"
+              placeholder="e.g. Atlas Studio"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              error={nameError}
+              maxLength={80}
+              autoFocus
+            />
+
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-sm font-medium text-ink-2">
+                Invite teammates <span className="font-normal text-ink-3">(optional)</span>
+              </legend>
+              <p className="text-cap text-ink-3">They’ll join this workspace as members.</p>
+              {emails.map((email, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <Input
+                      type="email"
+                      placeholder="name@company.com"
+                      value={email}
+                      onChange={(event) => setEmail(index, event.target.value)}
+                      aria-label={`Teammate email ${index + 1}`}
+                    />
+                  </div>
+                  {(emails.length > 1 || email) && (
+                    <IconButton
+                      icon={<X size={15} />}
+                      label={`Remove email ${index + 1}`}
+                      onClick={() => removeEmail(index)}
+                    />
+                  )}
+                </div>
+              ))}
+              {inviteError && (
+                <p className="text-cap font-medium text-negative" role="alert">{inviteError}</p>
+              )}
+              {emails.length < 20 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => setEmails((current) => [...current, ""])}
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  Add another
+                </Button>
+              )}
+            </fieldset>
+
+            {formError && (
+              <p role="alert" className="rounded-control bg-negative-soft px-3 py-2.5 text-sm text-negative">
+                {formError}
+              </p>
+            )}
+
+            <Button type="submit" size="lg" loading={submitting} className="w-full">
+              Create workspace
+            </Button>
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -16,7 +16,7 @@ import type { components } from '../src/apis/schema'
 
 vi.mock('../src/apis', async () => {
   const { createApiClient } = await import('../src/apis/client')
-  return { api: createApiClient({ baseUrl: 'http://localhost', fetch: (input, init) => globalThis.fetch(input, init) }), workspaceId: 'atlas-studio' }
+  return { api: createApiClient({ baseUrl: 'http://localhost', fetch: (input, init) => globalThis.fetch(input, init) }), workspaceId: 'atlas-studio', setActiveWorkspaceId: () => {} }
 })
 const server = setupServer(...handlers)
 let requests: Request[] = []

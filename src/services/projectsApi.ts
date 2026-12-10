@@ -1,6 +1,6 @@
-﻿import { api, workspaceId } from '../apis'
+﻿import { api } from '../apis'
 import type { ProjectUpdateValues, ProjectValues, Project, WorkspaceMember, WorkspacePermissions } from '../types/apiTypes'
-export async function fetchProjects(signal?: AbortSignal): Promise<{ projects: Project[]; permissions: WorkspacePermissions }> {
+export async function fetchProjects(workspaceId: string, signal?: AbortSignal): Promise<{ projects: Project[]; permissions: WorkspacePermissions }> {
   const projects: Project[] = []
   let page = 1
   for (;;) {
@@ -10,7 +10,7 @@ export async function fetchProjects(signal?: AbortSignal): Promise<{ projects: P
     page++
   }
 }
-export async function fetchWorkspaceMembers(signal?: AbortSignal): Promise<WorkspaceMember[]> {
+export async function fetchWorkspaceMembers(workspaceId: string, signal?: AbortSignal): Promise<WorkspaceMember[]> {
   const members: WorkspaceMember[] = []
   let page = 1
   for (;;) {
@@ -20,7 +20,7 @@ export async function fetchWorkspaceMembers(signal?: AbortSignal): Promise<Works
     page++
   }
 }
-export const createProject = async (body: ProjectValues) => (await api.request('/api/v1/workspaces/{workspaceId}/projects', 'post', { params: { workspaceId }, body })).data
+export const createProject = async (workspaceId: string, body: ProjectValues) => (await api.request('/api/v1/workspaces/{workspaceId}/projects', 'post', { params: { workspaceId }, body })).data
 export const updateProject = async (projectId: string, body: ProjectUpdateValues) => (await api.request('/api/v1/projects/{projectId}', 'patch', { params: { projectId }, body })).data
 export const archiveProject = (projectId: string) => api.request('/api/v1/projects/{projectId}/archive', 'post', { params: { projectId } })
 export const restoreProject = (projectId: string) => api.request('/api/v1/projects/{projectId}/restore', 'post', { params: { projectId } })
