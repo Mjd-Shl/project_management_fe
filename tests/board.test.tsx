@@ -9,6 +9,7 @@ import BoardPage from '../src/pages/project/BoardPage'
 import App from '../src/App'
 import { TooltipProvider } from '../src/components/ui/Tooltip'
 import { Toast } from '../src/components/ui/Toast'
+import { MyTasksProvider } from '../src/services/MyTasksProvider'
 import { handlers } from '../src/apis/mocks/handlers'
 import { db, resetDb } from '../src/apis/mocks/db'
 import { boardToday } from '../src/services/boardApi'
@@ -26,9 +27,26 @@ function show(path = '/projects/website-redesign/board') {
 }
 async function ready() { return screen.findByRole('region', { name: 'Project board' }) }
 const writes = () => requests.filter(request => request.method !== 'GET')
+const myTasksLoads = () => requests.filter(request => new URL(request.url).pathname === '/api/v1/me').length
 async function columnAction(user: ReturnType<typeof userEvent.setup>, column: string, action: string) {
   await user.click(screen.getByRole('button', { name: `Actions for ${column}` }))
   await user.click(await screen.findByRole('menuitem', { name: action }))
+}
+function showWithMyTasks() {
+  const user = userEvent.setup()
+  render(
+    <TooltipProvider>
+      <MemoryRouter initialEntries={['/projects/website-redesign/board']}>
+        <MyTasksProvider>
+          <Routes>
+            <Route path="/projects/:projectId/board" element={<BoardPage />} />
+          </Routes>
+        </MyTasksProvider>
+      </MemoryRouter>
+      <Toast />
+    </TooltipProvider>,
+  )
+  return { user }
 }
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' })
@@ -109,6 +127,75 @@ describe('TL-112 board cards and permissions', () => {
 })
 
 describe('optimistic task creation and moves', () => {
+  it('does not reload My Tasks after creating an unassigned task', async () => {
+    const { user } = showWithMyTasks(); await ready()
+    await screen.findByTestId('my-tasks-overdue-count')
+    expect(myTasksLoads()).toBe(1)
+
+    await user.type(screen.getByRole('textbox', { name: 'Add a task to Backlog' }), 'Unassigned task{Enter}')
+    await screen.findByRole('article', { name: 'WEB-30: Unassigned task' })
+
+    expect(myTasksLoads()).toBe(1)
+  })
+  it('reloads My Tasks after creating a task assigned to the current user', async () => {
+    server.use(http.post('*/api/v1/projects/:projectId/tasks', async ({ params, request }) => {
+      const input = await request.json() as components['schemas']['TaskInput']
+      const task = {
+        ...input,
+        id: 'assigned-created',
+        projectId: String(params.projectId),
+        reference: 'WEB-99',
+        priority: 'MEDIUM' as const,
+        labels: [],
+        assigneeId: 'ali',
+        assigneeIds: ['ali'],
+        checklist: [],
+      }
+      db.tasks.push(task)
+      return HttpResponse.json({ data: task })
+    }))
+    const { user } = showWithMyTasks(); await ready()
+    await screen.findByTestId('my-tasks-overdue-count')
+    expect(myTasksLoads()).toBe(1)
+
+    await user.type(screen.getByRole('textbox', { name: 'Add a task to Backlog' }), 'Assigned task{Enter}')
+    await screen.findByRole('article', { name: 'WEB-99: Assigned task' })
+
+    await waitFor(() => expect(myTasksLoads()).toBe(2))
+  })
+  it('does not reload My Tasks after moving a task assigned to someone else', async () => {
+    const { user } = showWithMyTasks(); await ready()
+    await screen.findByTestId('my-tasks-overdue-count')
+    expect(myTasksLoads()).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: 'Move WEB-19' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to Review' }))
+    await within(screen.getByRole('region', { name: 'Review' })).findByRole('article', { name: /WEB-19:/ })
+
+    expect(myTasksLoads()).toBe(1)
+  })
+  it('does not reload My Tasks when an assigned task stays in an active column', async () => {
+    const { user } = showWithMyTasks(); await ready()
+    await screen.findByTestId('my-tasks-overdue-count')
+    expect(myTasksLoads()).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: 'Move WEB-18' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to Review' }))
+    await within(screen.getByRole('region', { name: 'Review' })).findByRole('article', { name: /WEB-18:/ })
+
+    expect(myTasksLoads()).toBe(1)
+  })
+  it('refreshes My Tasks when an assigned task moves into Done', async () => {
+    const { user } = showWithMyTasks(); await ready()
+    await screen.findByTestId('my-tasks-overdue-count')
+    expect(myTasksLoads()).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: 'Move WEB-18' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to Done' }))
+    await within(screen.getByRole('region', { name: 'Done' })).findByRole('article', { name: /WEB-18:/ })
+
+    await waitFor(() => expect(myTasksLoads()).toBe(2))
+  })
   it('provides a working Enter-to-add input in every column, including Done', async () => {
     const { user } = show(); await ready()
     for (const [index, name] of ['Backlog', 'In progress', 'Review', 'Done'].entries()) {
@@ -248,6 +335,19 @@ describe('optimistic task creation and moves', () => {
 })
 
 describe('column lifecycle', () => {
+  it('refreshes My Tasks at most once after deleting a column with assigned tasks', async () => {
+    const { user } = showWithMyTasks(); await ready()
+    await screen.findByTestId('my-tasks-overdue-count')
+    expect(myTasksLoads()).toBe(1)
+
+    await columnAction(user, 'Backlog', 'Delete column')
+    await user.selectOptions(screen.getByLabelText('Move tasks to'), 'column-3')
+    await user.click(screen.getByRole('button', { name: 'Delete column' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete Backlog?' })).toBeNull())
+    await waitFor(() => expect(myTasksLoads()).toBe(2))
+
+    expect(myTasksLoads()).toBe(2)
+  })
   it('keeps a failed new-column request retryable without adding a phantom column', async () => {
     server.use(http.post('*/api/v1/projects/:projectId/columns', () => HttpResponse.json({ error: { code: 'UNAVAILABLE', message: 'Column creation failed.' } }, { status: 503 })))
     const { user } = show(); await ready()

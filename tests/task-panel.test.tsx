@@ -24,6 +24,7 @@ import { setupServer } from "msw/node";
 import App from "../src/App";
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
+import { TASKS_CHANGED_EVENT } from "../src/services/taskTable";
 vi.mock("../src/apis", async () => {
   const { createApiClient } = await import("../src/apis/client");
   return {
@@ -279,17 +280,26 @@ describe("TL-122 task panel", () => {
   });
   it("sets and clears the due date", async () => {
     await show();
+    await screen.findByTestId("my-tasks-overdue-count");
+    const changed = vi.fn();
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
     fireEvent.change(panel().getByLabelText("Due date"), {
       target: { value: "2026-12-31" },
     });
     await waitFor(() => expect(db.tasks[0].dueDate).toBe("2026-12-31"));
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
     fireEvent.change(panel().getByLabelText("Due date"), {
       target: { value: "" },
     });
     await waitFor(() => expect(db.tasks[0].dueDate).toBeNull());
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+    window.removeEventListener(TASKS_CHANGED_EVENT, changed);
   });
   it("sets multiple assignees without removing existing metadata", async () => {
     const { user } = await show();
+    await screen.findByTestId("my-tasks-overdue-count");
+    const changed = vi.fn();
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
     await user.click(panel().getByRole("checkbox", { name: "Maya Khoury" }));
     await waitFor(() =>
       expect(db.tasks[0].assigneeIds).toEqual(["ali", "maya"]),
@@ -297,6 +307,25 @@ describe("TL-122 task panel", () => {
     await user.click(panel().getByRole("checkbox", { name: "Ali Hammoud" }));
     await waitFor(() => expect(db.tasks[0].assigneeIds).toEqual(["maya"]));
     expect(db.tasks[0].assigneeId).toBe("maya");
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+    window.removeEventListener(TASKS_CHANGED_EVENT, changed);
+  });
+  it("does not refresh My Tasks for a due-date change on another user's task", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/projects/website-redesign/tasks/WEB-19",
+    );
+    await show("/projects/website-redesign/tasks/WEB-19");
+    await screen.findByTestId("my-tasks-overdue-count");
+    const changed = vi.fn();
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
+    fireEvent.change(panel().getByLabelText("Due date"), {
+      target: { value: "2026-12-31" },
+    });
+    await waitFor(() => expect(db.tasks[1].dueDate).toBe("2026-12-31"));
+    expect(changed).not.toHaveBeenCalled();
+    window.removeEventListener(TASKS_CHANGED_EVENT, changed);
   });
   it("selects project status through the move endpoint", async () => {
     const { user } = await show();

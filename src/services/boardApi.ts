@@ -87,20 +87,10 @@ export async function loadBoardTasks(
     if (page >= result.meta.totalPages) return rows;
   }
 }
-export async function loadBoard(
-  projectId: string,
+export async function loadWorkspaceProjects(
+  workspaceId: string,
   signal?: AbortSignal,
-  taskQuery?: TaskTableQuery,
-): Promise<BoardData> {
-  // The project tells us which workspace it belongs to; project pages must
-  // work from the URL alone, with no ambient "active workspace" state.
-  const project = (
-    await api.request("/api/v1/projects/{projectId}", "get", {
-      params: { projectId },
-      signal,
-    })
-  ).data;
-  const workspaceId = project.workspaceId;
+) {
   const projects: BoardData["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {
@@ -111,26 +101,44 @@ export async function loadBoard(
     );
     projects.push(...result.data);
     canEdit = result.meta.permissions.canEdit;
-    if (page >= result.meta.totalPages) break;
+    if (page >= result.meta.totalPages) return { projects, canEdit };
   }
-  const [workspace, columns, tasks] = await Promise.all([
+}
+export async function loadBoardColumns(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<BoardColumn[]> {
+  const rows: BoardColumn[] = [];
+  for (let page = 1; ; page++) {
+    const result = await api.request(
+      "/api/v1/projects/{projectId}/columns",
+      "get",
+      { params: { projectId }, query: { page, perPage: 100 }, signal },
+    );
+    rows.push(...result.data);
+    if (page >= result.meta.totalPages)
+      return rows.sort((a, b) => a.position - b.position);
+  }
+}
+export async function loadBoard(
+  projectId: string,
+  signal?: AbortSignal,
+  taskQuery?: TaskTableQuery,
+): Promise<BoardData> {
+  const project = (
+    await api.request("/api/v1/projects/{projectId}", "get", {
+      params: { projectId },
+      signal,
+    })
+  ).data;
+  const workspaceId = project.workspaceId;
+  const [{ projects, canEdit }, workspace, columns, tasks] = await Promise.all([
+    loadWorkspaceProjects(workspaceId, signal),
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },
       signal,
     }),
-    (async () => {
-      const rows: BoardColumn[] = [];
-      for (let page = 1; ; page++) {
-        const result = await api.request(
-          "/api/v1/projects/{projectId}/columns",
-          "get",
-          { params: { projectId }, query: { page, perPage: 100 }, signal },
-        );
-        rows.push(...result.data);
-        if (page >= result.meta.totalPages)
-          return rows.sort((a, b) => a.position - b.position);
-      }
-    })(),
+    loadBoardColumns(projectId, signal),
     loadBoardTasks(projectId, project.key, taskQuery, signal),
   ]);
   return {
