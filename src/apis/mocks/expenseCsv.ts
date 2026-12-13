@@ -29,7 +29,7 @@ export function expenseCsv(rows: components["schemas"]["Expense"][]) {
         row.status,
         db.members.find((member) => member.id === row.createdById)?.name ??
           row.createdById,
-        row.rejectionReason ?? "",
+        row.rejectReason ?? "",
       ]),
     ]
       .map((row) => row.map(cell).join(","))

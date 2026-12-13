@@ -145,7 +145,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
         setRejecting(null);
         setReason("");
         page.reload();
-        window.dispatchEvent(new Event("notifications:refresh"));
+
         toast.success(reject ? "Expense rejected." : "Expense approved.");
       }
     } catch (error) {
@@ -457,10 +457,10 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                             {label(expense.status)}
                           </Badge>
                         </div>
-                        {expense.rejectionReason && (
+                        {expense.rejectReason && (
                           <p className="basis-full break-words text-sm text-ink-3">
                             <strong>Rejection reason:</strong>{" "}
-                            {expense.rejectionReason}
+                            {expense.rejectReason}
                           </p>
                         )}
                         {page.list.permissions.canReview &&

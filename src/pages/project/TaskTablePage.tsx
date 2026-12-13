@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -138,6 +138,7 @@ function TaskRow({
 }
 
 export default function TaskTablePage() {
+  const location = useLocation();
   const { projectId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -349,7 +350,7 @@ export default function TaskTablePage() {
                         columns={data.columns}
                         members={data.project.members}
                         onOpen={() =>
-                          navigate(taskDetailsPath(projectId, task.reference))
+                          navigate(taskDetailsPath(projectId, task.reference), { state: { taskReturnTo: location.pathname + location.search + location.hash } })
                         }
                       />
                     ))}

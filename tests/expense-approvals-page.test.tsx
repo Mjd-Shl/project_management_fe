@@ -181,7 +181,7 @@ it("requires an in-page reason, then rejects and updates the remaining budget", 
   expect(row().getByText("Not in the approved scope")).toBeTruthy();
   expect(db.expenses[0]).toMatchObject({
     status: "REJECTED",
-    rejectionReason: "Not in the approved scope",
+    rejectReason: "Not in the approved scope",
   });
   expect(prompt).not.toHaveBeenCalled();
 });
@@ -237,7 +237,7 @@ it("downloads the API CSV using exactly the filters shown on screen", async () =
     expect(downloads).toEqual(["expenses-website-redesign.csv"]),
   );
   const exported = new URL(
-    requests.find((request) => request.url.includes("/expenses/export"))!.url,
+    requests.find((request) => request.url.includes("/expenses.csv"))!.url,
   );
   expect(Object.fromEntries(exported.searchParams)).toEqual({
     status: "PENDING",
@@ -251,7 +251,7 @@ it("downloads the API CSV using exactly the filters shown on screen", async () =
 });
 it("shows export failures without downloading an error body", async () => {
   server.use(
-    http.get("*/api/v1/projects/:projectId/expenses/export", () =>
+    http.get("*/api/v1/projects/:projectId/expenses.csv", () =>
       HttpResponse.json(
         { error: { code: "UNAVAILABLE", message: "CSV unavailable." } },
         { status: 503 },
@@ -268,7 +268,7 @@ it("shows export failures without downloading an error body", async () => {
 });
 it("refuses a success response containing JSON instead of CSV", async () => {
   server.use(
-    http.get("*/api/v1/projects/:projectId/expenses/export", () =>
+    http.get("*/api/v1/projects/:projectId/expenses.csv", () =>
       HttpResponse.json({ error: "Export was not generated" }),
     ),
   );
@@ -285,7 +285,7 @@ it("cancels an export if the visible filters change before it completes", async 
   const delayed = gate(),
     started = gate();
   server.use(
-    http.get("*/api/v1/projects/:projectId/expenses/export", async () => {
+    http.get("*/api/v1/projects/:projectId/expenses.csv", async () => {
       started.release();
       await delayed.promise;
       return undefined;
@@ -298,30 +298,4 @@ it("cancels an export if the visible filters change before it completes", async 
   await screen.findByRole("article", { name: "Duplicate subscription" });
   await act(async () => delayed.release());
   expect(downloads).toEqual([]);
-});
-it("shows budget alerts with ordinary notifications and marks them as read", async () => {
-  db.budgets[0].amount = 70000;
-  const user = await show();
-  await user.click(row().getByRole("button", { name: "Approve" }));
-  await waitFor(() => expect(summary().getByText("$620.00")).toBeTruthy());
-  await user.click(screen.getByRole("button", { name: "Notifications" }));
-  const feed = within(screen.getByRole("dialog", { name: "Notifications" }));
-  expect(
-    await feed.findByText(
-      "Approved expenses reached 80% of the project budget.",
-    ),
-  ).toBeTruthy();
-  expect(feed.getByText("Welcome to Taskline")).toBeTruthy();
-  await user.click(
-    feed.getByRole("button", { name: /Mark as read.*Budget alert/ }),
-  );
-  await waitFor(() =>
-    expect(
-      feed.queryByRole("button", { name: /Mark as read.*Budget alert/ }),
-    ).toBeNull(),
-  );
-  expect(
-    db.notifications.find((item) => item.title.startsWith("Budget alert:"))
-      ?.readAt,
-  ).toBeTruthy();
 });

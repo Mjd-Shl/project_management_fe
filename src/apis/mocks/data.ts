@@ -10,6 +10,7 @@ export function createSeed() {
   const projects: Omit<S["Project"], "openTaskCount" | "progress">[] = [
     {
       id: "website-redesign",
+      workspaceId: "atlas-studio",
       name: "Website redesign",
       key: "WEB",
       color: "#6965db",
@@ -67,17 +68,46 @@ export function createSeed() {
         : [],
   }));
   return {
-    labels: [{ id: "label-design", name: "Design" }, { id: "label-frontend", name: "Frontend" }, { id: "label-bug", name: "Bug" }] as S["WorkspaceLabel"][],
+    attachments: [
+      {
+        id: "attachment-seed",
+        taskId: "task-1",
+        name: "brief.pdf",
+        mimeType: "application/pdf",
+        size: 8,
+        createdById: "maya",
+        createdAt: "2026-11-27T10:00:00Z",
+      },
+    ] as S["TaskAttachment"][],
+    attachmentFiles: new Map<string, { bytes: number[]; mimeType: string }>([
+      [
+        "attachment-seed",
+        {
+          bytes: Array.from(new TextEncoder().encode("%PDF-1.7")),
+          mimeType: "application/pdf",
+        },
+      ],
+    ]),
+    activity: [
+      {
+        id: "activity-1",
+        taskId: "task-1",
+        actorId: "ali",
+        message: "Created the task.",
+        createdAt: "2026-11-26T09:00:00Z",
+      },
+    ] as S["TaskActivity"][],
+    labels: [
+      { id: "label-design", name: "Design" },
+      { id: "label-frontend", name: "Frontend" },
+      { id: "label-bug", name: "Bug" },
+    ] as S["WorkspaceLabel"][],
     session: {
       active: true,
       userId: "ali",
       role: (["Owner", "Admin", "Member", "Viewer"].includes(import.meta.env.VITE_MOCK_ROLE)
         ? import.meta.env.VITE_MOCK_ROLE : "Member") as "Owner" | "Admin" | "Member" | "Viewer",
     },
-    notifications: [
-      { id: "notification-welcome", recipientId: "ali", kind: "GENERAL", title: "Welcome to Taskline", message: "Your workspace is ready.", projectId: null, createdAt: "2026-12-01T10:00:00Z", readAt: null },
-      { id: "notification-budget", recipientId: "ali", kind: "BUDGET_ALERT", title: "Project budget configured", message: "Website redesign has a budget ready for expense tracking.", projectId: projects[0].id, createdAt: "2026-12-02T10:00:00Z", readAt: null },
-    ] as (S["AppNotification"] & { recipientId: string })[],
     comments: [
       {
         id: "comment-1",
@@ -87,10 +117,17 @@ export function createSeed() {
         createdAt: "2026-11-27T09:00:00Z",
       },
     ] as S["Comment"][],
-    workspace: {
-      id: "atlas-studio",
-      name: "Atlas Studio",
-    } satisfies S["Workspace"],
+    // The signed-in user is OWNER of Atlas Studio and a plain MEMBER of
+    // Nimbus Field, so both sides of the role-gated settings UI are reachable.
+    workspaces: [
+      { id: "atlas-studio", name: "Atlas Studio", role: "OWNER" },
+      { id: "nimbus-field", name: "Nimbus Field", role: "MEMBER" },
+    ] as S["Workspace"][],
+    invitations: [] as {
+      workspaceId: string;
+      email: string;
+      role: S["WorkspaceRole"];
+    }[],
     members,
     projects,
     columns,

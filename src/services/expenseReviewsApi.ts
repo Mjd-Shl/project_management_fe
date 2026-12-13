@@ -17,7 +17,7 @@ export async function exportExpensesCsv(
   signal?: AbortSignal,
 ) {
   const blob = await api.request(
-    "/api/v1/projects/{projectId}/expenses/export",
+    "/api/v1/projects/{projectId}/expenses.csv",
     "get",
     {
       params: { projectId },

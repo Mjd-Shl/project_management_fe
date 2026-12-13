@@ -104,36 +104,8 @@ function review(id: string, status: "APPROVED" | "REJECTED", reason?: string) {
       "CONFLICT",
       "This expense has already been reviewed. Refresh the list.",
     );
-  const approvedTotal = () =>
-    db.expenses
-      .filter(
-        (row) => row.projectId === item.projectId && row.status === "APPROVED",
-      )
-      .reduce((sum, row) => sum + row.amountCents, 0);
-  const before = approvedTotal();
   item.status = status;
-  item.rejectionReason = reason ?? null;
-  const project = requireProject(item.projectId);
-  const budget = db.budgets.find((row) => row.projectId === item.projectId);
-  const after = approvedTotal();
-  const threshold =
-    budget &&
-    (after >= budget.amount && before < budget.amount
-      ? 100
-      : after >= budget.amount * 0.8 && before < budget.amount * 0.8
-        ? 80
-        : null);
-  if (threshold)
-    db.notifications.unshift({
-      id: crypto.randomUUID(),
-      recipientId: db.session.userId,
-      kind: "BUDGET_ALERT",
-      title: `Budget alert: ${project.name}`,
-      message: `Approved expenses reached ${threshold}% of the project budget.`,
-      projectId: project.id,
-      createdAt: new Date().toISOString(),
-      readAt: null,
-    });
+  item.rejectReason = reason ?? null;
   return ok(item);
 }
 export const expenseHandlers = [
@@ -150,7 +122,7 @@ export const expenseHandlers = [
   ),
   endpoint(
     "get",
-    "/api/v1/projects/{projectId}/expenses/export",
+    "/api/v1/projects/{projectId}/expenses.csv",
     ({ params, request }) => {
       const projectId = String(params.projectId);
       if (!reviewPermissions(projectId).canExport)

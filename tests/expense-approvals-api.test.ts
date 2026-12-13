@@ -18,10 +18,6 @@ import {
   exportExpensesCsv,
 } from "../src/services/expenseReviewsApi";
 import { listExpenses } from "../src/services/expensesApi";
-import {
-  loadNotifications,
-  markNotificationRead,
-} from "../src/services/notificationsApi";
 vi.mock("../src/apis", async () => {
   const { createApiClient } = await import("../src/apis/client");
   return {
@@ -91,7 +87,7 @@ describe("TL-142 review permissions and persistence", () => {
     await rejectExpense("expense-1", "  Outside the project scope  ");
     expect(db.expenses[0]).toMatchObject({
       status: "REJECTED",
-      rejectionReason: "Outside the project scope",
+      rejectReason: "Outside the project scope",
     });
     expect((await listExpenses(project, {})).summary).toEqual({
       approved: 17000,
@@ -111,7 +107,7 @@ describe("TL-142 review permissions and persistence", () => {
     expect((await exportExpensesCsv(project, {})).type).toContain("text/csv");
   });
 });
-describe("TL-142 CSV and notifications", () => {
+describe("TL-142 CSV", () => {
   it("exports only the current filter selection, independent of pagination", async () => {
     db.session.role = "Owner";
     const csv = await (
@@ -140,30 +136,5 @@ describe("TL-142 CSV and notifications", () => {
     ).text();
     expect(csv).toContain("Expense 104");
     expect(csv).toContain(`"'=HYPERLINK(""bad""),\nnext line"`);
-  });
-  it("puts budget alerts in the ordinary notification feed and permits read updates for viewers", async () => {
-    db.session.role = "Owner";
-    db.budgets[0].amount = 70000;
-    await approveExpense("expense-1");
-    const feed = await loadNotifications();
-    expect(feed.some((item) => item.kind === "GENERAL")).toBe(true);
-    const alert = feed.find((item) => item.title.startsWith("Budget alert:"))!;
-    expect(alert).toMatchObject({
-      kind: "BUDGET_ALERT",
-      projectId: project,
-      readAt: null,
-    });
-    db.session.role = "Viewer";
-    expect((await markNotificationRead(alert.id)).readAt).toBeTruthy();
-    expect(
-      (await loadNotifications()).find((item) => item.id === alert.id)?.readAt,
-    ).toBeTruthy();
-  });
-  it("never lists or changes another person's notification", async () => {
-    db.session.userId = "maya";
-    expect(await loadNotifications()).toEqual([]);
-    await expect(
-      markNotificationRead("notification-budget"),
-    ).rejects.toMatchObject({ status: 404 });
   });
 });
