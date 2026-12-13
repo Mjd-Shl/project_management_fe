@@ -126,6 +126,14 @@ describe("TL-122 task panel", () => {
       ),
     );
   });
+  it.each(["tasks?q=Audit", "calendar?month=2026-12"])("returns to the originating %s view", async view => {
+    window.history.replaceState({ usr: { taskReturnTo: `/projects/website-redesign/${view}` } }, "", "/projects/website-redesign/tasks/WEB-18");
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByLabelText("Title");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/projects/website-redesign/${view}`));
+  });
   it("closes a direct URL to the board and focuses a sensible fallback", async () => {
     const { user } = await show();
     await user.keyboard("{Escape}");

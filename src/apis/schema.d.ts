@@ -605,7 +605,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
-            updatedAt?: string | null;
+            editedAt?: string | null;
         };
         /** @description Provisional TL-119 ticket mock schema, approved pending backend contract alignment. */
         ColumnOrderInput: {

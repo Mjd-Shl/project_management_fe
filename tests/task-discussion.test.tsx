@@ -361,7 +361,9 @@ describe("TL-130 discussion UI", () => {
       await screen.findByRole("button", { name: "Download uploaded.pdf" }),
     ).toBeTruthy();
   });
-  it("uploads an image by drop and releases its thumbnail URL on close", async () => {
+  it("uploads an image, defers its thumbnail until requested, and releases its URL on close", async () => {
+    let downloads = 0;
+    server.use(http.get("*/api/v1/attachments/:attachmentId/file", () => { downloads++; return undefined; }));
     const user = await show();
     const bytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
     fireEvent.drop(screen.getByRole("region", { name: "Attachments" }), {
@@ -369,6 +371,9 @@ describe("TL-130 discussion UI", () => {
         files: [new File([bytes], "image.png", { type: "image/png" })],
       },
     });
+    const preview = await screen.findByRole("button", { name: "Load preview" });
+    expect(downloads).toBe(0);
+    await user.click(preview);
     expect(
       await screen.findByRole("img", { name: "Preview of image.png" }),
     ).toBeTruthy();
@@ -376,6 +381,13 @@ describe("TL-130 discussion UI", () => {
     await waitFor(() =>
       expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:attachment-test"),
     );
+  });
+  it("marks a comment edited only when editedAt is present", async () => {
+    await show();
+    expect(discussion().queryByText("Edited")).toBeNull();
+    db.comments[0].editedAt = new Date().toISOString();
+    fireEvent.focus(window);
+    expect(await discussion().findByText("Edited")).toBeTruthy();
   });
   it("renders comment markup as text instead of HTML", async () => {
     db.comments[0].body = "<img src=x onerror=alert(1)> @[Ali Hammoud](ali)";

@@ -77,6 +77,10 @@ describe("TL-130 attachment validation", () => {
   });
   it.each([
     ["bad.exe", "application/octet-stream", "MZ"],
+    ["unsupported.avif", "image/avif", "....ftypavif"],
+    ["legacy.doc", "application/msword", "legacy"],
+    ["legacy.xls", "application/vnd.ms-excel", "legacy"],
+    ["legacy.ppt", "application/vnd.ms-powerpoint", "legacy"],
     ["bad.svg", "image/svg+xml", "<svg/>"],
     ["bad.pdf", "application/pdf", "<html>"],
     ["bad.png", "application/pdf", "%PDF-1.7"],

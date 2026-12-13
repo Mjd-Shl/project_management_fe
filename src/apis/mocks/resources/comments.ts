@@ -75,7 +75,7 @@ export const commentHandlers = [
       const comment = own(String(params.commentId));
       const input = await body(request, commentSchema);
       validateMentions(input.body, requireTask(comment.taskId).projectId);
-      Object.assign(comment, input, { updatedAt: new Date().toISOString() });
+      Object.assign(comment, input, { editedAt: new Date().toISOString() });
       recordActivity(comment.taskId, "Edited a comment.");
       return ok(comment);
     },

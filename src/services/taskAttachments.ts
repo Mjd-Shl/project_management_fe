@@ -5,11 +5,7 @@ const types: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   gif: "image/gif",
-  avif: "image/avif",
   pdf: "application/pdf",
-  doc: "application/msword",
-  xls: "application/vnd.ms-excel",
-  ppt: "application/vnd.ms-powerpoint",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -59,11 +55,7 @@ export async function validateAttachment(
       ? header.startsWith("%PDF-")
       : ["docx", "xlsx", "pptx", "zip"].includes(ext)
         ? zip
-        : ["doc", "xls", "ppt"].includes(ext)
-          ? [208, 207, 17, 224, 161, 177, 26, 225].every(
-              (byte, i) => b[i] === byte,
-            )
-          : mimeType === "image/jpeg"
+        : mimeType === "image/jpeg"
             ? b[0] === 255 && b[1] === 216 && b[2] === 255
             : ext === "png"
               ? header.startsWith("\x89PNG\r\n\x1a\n")
@@ -71,8 +63,7 @@ export async function validateAttachment(
                 ? /^GIF8[79]a/.test(header)
                 : ext === "webp"
                   ? header.startsWith("RIFF") && header.slice(8, 12) === "WEBP"
-                  : header.slice(4, 8) === "ftyp" &&
-                    ["avif", "avis"].includes(header.slice(8, 12));
+                  : false;
   if (!valid) throw new Error("The file content does not match its type.");
   return { file, mimeType };
 }

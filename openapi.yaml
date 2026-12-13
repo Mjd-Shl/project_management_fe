@@ -4710,7 +4710,7 @@
             "type": "string",
             "format": "date-time"
           },
-          "updatedAt": {
+          "editedAt": {
             "type": [
               "string",
               "null"

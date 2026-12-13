@@ -247,7 +247,7 @@ export default function TaskDiscussion({
                     <time dateTime={entry.date} className="text-ink-3">
                       {new Date(entry.date).toLocaleString()}
                     </time>
-                    {entry.comment.updatedAt && (
+                    {entry.comment.editedAt && (
                       <span className="text-ink-3">Edited</span>
                     )}
                     {entry.id.startsWith("pending-") && (
@@ -603,7 +603,9 @@ function AttachmentRow({ attachment }: { attachment: TaskAttachment }) {
   const [url, setUrl] = useState(""),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0),
-    [downloading, setDownloading] = useState(false);
+    [downloading, setDownloading] = useState(false),
+    [previewVisible, setPreviewVisible] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
   const image = attachment.mimeType.startsWith("image/"),
     mounted = useRef(true);
   useEffect(() => {
@@ -613,7 +615,18 @@ function AttachmentRow({ attachment }: { attachment: TaskAttachment }) {
     };
   }, []);
   useEffect(() => {
-    if (!image) return;
+    if (!image || !row.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setPreviewVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, [image]);
+  useEffect(() => {
+    if (!image || !previewVisible) return;
     const controller = new AbortController();
     let objectUrl = "";
     void downloadTaskAttachment(attachment.id, controller.signal)
@@ -634,7 +647,7 @@ function AttachmentRow({ attachment }: { attachment: TaskAttachment }) {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [attachment.id, image, retry]);
+  }, [attachment.id, image, retry, previewVisible]);
   async function download() {
     if (downloading) return;
     setDownloading(true);
@@ -660,7 +673,7 @@ function AttachmentRow({ attachment }: { attachment: TaskAttachment }) {
     }
   }
   return (
-    <li className="flex items-start gap-2 rounded-control bg-surface-2 p-2">
+    <li ref={row} className="flex items-start gap-2 rounded-control bg-surface-2 p-2">
       {image && url ? (
         <img
           src={url}
@@ -678,6 +691,7 @@ function AttachmentRow({ attachment }: { attachment: TaskAttachment }) {
         <p className="text-cap text-ink-3">
           {Math.max(1, Math.round(attachment.size / 1024))} KB
         </p>
+        {image && !previewVisible && <Button size="sm" variant="ghost" onClick={() => setPreviewVisible(true)}>Load preview</Button>}
         {error && (
           <>
             <p role="alert" className="text-cap text-negative">

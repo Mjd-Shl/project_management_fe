@@ -59,8 +59,13 @@ export function useTaskDiscussion(taskId: string) {
     const controller = new AbortController();
     let fetching = false,
       again = false;
+    let userRequest: ReturnType<typeof discussionUser> | undefined;
+    const loadUser = () => userRequest ??= discussionUser(controller.signal).catch(error => {
+      userRequest = undefined;
+      throw error;
+    });
     async function refresh() {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || document.visibilityState === "hidden") return;
       if (fetching || locks.current.size) {
         again = true;
         return;
@@ -71,7 +76,7 @@ export function useTaskDiscussion(taskId: string) {
       try {
         const [data, user] = await Promise.all([
           loadTaskDiscussion(taskId, controller.signal),
-          discussionUser(controller.signal),
+          loadUser(),
         ]);
         if (!controller.signal.aborted && atRevision === revision.current)
           setState((value) => ({
@@ -103,12 +108,14 @@ export function useTaskDiscussion(taskId: string) {
     const onFocus = () => void refresh(),
       timer = window.setInterval(onFocus, 30000);
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
       version.current = generation + 1;
       controller.abort();
       uploadController.current?.abort();
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [taskId]);
   async function change(id: string, body: string | null, userId: string) {
