@@ -1,4 +1,10 @@
 // @vitest-environment jsdom
+// These feature tests exercise authenticated screens; session behavior has dedicated coverage.
+vi.mock('../src/services/authSession', () => ({
+  useSession: () => ({ status: 'authenticated', user: { id: 'ali', name: 'Ali' } }),
+  restoreSession: vi.fn().mockResolvedValue(undefined),
+  logout: vi.fn().mockResolvedValue(undefined),
+}))
 import { File as NativeFile, Blob as NativeBlob } from "node:buffer";
 import {
   afterAll,
