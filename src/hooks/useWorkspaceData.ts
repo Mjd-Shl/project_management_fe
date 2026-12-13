@@ -13,7 +13,7 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
-export function useWorkspaceData() {
+export function useWorkspaceData(workspaceId: string) {
   const [projects, setProjects] = useState<Project[]>([])
   const [members, setMembers] = useState<WorkspaceMember[]>([])
   const [permissions, setPermissions] = useState(emptyPermissions)
@@ -32,8 +32,8 @@ export function useWorkspaceData() {
 
     try {
       const [projectResult, workspaceMembers] = await Promise.all([
-        fetchProjects(controller.signal),
-        fetchWorkspaceMembers(controller.signal),
+        fetchProjects(workspaceId, controller.signal),
+        fetchWorkspaceMembers(workspaceId, controller.signal),
       ])
       if (controller.signal.aborted || currentRequest !== requestId.current) return
       setProjects(projectResult.projects)
@@ -49,7 +49,7 @@ export function useWorkspaceData() {
         setLoading(false)
       }
     }
-  }, [])
+  }, [workspaceId])
 
   useEffect(() => {
     // Initial workspace fetch is a side effect; loadWorkspace owns its state transitions.

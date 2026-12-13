@@ -31,7 +31,6 @@ vi.mock("../src/apis", async () => {
       baseUrl: "http://localhost",
       fetch: (input, init) => globalThis.fetch(input, init),
     }),
-    workspaceId: "atlas-studio",
   };
 });
 const server = setupServer(...handlers);

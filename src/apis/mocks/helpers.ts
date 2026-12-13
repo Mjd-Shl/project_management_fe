@@ -30,7 +30,10 @@ export function requireProject(id: string) {
   );
 }
 export function requireWorkspace(id: string) {
-  if (db.workspace.id !== id) refuse(404, "NOT_FOUND", "Workspace not found.");
+  return (
+    db.workspaces.find((workspace) => workspace.id === id) ??
+    refuse(404, "NOT_FOUND", "Workspace not found.")
+  );
 }
 export function requireTask(id: string) {
   return (
@@ -39,6 +42,8 @@ export function requireTask(id: string) {
   );
 }
 export const ok = <T>(data: T) => HttpResponse.json({ data });
+export const created = <T>(data: T) =>
+  HttpResponse.json({ data }, { status: 201 });
 export const noContent = () => new HttpResponse(null, { status: 204 });
 export async function body<S extends z.ZodType>(
   request: Request,

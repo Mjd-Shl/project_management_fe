@@ -13,6 +13,7 @@ import {
 import { AvatarGroup } from "../components/ui/AvatarGroup";
 import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
+import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import type { BoardData } from "../types/board";
 import logo from "../assets/taskline-logo.svg";
 
@@ -41,8 +42,11 @@ export default function BoardLayout({
         <img src={logo} alt="" width={28} height={28} />
         TASKLINE
       </Link>
-      <div className="mx-3 mb-4 rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold">
-        {data?.workspace.name ?? "Workspace"}
+      <div className="mx-3 mb-4">
+        <WorkspaceSwitcher
+          currentId={data?.workspace.id ?? ""}
+          currentName={data?.workspace.name}
+        />
       </div>
       <nav aria-label="Workspace navigation" className="px-3">
         <Link
