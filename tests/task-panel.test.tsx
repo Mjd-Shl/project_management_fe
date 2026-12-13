@@ -16,6 +16,7 @@ import {
   vi,
 } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -29,6 +30,7 @@ import { setupServer } from "msw/node";
 import App from "../src/App";
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
+import { TASKS_CHANGED_EVENT } from "../src/services/taskTable";
 vi.mock("../src/apis", async () => {
   const { createApiClient } = await import("../src/apis/client");
   return {
@@ -36,7 +38,6 @@ vi.mock("../src/apis", async () => {
       baseUrl: "http://localhost",
       fetch: (input, init) => globalThis.fetch(input, init),
     }),
-    workspaceId: "atlas-studio",
   };
 });
 const server = setupServer(...handlers);
@@ -131,6 +132,14 @@ describe("TL-122 task panel", () => {
         "task-1",
       ),
     );
+  });
+  it.each(["tasks?q=Audit", "calendar?month=2026-12"])("returns to the originating %s view", async view => {
+    window.history.replaceState({ usr: { taskReturnTo: `/projects/website-redesign/${view}` } }, "", "/projects/website-redesign/tasks/WEB-18");
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByLabelText("Title");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/projects/website-redesign/${view}`));
   });
   it("closes a direct URL to the board and focuses a sensible fallback", async () => {
     const { user } = await show();
@@ -238,6 +247,27 @@ describe("TL-122 task panel", () => {
       /^javascript:/,
     );
   });
+  it("ignores delayed focus restoration from an earlier panel while editing a new panel", async () => {
+    const first = await show();
+    const callbacks: FrameRequestCallback[] = [];
+    const animationFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    first.unmount();
+    await waitFor(() => expect(callbacks.length).toBeGreaterThan(0));
+    animationFrame.mockRestore();
+    db.tasks[0].description = "Original description";
+    writes = [];
+    const { user } = await show();
+    const input = panel().getByLabelText("Markdown description");
+    await user.clear(input);
+    await act(async () => { callbacks.forEach(callback => callback(performance.now())); });
+    await user.type(input, "A complete replacement");
+    await user.click(panel().getByRole("button", { name: "Save description" }));
+    await waitFor(() => expect(db.tasks[0].description).toBe("A complete replacement"));
+    expect(writes.filter(item => item.method === "PATCH").map(item => item.body)).toEqual([{ description: "A complete replacement" }]);
+  });
   it("saves Markdown description separately", async () => {
     const { user } = await show();
     await user.clear(panel().getByLabelText("Markdown description"));
@@ -256,24 +286,52 @@ describe("TL-122 task panel", () => {
   });
   it("sets and clears the due date", async () => {
     await show();
+    await screen.findByTestId("my-tasks-overdue-count");
+    const changed = vi.fn();
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
     fireEvent.change(panel().getByLabelText("Due date"), {
       target: { value: "2026-12-31" },
     });
     await waitFor(() => expect(db.tasks[0].dueDate).toBe("2026-12-31"));
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
     fireEvent.change(panel().getByLabelText("Due date"), {
       target: { value: "" },
     });
     await waitFor(() => expect(db.tasks[0].dueDate).toBeNull());
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+    window.removeEventListener(TASKS_CHANGED_EVENT, changed);
   });
   it("sets multiple assignees without removing existing metadata", async () => {
     const { user } = await show();
-    await user.click(panel().getByLabelText("Maya Khoury"));
+    await screen.findByTestId("my-tasks-overdue-count");
+    const changed = vi.fn();
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
+    await user.click(panel().getByRole("checkbox", { name: "Maya Khoury" }));
     await waitFor(() =>
       expect(db.tasks[0].assigneeIds).toEqual(["ali", "maya"]),
     );
-    await user.click(panel().getByLabelText("Ali Hammoud"));
+    await user.click(panel().getByRole("checkbox", { name: "Ali Hammoud" }));
     await waitFor(() => expect(db.tasks[0].assigneeIds).toEqual(["maya"]));
     expect(db.tasks[0].assigneeId).toBe("maya");
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+    window.removeEventListener(TASKS_CHANGED_EVENT, changed);
+  });
+  it("does not refresh My Tasks for a due-date change on another user's task", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/projects/website-redesign/tasks/WEB-19",
+    );
+    await show("/projects/website-redesign/tasks/WEB-19");
+    await screen.findByTestId("my-tasks-overdue-count");
+    const changed = vi.fn();
+    window.addEventListener(TASKS_CHANGED_EVENT, changed);
+    fireEvent.change(panel().getByLabelText("Due date"), {
+      target: { value: "2026-12-31" },
+    });
+    await waitFor(() => expect(db.tasks[1].dueDate).toBe("2026-12-31"));
+    expect(changed).not.toHaveBeenCalled();
+    window.removeEventListener(TASKS_CHANGED_EVENT, changed);
   });
   it("selects project status through the move endpoint", async () => {
     const { user } = await show();

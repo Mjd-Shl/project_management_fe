@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
 import { Menu } from 'lucide-react'
-import { api, workspaceId } from '../apis'
+import { api } from '../apis'
 import type { components } from '../apis/schema'
 import { fetchProjects } from '../services/projectsApi'
 import { logout, useSession } from '../services/authSession'
@@ -9,10 +9,16 @@ import { Drawer } from '../components/ui/Drawer'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { AppShellContext } from './AppShellContext'
+import { useWorkspaces } from '../services/workspaceContext'
+import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
 import logo from '../assets/taskline-logo.svg'
 
 export default function AppLayout() {
   const session = useSession()
+  const { workspaceId: routeWorkspaceId, projectId } = useParams()
+  const { workspaces } = useWorkspaces()
+  const [projectWorkspaceId, setProjectWorkspaceId] = useState('')
+  const workspaceId = routeWorkspaceId ?? (projectId ? projectWorkspaceId : workspaces[0]?.id) ?? ''
   const location = useLocation()
   const [menuPath, setMenuPath] = useState<string | null>(null)
   const menu = menuPath === location.pathname
@@ -23,17 +29,22 @@ export default function AppLayout() {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    Promise.all([api.request('/api/v1/workspaces/{workspaceId}', 'get', { params: { workspaceId } }), fetchProjects()])
-      .then(([result, list]) => { if (active) { setWorkspace(result.data.name); setProjects(list.projects); setError('') } })
+    async function load() {
+      const currentId = routeWorkspaceId ?? (projectId ? (await api.request('/api/v1/projects/{projectId}', 'get', { params: { projectId } })).data.workspaceId : workspaces[0]?.id)
+      if (!currentId) return
+      const [result, list] = await Promise.all([api.request('/api/v1/workspaces/{workspaceId}', 'get', { params: { workspaceId: currentId } }), fetchProjects(currentId)])
+      if (active) { setProjectWorkspaceId(currentId); setWorkspace(result.data.name); setProjects(list.projects); setError('') }
+    }
+    void load()
       .catch(() => { if (active) setError('Could not load workspace navigation.') })
     return () => { active = false }
-  }, [attempt])
-  const base = `/w/${workspaceId}`
+  }, [attempt, routeWorkspaceId, projectId, workspaces])
+  const base = `/w/${encodeURIComponent(workspaceId)}`
   const navigation = <div onClick={event => { if ((event.target as HTMLElement).closest('a')) setMenu(false) }} className="flex h-full flex-col gap-5 bg-nav p-4 text-nav-ink">
     <Link to="/" className="flex items-center gap-3 font-bold tracking-widest"><img src={logo} width={28} height={28} alt="" />TASKLINE</Link>
-    <p className="font-semibold">{workspace}</p>
+    <WorkspaceSwitcher currentId={workspaceId} currentName={workspace} />
     <nav aria-label="Workspace navigation" className="flex flex-col gap-2">
-      {[[base, 'Dashboard'], [`${base}/my-tasks`, 'My Tasks'], ['/', 'Projects'], [`${base}/members`, 'Members'], [`${base}/settings`, 'Settings']].map(([to, label]) => <NavLink key={to} to={to} end className="rounded-control px-3 py-2 hover:bg-nav-2 aria-[current=page]:bg-nav-2">{label}</NavLink>)}
+      {[[base, 'Dashboard'], [`${base}/my-tasks`, 'My Tasks'], [`${base}/projects`, 'Projects'], [`${base}/members`, 'Members'], [`${base}/settings`, 'Settings']].map(([to, label]) => <NavLink key={to} to={to} end className="rounded-control px-3 py-2 hover:bg-nav-2 aria-[current=page]:bg-nav-2">{label}</NavLink>)}
     </nav>
     <nav aria-label="Projects" className="flex flex-col gap-2"><p className="text-cap text-nav-muted">Projects</p>{projects.filter(project => !project.archived).map(project => <Link key={project.id} to={`/projects/${project.id}/board`} aria-label={`Open project ${project.name}`} className="rounded-control px-3 py-2 hover:bg-nav-2">{project.name}</Link>)}</nav>
     {error && <div role="alert"><p>{error}</p><Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Retry</Button></div>}

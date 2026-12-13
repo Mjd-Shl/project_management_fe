@@ -67,9 +67,34 @@ it('uses placeholders for invitations without an acceptance mutation', () => {
 it('closes the mobile navigation after following a link', async () => {
   const user = userEvent.setup()
   render(<App />)
+  await screen.findByRole('link', { name: 'Open project Website redesign' })
   await user.click(screen.getByRole('button', { name: 'Open menu' }))
   const navigation = await screen.findByRole('dialog', { name: 'Navigation' })
   await user.click(within(navigation).getByRole('link', { name: 'Members' }))
   expect(await screen.findByRole('heading', { name: 'Members' })).toBeTruthy()
   expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull()
+})
+
+it('keeps the workspace dashboard inside one authenticated shell', async () => {
+  window.history.replaceState({}, '', '/w/atlas-studio')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy()
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(screen.getAllByRole('navigation', { name: 'Workspace navigation' })).toHaveLength(1)
+  expect(await screen.findByRole('link', { name: 'Open project Website redesign' })).toBeTruthy()
+})
+
+it('preserves the real workspace settings route after authentication', async () => {
+  window.history.replaceState({}, '', '/w/atlas-studio/settings')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Workspace settings' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Workspace name' })).toBeTruthy()
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+})
+
+it('preserves the real My Tasks page inside the authenticated shell', async () => {
+  window.history.replaceState({}, '', '/w/atlas-studio/my-tasks')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'My Tasks' })).toBeTruthy()
+  expect(screen.getAllByRole('main')).toHaveLength(1)
 })

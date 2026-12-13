@@ -2,6 +2,12 @@ import { placeTask } from "./boardOrdering";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
 import type { TaskTableQuery } from "./taskTable";
+import { notifyTaskDataChanged } from "./taskTable";
+import {
+  taskChangeAffectsMyTasks,
+  taskMoveAffectsMyTasks,
+} from "./myTasks";
+import { useMyTasks } from "./myTasksContext";
 import {
   createBoardColumn,
   createBoardTask,
@@ -34,6 +40,9 @@ const empty: State = {
 };
 export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
   const [state, setState] = useState<State>(empty);
+  const workspaceId =
+    state.owner === projectId ? state.data?.workspace.id : undefined;
+  const myTasks = useMyTasks(workspaceId);
   const current = useRef(state);
   const generation = useRef(0);
   const renderVersion = generation.current;
@@ -120,6 +129,11 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
         title,
         data.project.key,
       );
+      if (
+        myTasks.data &&
+        taskChangeAffectsMyTasks(null, saved, myTasks.data.user.id)
+      )
+        notifyTaskDataChanged(data.workspace.id);
       if (generation.current === version)
         update((value) => ({
           ...value,
@@ -185,6 +199,16 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
         siblings[position]?.id ?? null,
         siblings[position - 1]?.id ?? null,
       );
+      if (
+        myTasks.data &&
+        taskMoveAffectsMyTasks(
+          original,
+          data.columns.find((column) => column.id === original.columnId),
+          data.columns.find((column) => column.id === columnId),
+          myTasks.data.user.id,
+        )
+      )
+        notifyTaskDataChanged(data.workspace.id);
     } catch (error) {
       if (generation.current === version)
         update((value) => ({
@@ -292,12 +316,23 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
     )
       throw new Error("Choose where to move the tasks.");
     const version = generation.current;
+    let myTasksChanged = false;
     update((value) => ({ ...value, columnBusy: true }));
     try {
       // The current contract has no atomic move-and-delete operation. Keep each
       // successful move visible and resync on failure rather than fabricate rollback.
       for (const task of tasks) {
         await moveBoardTask(task.id, destinationId!);
+        if (
+          myTasks.data &&
+          taskMoveAffectsMyTasks(
+            task,
+            data.columns.find((column) => column.id === task.columnId),
+            data.columns.find((column) => column.id === destinationId),
+            myTasks.data.user.id,
+          )
+        )
+          myTasksChanged = true;
         if (generation.current !== version) return;
         update((value) => ({
           ...value,
@@ -333,6 +368,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
       }
       throw error;
     } finally {
+      if (myTasksChanged) notifyTaskDataChanged(data.workspace.id);
       if (generation.current === version)
         update((value) => ({ ...value, columnBusy: false }));
     }
