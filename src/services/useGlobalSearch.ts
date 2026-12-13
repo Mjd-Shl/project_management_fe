@@ -7,9 +7,10 @@ export function useGlobalSearch(
   query: string,
   revision: number,
   open: boolean,
+  workspaceId: string,
 ) {
   const [retry, setRetry] = useState(0);
-  const key = JSON.stringify([query, revision, retry, open]);
+  const key = JSON.stringify([query, revision, retry, open, workspaceId]);
   const latest = useRef(0);
   const [state, setState] = useState({ key: "", data: empty, error: "" });
   const term = query.trim();
@@ -18,7 +19,7 @@ export function useGlobalSearch(
     if (!open || !term) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void searchWorkspace(term, controller.signal)
+      void searchWorkspace(term, controller.signal, workspaceId)
         .then((data) => {
           if (!controller.signal.aborted && version === latest.current)
             setState({ key, data, error: "" });
@@ -39,7 +40,7 @@ export function useGlobalSearch(
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [key, open, term]);
+  }, [key, open, term, workspaceId]);
   return {
     key,
     data: open && !!term && state.key === key ? state.data : empty,

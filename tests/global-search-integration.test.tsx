@@ -51,7 +51,7 @@ it("searches through the actual mock endpoint and opens the existing task panel"
   const user = userEvent.setup();
   render(<App />);
   await user.click(
-    screen.getByRole("button", { name: "Search projects and tasks" }),
+    await screen.findByRole("button", { name: "Search projects and tasks" }),
   );
   await user.type(screen.getByRole("combobox"), "WEB-18");
   await user.click(
@@ -73,7 +73,7 @@ it("opens from a project header with Cmd+K and navigates to a project result", a
   render(<App />);
   await screen.findByRole("region", { name: "Project board" });
   expect(
-    screen.getByRole("button", { name: "Search projects and tasks" }),
+    await screen.findByRole("button", { name: "Search projects and tasks" }),
   ).toBeTruthy();
   fireEvent.keyDown(window, { key: "k", metaKey: true });
   const input = screen.getByRole("combobox") as HTMLInputElement;

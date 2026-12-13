@@ -14,7 +14,7 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
-export function useProjects() {
+export function useProjects(workspaceId: string) {
   const {
     projects,
     setProjects,
@@ -23,7 +23,7 @@ export function useProjects() {
     loading,
     pageError,
     loadWorkspace,
-  } = useWorkspaceData()
+  } = useWorkspaceData(workspaceId)
   const [showArchived, setShowArchived] = useState(false)
   const [search, setSearch] = useState('')
   const [busyProjectIds, setBusyProjectIds] = useState<ReadonlySet<string>>(
@@ -77,12 +77,12 @@ export function useProjects() {
       return
     }
 
-    const created = await createProject(values)
+    const created = await createProject(workspaceId, values)
     if (!mounted.current) return
     setProjects((current) => [created, ...current])
     setShowArchived(false)
     toast.success('Project created.')
-  }, [setProjects])
+  }, [setProjects, workspaceId])
 
   const restore = useCallback(async (project: Project, toastId?: string | number) => {
     if (toastId !== undefined) toast.dismiss(toastId)

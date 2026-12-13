@@ -1,3 +1,4 @@
+import { recordActivity } from "../activity";
 import { HttpResponse } from "msw";
 import { z } from "zod";
 import { db } from "../db";
@@ -280,6 +281,10 @@ export const taskHandlers = [
     )
       refuse(400, "VALIDATION", "Checklist item IDs must be unique.");
     Object.assign(existing, input);
+    recordActivity(
+      existing.id,
+      "Updated " + Object.keys(input).join(", ") + ".",
+    );
     if (input.assigneeIds) existing.assigneeId = input.assigneeIds[0] ?? null;
     else if (input.assigneeId !== undefined)
       existing.assigneeIds = input.assigneeId ? [input.assigneeId] : [];
@@ -290,6 +295,7 @@ export const taskHandlers = [
     if (requireProject(existing.projectId).archived)
       refuse(403, "FORBIDDEN", "Archived projects are read-only.");
     existing.archived = true;
+    recordActivity(existing.id, "Archived the task.");
     return ok(existing);
   }),
   endpoint("delete", "/api/v1/tasks/{taskId}", ({ params }) => {
@@ -350,6 +356,12 @@ export const taskHandlers = [
         refuse(400, "VALIDATION", "The destination changed. Try again.");
       db.tasks.splice(db.tasks.indexOf(existing), 1);
       existing.columnId = input.columnId;
+      recordActivity(
+        existing.id,
+        "Moved the task to " +
+          db.columns.find((column) => column.id === input.columnId)!.name +
+          ".",
+      );
       const following = siblings[position];
       const preceding = siblings[position - 1];
       const insertion = following

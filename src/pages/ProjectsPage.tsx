@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Check, FolderKanban, Plus } from 'lucide-react'
 import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
+import { Link, useParams } from 'react-router-dom'
+import { Check, FolderKanban, Plus, Settings } from 'lucide-react'
 import { ProjectCard } from '../components/ProjectCard'
+import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
+import { useWorkspaces } from '../services/workspaceContext'
 import { ProjectDialog } from '../components/ProjectDialog'
 import { ProjectsListState } from '../components/ProjectsListState'
 import { ProjectsToolbar } from '../components/ProjectsToolbar'
@@ -10,6 +13,9 @@ import { useProjects } from '../hooks/useProjects'
 import type { Project } from '../types/apiTypes'
 
 export default function ProjectsPage() {
+  const { workspaceId = '' } = useParams()
+  const { workspaces } = useWorkspaces()
+  const workspaceName = workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? 'Workspace'
   const {
     archive,
     busyProjectIds,
@@ -24,7 +30,7 @@ export default function ProjectsPage() {
     setShowArchived,
     showArchived,
     visibleProjects,
-  } = useProjects()
+  } = useProjects(workspaceId)
   const [dialogProject, setDialogProject] = useState<Project | null | undefined>()
   const [dialogOpener, setDialogOpener] = useState<HTMLElement | null>(null)
 
@@ -47,22 +53,19 @@ export default function ProjectsPage() {
           <span className="brand-mark">a</span>
           <span>aforium</span>
         </a>
-        <div className="workspace-switcher">
-          <span className="workspace-icon">A</span>
-          <span className="workspace-copy">
-            <strong>Workspace</strong>
-            <small>Projects</small>
-          </span>
-        </div>
+        <WorkspaceSwitcher currentId={workspaceId} />
         <div className="nav-caption">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Workspace navigation">
           <a className="nav-item" href="#projects"><FolderKanban size={18} /> Projects</a>
+          <Link className="nav-item" to={`/w/${encodeURIComponent(workspaceId)}/settings`}>
+            <Settings size={18} /> Settings
+          </Link>
         </nav>
       </aside>
 
       <main className="main-content" id="projects">
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>Projects</strong></div>
+          <div className="breadcrumb"><span>{workspaceName}</span><span className="crumb-slash">/</span><strong>Projects</strong></div>
           <div className="topbar-right">
             <GlobalSearchTrigger />
             <span className="today-label">Workspace projects</span>

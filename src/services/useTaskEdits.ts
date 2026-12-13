@@ -4,8 +4,12 @@ import { patchTask } from "./taskDetailApi";
 import type { TaskPatch } from "./taskDetailApi";
 import type { BoardTask } from "../types/board";
 import type { useBoard } from "./useBoard";
+import { taskChangeAffectsMyTasks } from "./myTasks";
+import { useMyTasks } from "./myTasksContext";
+import { notifyTaskDataChanged } from "./taskTable";
 export type TaskBoard = ReturnType<typeof useBoard>;
 export function useTaskEdits(board: TaskBoard, task: BoardTask) {
+  const myTasks = useMyTasks(board.data?.workspace.id);
   const [state, setState] = useState<{
     saving: Record<string, boolean>;
     errors: Record<string, string>;
@@ -39,8 +43,10 @@ export function useTaskEdits(board: TaskBoard, task: BoardTask) {
         drafts: { ...value.drafts, ...patch },
       }));
     try {
+      let savedChanges: Partial<BoardTask>;
       if (operation) {
         const changed = await operation();
+        savedChanges = { ...patch, ...changed };
         board.applyTaskChange(task.id, { ...patch, ...changed });
       } else {
         const saved = await patchTask(task.id, patch, board.data.project.key);
@@ -48,8 +54,23 @@ export function useTaskEdits(board: TaskBoard, task: BoardTask) {
           Object.keys(patch).map((key) => [key, saved[key as keyof BoardTask]]),
         ) as Partial<BoardTask>;
         if (patch.assigneeIds) changed.assigneeId = saved.assigneeId;
+        savedChanges = changed;
         board.applyTaskChange(task.id, changed);
       }
+      const savedTask = { ...task, ...savedChanges };
+      const assignmentChanged =
+        patch.assigneeId !== undefined || patch.assigneeIds !== undefined;
+      const dueDateChanged =
+        patch.dueDate !== undefined && savedTask.dueDate !== task.dueDate;
+      if (
+        myTasks.data &&
+        board.data &&
+        ((assignmentChanged &&
+          taskChangeAffectsMyTasks(task, savedTask, myTasks.data.user.id)) ||
+          (dueDateChanged &&
+            taskChangeAffectsMyTasks(task, savedTask, myTasks.data.user.id)))
+      )
+        notifyTaskDataChanged(board.data.workspace.id);
       if (mounted.current)
         setState((value) => ({
           ...value,

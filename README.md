@@ -62,13 +62,19 @@ Once the repository is connected to the Vercel project, every merge to `main` tr
 
 ## Design system
 
-Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only — no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
+Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only â€” no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
 
 Reusable components live in `src/components/ui`: Button, IconButton, Input, Textarea, Select, Checkbox, Avatar, AvatarGroup, Badge, Modal, Drawer, Dropdown, Tooltip, Toast, Skeleton and EmptyState. Interactive components are built on Radix primitives and sonner.
 
 Accessibility: every control has a visible focus ring and accessible name; Modal and Drawer trap focus and return focus to the element that opened them; toasts and all badge/status colours meet WCAG AA contrast; menu highlight states are clearly visible.
 
 A component showcase is available at `/dev/components` **in development only**. The route and its chunk are excluded from production bundles.
+
+## Workspaces
+
+A user with no workspace lands on `/welcome` (create-your-first-workspace), which also takes optional teammate emails; invitees join as members. Each workspace's dashboard lives at `/w/:workspaceId`, and the sidebar switcher navigates between them. `/w/:workspaceId/settings` holds rename and delete: owners and admins can rename, only owners can delete, and members and viewers see the name read-only. Deleting asks the user to type the workspace name to confirm, then lands them in their next workspace, or back on `/welcome` if it was their only one. Workspace roles come from the API (`OWNER`/`ADMIN`/`MEMBER`/`VIEWER`, `src/services/workspaceRoles.ts` maps them to UI actions); the server remains the authority and the UI only hides what a role cannot do. `role` is optional on `Workspace`: when the API does not send it, the UI falls back to the read-only view instead of crashing.
+
+Invitations follow the backend contract: `POST /workspaces/{workspaceId}/invitations` takes `{ email, role }` for **one person per request** and answers 201 with the invitation; the frontend sends one request per address with `role: "MEMBER"` and reports how many worked. The create/rename workspace operations match the backend's `openapi.yaml`; `DELETE /workspaces/{workspaceId}` and the caller's `role` on workspace responses are **requested backend additions** (raised with the backend team) and remain provisional until TL-102 settles them.
 
 ## API contract and client
 
@@ -94,7 +100,7 @@ openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the
 
 The agreed merge order is #3 (design system), then #2 (Ali), then #4 (Habib); each later branch rebases on main after the previous one merges. Confirm the order and the compiler choice at standup. Do not merge the competing PRs into this branch or claim agreement before the others respond.
 
-The active workspace is currently `atlas-studio` in `src/apis/index.ts`. Replace that constant when workspace selection is implemented. The app currently has a project screen at `/`; other resources are ready for later screens.
+There is no ambient "active workspace" state: every page derives its workspace from the URL. Workspace pages use `/w/:workspaceId`, and project pages (`/projects/:projectId/â€¦`) fetch the project first and take its `workspaceId` field, so deep links and reloads work in any workspace. `/` redirects to the user's workspace dashboard (or to `/welcome` when they have none).
 
 ## TL-141 expenses
 
@@ -134,4 +140,18 @@ Selecting a result (or pressing Enter after a completed search with no results) 
 
 The backend does not exist yet for this feature. `GET /api/v1/workspaces/{workspaceId}/search?q=...` is a provisional addition to the existing OpenAPI contract and centralized MSW handlers. The mock excludes archived projects/tasks and limits results to projects containing the current member, with at most ten results per group. The real backend must enforce workspace/project access and return `{ data: { projects, tasks } }` matching the generated schema. The frontend does not download all projects/tasks or scrape pages to search them. `/me` is fetched when opening to identify the owner of recent searches.
 
-Use `VITE_USE_MOCKS=true` locally. `npm run test:search` covers debounce timing, out-of-order responses, keyboard/mouse navigation, real route/API integration, access filtering, and session history. This branch starts from main and does not include the unmerged TL-108, TL-130, or TL-142 implementations.
+Use `VITE_USE_MOCKS=true` locally. `npm run test:search` covers debounce timing, out-of-order responses, keyboard/mouse navigation, real route/API integration, access filtering, and session history. Search follows the active workspace route or the workspace of the current project. Switching workspaces remounts the palette and scopes search history to that workspace.
+
+## TL-130 comments, mentions and attachments
+
+This branch builds on TL-122's task panel. Open `/projects/website-redesign/tasks/WEB-18` with `VITE_USE_MOCKS=true`. TaskDiscussion reuses the core UI components and React Hook Form/Zod; the Textarea now explicitly types its React 19 ref for cursor placement and form registration.
+
+Typing `@` filters project members. Arrow keys and Enter/Tab choose a person; Escape dismisses the picker before closing the drawer. The editor displays the person's name and tracks its selected identity, serializing mentions as `@[name](userId)`. Editing a selected name removes its identity metadata. Comments render as escaped text with highlighted mention names. New comments appear optimistically; failed requests remove the temporary comment and preserve the draft for retry. Edited comments are marked using editedAt. Closing a panel opened from the board, list or calendar returns to that view with its query filters preserved. Only the author sees edit/delete controls, with ownership also enforced by MSW. Viewers can comment, including editing/deleting their own comments, but cannot upload.
+
+The history filter offers All, Comments and Activity. Comments, attachments and activity refetch when the visible window regains focus and every 30 seconds while the panel is mounted. Background tabs pause refreshes; becoming visible refreshes the data. The current user is loaded once per task panel, with failed identity requests remaining retryable. Concurrent refetches are coalesced; results started before a write cannot erase optimistic or confirmed changes. Cleanup stops polling and aborts reads/uploads. No WebSocket connection is used.
+
+Uploads support JPEG, PNG, WebP, GIF, PDF, DOCX, XLSX, PPTX and ZIP, up to 10 MiB per file. Empty, oversized, unsupported, mismatched extension/MIME and mismatched signature files are refused before an upload request. MSW repeats validation. File selection and drag/drop share the upload flow. Real XHR upload byte events provide progress through the shared API client's existing credentials and refresh/retry handling; percentages are not simulated in production code. Image thumbnails download through the authenticated client only when their rows enter the viewport; a Load preview button is available if visibility observation is unavailable. Other files use icons. Downloads use authenticated blob responses, and object URLs are revoked when no longer needed.
+
+The provisional frontend contract adds comment edit/delete, task attachment list/upload/download and activity list operations. They are backed by the existing centralized MSW store, with file bytes kept separately from attachment metadata. Task field changes, moves, archiving, comments and uploads record activity. These operations still need reconciliation with the agreed backend contract and real API verification. No backend or database was added. TL-122 is inherited from main; this branch adds only the discussion and attachment features.
+
+`npm run test:discussion` runs mention/file validation, API permissions, discussion UI and upload transport regressions. The UI upload tests adapt jsdom's Node/browser FormData realm boundary via a fetch transport; separate XHR tests verify real byte-event callbacks, credentials, aborts and refresh retries. Use `npm test` for the complete suite. Physical browser/device visual and file-picker checks remain pending when browser access is unavailable.

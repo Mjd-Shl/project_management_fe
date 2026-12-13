@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -90,6 +90,7 @@ function CalendarTask({
 }
 
 export default function CalendarPage() {
+  const location = useLocation();
   const { projectId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -138,7 +139,7 @@ export default function CalendarPage() {
   }
 
   function openTask(task: BoardTask) {
-    navigate(taskDetailsPath(projectId, task.reference));
+    navigate(taskDetailsPath(projectId, task.reference), { state: { taskReturnTo: location.pathname + location.search + location.hash } });
   }
 
   const content = board.loading ? (

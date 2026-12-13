@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { workspaceId } from "../apis";
 import { searchUser } from "./globalSearchApi";
 import {
   clearRecentSearches,
@@ -7,7 +6,7 @@ import {
   rememberSearch,
 } from "./recentSearches";
 
-export function useSearchHistory(open: boolean, cycle: number) {
+export function useSearchHistory(open: boolean, cycle: number, workspaceId: string) {
   const [state, setState] = useState({
     cycle: -1,
     userId: "",
@@ -43,7 +42,7 @@ export function useSearchHistory(open: boolean, cycle: number) {
       .finally(() => active.delete(controller));
     // Identity can finish after closing or reopening. A committed query is saved
     // under that request's user, without delaying navigation or replacing a newer history.
-  }, [open, cycle]);
+  }, [open, cycle, workspaceId]);
   useEffect(() => {
     const active = requests.current;
     const invalidate = () => {
@@ -63,7 +62,7 @@ export function useSearchHistory(open: boolean, cycle: number) {
       invalidate();
       window.removeEventListener("auth:signout", clear);
     };
-  }, []);
+  }, [workspaceId]);
   function remember(term: string) {
     const account = session.current;
     void owner.current?.then((id) => {

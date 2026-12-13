@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { api, workspaceId } from "../apis";
+import { api } from "../apis";
 import type { components } from "../apis/schema";
 
 export const searchQuerySchema = z.string().trim().min(1).max(100);
@@ -20,7 +20,8 @@ const resultsSchema = z.object({
 });
 export async function searchWorkspace(
   query: string,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  workspaceId: string,
 ): Promise<SearchResults> {
   const response = await api.request(
     "/api/v1/workspaces/{workspaceId}/search",

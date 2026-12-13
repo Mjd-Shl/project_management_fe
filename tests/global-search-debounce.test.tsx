@@ -27,7 +27,7 @@ afterEach(() => {
 });
 it("shows Searching immediately and sends one request 250 ms after the last change", async () => {
   const hook = renderHook(
-    ({ q, revision }) => useGlobalSearch(q, revision, true),
+    ({ q, revision }) => useGlobalSearch(q, revision, true, "atlas-studio"),
     { initialProps: { q: "w", revision: 1 } },
   );
   expect(hook.result.current.searching).toBe(true);
@@ -54,7 +54,7 @@ it("ignores an old response even when the transport ignores cancellation", async
     .mockReturnValueOnce(old.promise)
     .mockReturnValueOnce(newest.promise);
   const hook = renderHook(
-    ({ q, revision }) => useGlobalSearch(q, revision, true),
+    ({ q, revision }) => useGlobalSearch(q, revision, true, "atlas-studio"),
     { initialProps: { q: "old", revision: 1 } },
   );
   await act(async () => {
@@ -74,7 +74,7 @@ it("ignores an old response even when the transport ignores cancellation", async
 });
 it("clears prior results immediately, including when returning to an earlier query", async () => {
   const hook = renderHook(
-    ({ q, revision }) => useGlobalSearch(q, revision, true),
+    ({ q, revision }) => useGlobalSearch(q, revision, true, "atlas-studio"),
     { initialProps: { q: "a", revision: 1 } },
   );
   await act(async () => {
@@ -87,7 +87,7 @@ it("clears prior results immediately, including when returning to an earlier que
   expect(hook.result.current.data.projects).toEqual([]);
 });
 it("cancels debounce on close and never sends blank searches", async () => {
-  const hook = renderHook(({ q, open }) => useGlobalSearch(q, 1, open), {
+  const hook = renderHook(({ q, open }) => useGlobalSearch(q, 1, open, "atlas-studio"), {
     initialProps: { q: "WEB", open: true },
   });
   hook.rerender({ q: "WEB", open: false });

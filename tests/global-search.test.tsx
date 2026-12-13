@@ -41,7 +41,7 @@ function Destination() {
 function show() {
   const rendered = render(
     <MemoryRouter>
-      <GlobalSearch />
+      <GlobalSearch workspaceId="atlas-studio" />
       <GlobalSearchTrigger />
       <Routes>
         <Route path="*" element={<Destination />} />

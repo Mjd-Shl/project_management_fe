@@ -16,6 +16,7 @@ export const searchHandlers = [
       const query = parsed.data.toLocaleLowerCase();
       const visible = db.projects.filter(
         (project) =>
+          project.workspaceId === String(params.workspaceId) &&
           !project.archived &&
           project.members.some((member) => member.id === db.session.userId),
       );

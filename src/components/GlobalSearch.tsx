@@ -13,7 +13,7 @@ type Choice =
   | { kind: "task"; value: SearchResults["tasks"][number] }
   | { kind: "recent"; term: string };
 
-export default function GlobalSearch() {
+export default function GlobalSearch({ workspaceId }: { workspaceId: string }) {
   const [open, setOpen] = useState(false);
   const [cycle, setCycle] = useState(0);
   const [query, setQuery] = useState({ text: "", revision: 0 });
@@ -21,8 +21,8 @@ export default function GlobalSearch() {
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const navigate = useNavigate();
-  const search = useGlobalSearch(query.text, query.revision, open);
-  const history = useSearchHistory(open, cycle);
+  const search = useGlobalSearch(query.text, query.revision, open, workspaceId);
+  const history = useSearchHistory(open, cycle, workspaceId);
   const term = query.text.trim();
   const options: Choice[] = term
     ? [

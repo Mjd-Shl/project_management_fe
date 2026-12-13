@@ -12,7 +12,7 @@ import { setupServer } from "msw/node";
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
 import { api } from "../src/apis";
-import { searchWorkspace } from "../src/services/globalSearchApi";
+import { searchWorkspace as searchInWorkspace } from "../src/services/globalSearchApi";
 vi.mock("../src/apis", async () => {
   const { createApiClient } = await import("../src/apis/client");
   return {
@@ -119,4 +119,13 @@ it("rejects malformed search responses instead of rendering incomplete task link
   await expect(searchWorkspace("WEB")).rejects.toThrow(
     "The search response is invalid.",
   );
+});
+
+const searchWorkspace = (query: string) => searchInWorkspace(query, undefined, 'atlas-studio');
+
+it('isolates search results to the requested workspace', async () => {
+  db.workspaces.push({ ...db.workspaces[0], id: 'second-workspace', name: 'Second workspace' });
+  db.projects.push({ ...db.projects[0], id: 'second-project', workspaceId: 'second-workspace', name: 'Second website' });
+  expect((await searchWorkspace('website')).projects.map(project => project.id)).toEqual(['website-redesign']);
+  expect((await searchInWorkspace('website', undefined, 'second-workspace')).projects.map(project => project.id)).toEqual(['second-project']);
 });
