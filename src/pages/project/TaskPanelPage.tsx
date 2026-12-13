@@ -59,6 +59,13 @@ export default function TaskPanelPage() {
   function restoreFocus(event: Event) {
     event.preventDefault();
     requestAnimationFrame(() => {
+      // A previous panel's delayed unmount callback must not interrupt a new view
+      // or blur an input in a newly opened dialog and trigger its autosave.
+      if (
+        window.location.pathname + window.location.search + window.location.hash !== returnTo ||
+        document.querySelector('[role="dialog"][data-state="open"]') ||
+        (document.activeElement !== document.body && document.activeElement?.isConnected)
+      ) return;
       const link = Array.from(
         document.querySelectorAll<HTMLAnchorElement>("a[data-task-card-id]"),
       ).find((item) => item.dataset.taskCardId === task?.id);

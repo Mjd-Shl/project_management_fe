@@ -112,6 +112,8 @@ afterEach(() => {
 });
 async function show() {
   render(<App />);
+  // Task details and discussion load separately; wait for each visible section.
+  await screen.findByLabelText("Title");
   await screen.findByLabelText("Add a comment");
   return userEvent.setup();
 }

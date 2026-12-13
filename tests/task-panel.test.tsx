@@ -10,6 +10,7 @@ import {
   vi,
 } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -239,6 +240,27 @@ describe("TL-122 task panel", () => {
     expect(preview.querySelector("a")?.getAttribute("href") ?? "").not.toMatch(
       /^javascript:/,
     );
+  });
+  it("ignores delayed focus restoration from an earlier panel while editing a new panel", async () => {
+    const first = await show();
+    const callbacks: FrameRequestCallback[] = [];
+    const animationFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    first.unmount();
+    await waitFor(() => expect(callbacks.length).toBeGreaterThan(0));
+    animationFrame.mockRestore();
+    db.tasks[0].description = "Original description";
+    writes = [];
+    const { user } = await show();
+    const input = panel().getByLabelText("Markdown description");
+    await user.clear(input);
+    await act(async () => { callbacks.forEach(callback => callback(performance.now())); });
+    await user.type(input, "A complete replacement");
+    await user.click(panel().getByRole("button", { name: "Save description" }));
+    await waitFor(() => expect(db.tasks[0].description).toBe("A complete replacement"));
+    expect(writes.filter(item => item.method === "PATCH").map(item => item.body)).toEqual([{ description: "A complete replacement" }]);
   });
   it("saves Markdown description separately", async () => {
     const { user } = await show();
