@@ -163,3 +163,13 @@ The provisional frontend contract adds comment edit/delete, task attachment list
 `npm run test:discussion` runs mention/file validation, API permissions, discussion UI and upload transport regressions. The UI upload tests adapt jsdom's Node/browser FormData realm boundary via a fetch transport; separate XHR tests verify real byte-event callbacks, credentials, aborts and refresh retries. Use `npm test` for the complete suite. Physical browser/device visual and file-picker checks remain pending when browser access is unavailable.
 
 TL-128 integration: BUDGET_ALERT notifications should open /projects/:id/expenses. Notification UI, polling, unread counts, and read actions belong to TL-128 and are excluded here.
+
+### TL-142 review answers and integration notes
+
+- Hiding review buttons only guides the user. The backend must authenticate the caller, check their owner/admin role in the expense's workspace, and reject unauthorized direct requests with 403. The mock enforces that rule independently of the UI.
+- Spreadsheet software can execute exported user text as a formula, potentially following attacker-controlled links or exposing data. CSV quoting alone does not prevent this. The mock neutralizes formula prefixes and quotes every cell; TL-140 must apply the same protection when the backend generates the real CSV.
+- React state updates take effect on a later render. Two quick submissions could both see the old `reviewing` value. `reviewLock` changes synchronously, so the second submission exits before another request starts. The backend must also enforce pending-only decisions.
+
+The mock CSV follows TL-140's columns: date, category, amount, currency, status, logged by, approved by, and note. It records the approving member for new mock approvals. Seeded approved expenses have no known approver and export a blank cell rather than an invented name.
+
+Backend coordination remains pending: Karine must confirm the optional expense-list `meta.permissions` flags and reconcile the expense model with TL-139 (`amountCents`, `spentOn`, `status`, `rejectReason`) before real API integration. Missing permission flags continue to hide review/export actions. Hassan's TL-128 should route budget alerts to the Expenses tab as described above; these notes do not imply team agreement.

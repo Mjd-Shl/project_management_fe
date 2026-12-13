@@ -106,6 +106,7 @@ function review(id: string, status: "APPROVED" | "REJECTED", reason?: string) {
     );
   item.status = status;
   item.rejectReason = reason ?? null;
+  if (status === "APPROVED") db.expenseApprovers[item.id] = db.session.userId;
   return ok(item);
 }
 export const expenseHandlers = [

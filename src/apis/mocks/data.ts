@@ -141,6 +141,8 @@ export function createSeed() {
       },
     ] as S["Budget"][],
     receiptFiles: new Map<string, { bytes: Uint8Array; mimeType: string }>(),
+    // Mock-only audit data for CSV; seeded approvals have no known reviewer.
+    expenseApprovers: {} as Record<string, string>,
     expenses: [
       {
         id: "expense-1",

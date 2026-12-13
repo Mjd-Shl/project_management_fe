@@ -12,24 +12,26 @@ export function expenseCsv(rows: components["schemas"]["Expense"][]) {
     [
       [
         "Date",
-        "Note",
+        "Category",
         "Amount",
         "Currency",
-        "Category",
         "Status",
         "Logged by",
-        "Rejection reason",
+        "Approved by",
+        "Note",
       ],
       ...rows.map((row) => [
         row.spentOn,
-        row.note,
+        row.category,
         centsToInput(row.amountCents),
         row.currency,
-        row.category,
         row.status,
         db.members.find((member) => member.id === row.createdById)?.name ??
           row.createdById,
-        row.rejectReason ?? "",
+        row.status === "APPROVED"
+          ? db.members.find((member) => member.id === db.expenseApprovers[row.id])?.name ?? ""
+          : "",
+        row.note,
       ]),
     ]
       .map((row) => row.map(cell).join(","))

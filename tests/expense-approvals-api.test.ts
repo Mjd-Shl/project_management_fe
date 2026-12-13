@@ -108,6 +108,16 @@ describe("TL-142 review permissions and persistence", () => {
   });
 });
 describe("TL-142 CSV", () => {
+  it("exports the approving member and leaves unreviewed approvers blank", async () => {
+    db.session.role = "Owner";
+    const expense = db.expenses.find(item => item.status === "PENDING")!;
+    await approveExpense(expense.id);
+    const reviewer = db.members.find(member => member.id === db.session.userId)!;
+    const csv = await (await exportExpensesCsv(project, { status: "APPROVED" })).text();
+    expect(csv).toContain(`"${reviewer.name}","${expense.note}"`);
+    const pending = await (await exportExpensesCsv(project, { status: "PENDING" })).text();
+    expect(pending).toContain('"","Client meeting travel"');
+  });
   it("exports only the current filter selection, independent of pagination", async () => {
     db.session.role = "Owner";
     const csv = await (
@@ -119,7 +129,9 @@ describe("TL-142 CSV", () => {
         loggedBy: "ali",
       })
     ).text();
-    expect(csv).toContain('"User research incentives","450.00","USD"');
+    expect(csv.split("\r\n")[0]).toBe('"Date","Category","Amount","Currency","Status","Logged by","Approved by","Note"');
+    expect(csv).toContain('"OTHER","450.00","USD","PENDING"');
+    expect(csv).toContain('"User research incentives"');
     expect(csv).not.toContain("Client meeting travel");
     expect(csv).not.toContain("Font license");
     expect(csv.split("\r\n").filter(Boolean)).toHaveLength(2);
