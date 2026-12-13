@@ -17,5 +17,20 @@ export const renameWorkspace = async (workspaceId: string, name: string) =>
   (await api.request('/api/v1/workspaces/{workspaceId}', 'patch', { params: { workspaceId }, body: { name } })).data
 export const deleteWorkspace = (workspaceId: string) =>
   api.request('/api/v1/workspaces/{workspaceId}', 'delete', { params: { workspaceId } })
-export const inviteToWorkspace = async (workspaceId: string, emails: string[]) =>
-  (await api.request('/api/v1/workspaces/{workspaceId}/invitations', 'post', { params: { workspaceId }, body: { emails } })).data
+/** Invites each address as a MEMBER, one request per person (the backend
+ *  contract has no bulk invitation). Failures never reject: the caller gets
+ *  how many worked and which addresses failed. */
+export async function inviteToWorkspace(workspaceId: string, emails: string[]) {
+  const results = await Promise.allSettled(
+    emails.map((email) =>
+      api.request('/api/v1/workspaces/{workspaceId}/invitations', 'post', {
+        params: { workspaceId },
+        body: { email, role: 'MEMBER' },
+      }),
+    ),
+  )
+  return {
+    invited: results.filter((result) => result.status === 'fulfilled').length,
+    failed: emails.filter((_, index) => results[index].status === 'rejected'),
+  }
+}

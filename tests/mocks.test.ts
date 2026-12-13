@@ -84,7 +84,8 @@ const fixtures: {
   {
     method: "POST",
     path: workspace + "/invitations",
-    body: { emails: ["sara@atlas.studio"] },
+    body: { email: "sara@atlas.studio", role: "MEMBER" },
+    expectedStatus: 201,
   },
   { method: "GET", path: workspace + "/projects" },
   { method: "POST", path: workspace + "/projects", body: project },

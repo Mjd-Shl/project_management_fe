@@ -1,5 +1,4 @@
-import { api, workspaceId } from "../apis";
-import { ApiError } from "../apis/client";
+import { api } from "../apis";
 import type { components } from "../apis/schema";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
 import type { TaskTableQuery } from "./taskTable";
@@ -93,6 +92,15 @@ export async function loadBoard(
   signal?: AbortSignal,
   taskQuery?: TaskTableQuery,
 ): Promise<BoardData> {
+  // The project tells us which workspace it belongs to; project pages must
+  // work from the URL alone, with no ambient "active workspace" state.
+  const project = (
+    await api.request("/api/v1/projects/{projectId}", "get", {
+      params: { projectId },
+      signal,
+    })
+  ).data;
+  const workspaceId = project.workspaceId;
   const projects: BoardData["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {
@@ -105,12 +113,6 @@ export async function loadBoard(
     canEdit = result.meta.permissions.canEdit;
     if (page >= result.meta.totalPages) break;
   }
-  const project = projects.find((item) => item.id === projectId);
-  if (!project)
-    throw new ApiError(404, {
-      code: "NOT_FOUND",
-      message: "Project not found.",
-    });
   const [workspace, columns, tasks] = await Promise.all([
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },

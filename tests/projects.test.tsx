@@ -29,6 +29,7 @@ vi.mock('../src/services/projectsApi', () => serviceMocks)
 const member: WorkspaceMember = { id: 'ali', name: 'Ali Hassan', avatarUrl: null }
 const project: Project = {
   id: 'website-redesign',
+  workspaceId: 'atlas-studio',
   name: 'Website redesign',
   key: 'WEB',
   color: '#6965db',

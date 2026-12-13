@@ -9,11 +9,8 @@ import { db, resetDb } from '../src/apis/mocks/db'
 
 vi.mock('../src/apis', async () => {
   const { createApiClient } = await import('../src/apis/client')
-  let active = 'atlas-studio'
   return {
     api: createApiClient({ baseUrl: 'http://localhost', fetch: (input, init) => globalThis.fetch(input, init) }),
-    get workspaceId() { return active },
-    setActiveWorkspaceId: (id: string) => { active = id },
   }
 })
 
@@ -42,13 +39,18 @@ describe('first-run and workspace routing', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeTruthy()
     expect(window.location.pathname).toBe('/w/atlas-studio')
   })
-  it('creating a workspace lands on its empty dashboard', async () => {
+  it('creating a workspace invites teammates one by one and lands on its empty dashboard', async () => {
     const { user } = show('/welcome')
     await user.type(await screen.findByLabelText('Workspace name'), 'Field Notes')
+    await user.type(screen.getByLabelText('Teammate email 1'), 'Sam@Example.com')
     await user.click(screen.getByRole('button', { name: 'Create workspace' }))
+    expect(await screen.findByText('Invited 1 person as a member.')).toBeTruthy()
     expect(await screen.findByText('Field Notes is ready.')).toBeTruthy()
     expect(window.location.pathname).toBe('/w/field-notes')
     expect(await screen.findByText('No projects yet')).toBeTruthy()
+    expect(db.invitations).toEqual([
+      { workspaceId: 'field-notes', email: 'sam@example.com', role: 'MEMBER' },
+    ])
   })
   it('requires a workspace name and valid invite emails', async () => {
     db.workspaces.length = 0
@@ -72,6 +74,20 @@ describe('workspace switcher', () => {
     const switcher = await screen.findByRole('button', { name: 'Switch workspace' })
     expect(within(switcher).getByText('Nimbus Field')).toBeTruthy()
     expect(await screen.findByText('No projects yet')).toBeTruthy()
+  })
+})
+
+describe('project pages', () => {
+  it('load a project board from its URL alone, regardless of the workspace visited last', async () => {
+    // Visit another workspace first: project pages must not depend on any
+    // remembered "active workspace" (regression for the TL-115 review).
+    show('/w/nimbus-field')
+    expect(await screen.findByText('No projects yet')).toBeTruthy()
+    cleanup()
+    show('/projects/website-redesign/board')
+    expect(await screen.findByRole('heading', { name: 'Website redesign' })).toBeTruthy()
+    const switcher = screen.getAllByRole('button', { name: 'Switch workspace' })[0]
+    expect(within(switcher).getByText('Atlas Studio')).toBeTruthy()
   })
 })
 

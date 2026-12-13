@@ -438,11 +438,12 @@ export interface components {
             progress: number;
             members: components["schemas"]["Member"][];
             archived: boolean;
+            workspaceId: string;
         };
         Workspace: {
             id: string;
             name: string;
-            role: components["schemas"]["WorkspaceRole"];
+            role?: components["schemas"]["WorkspaceRole"];
         };
         ColumnInput: {
             name: string;
@@ -592,7 +593,7 @@ export interface components {
             name: string;
         };
         /**
-         * @description The requesting user's role in the workspace.
+         * @description The requesting user's role in the workspace. Provisional: not in the backend contract yet (requested from the backend team); treat it as optional and fall back to the read-only view when absent.
          * @enum {string}
          */
         WorkspaceRole: "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
@@ -600,12 +601,14 @@ export interface components {
             name: string;
         };
         WorkspaceInvitationInput: {
-            emails: string[];
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["WorkspaceRole"];
         };
-        WorkspaceInvitationResult: {
-            invited: string[];
-            /** @enum {string} */
-            role: "MEMBER";
+        WorkspaceInvitation: {
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["WorkspaceRole"];
         };
     };
     responses: never;
@@ -942,15 +945,6 @@ export interface operations {
             };
             /** @description API error */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description API error */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3472,14 +3466,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Success */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["WorkspaceInvitationResult"];
+                        data: components["schemas"]["WorkspaceInvitation"];
                     };
                 };
             };

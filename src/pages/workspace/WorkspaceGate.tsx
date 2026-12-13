@@ -1,8 +1,6 @@
-import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { LoaderCircle, Compass } from "lucide-react";
-import { setActiveWorkspaceId, workspaceId as activeWorkspaceId } from "../../apis";
 import { useWorkspaces } from "../../services/workspaceContext";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -47,8 +45,7 @@ export default function WorkspaceGate() {
   if (!loaded && loading) return <FullPageLoading />;
   if (!loaded && error) return <FullPageError message={error} onRetry={() => void reload()} retrying={loading} />;
   if (workspaces.length === 0) return <Navigate to="/welcome" replace />;
-  const active = workspaces.find((workspace) => workspace.id === activeWorkspaceId) ?? workspaces[0];
-  return <Navigate to={`/w/${encodeURIComponent(active.id)}`} replace />;
+  return <Navigate to={`/w/${encodeURIComponent(workspaces[0].id)}`} replace />;
 }
 
 /** Route for "/w/:workspaceId": the workspace dashboard. */
@@ -56,10 +53,6 @@ export function WorkspaceDashboard() {
   const { workspaceId = "" } = useParams();
   const { workspaces, loaded } = useWorkspaces();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (workspaceId) setActiveWorkspaceId(workspaceId);
-  }, [workspaceId]);
 
   if (loaded && !workspaces.some((workspace) => workspace.id === workspaceId)) {
     return (

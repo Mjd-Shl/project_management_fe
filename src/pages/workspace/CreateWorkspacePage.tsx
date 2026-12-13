@@ -9,6 +9,7 @@ import { createWorkspace, inviteToWorkspace } from "../../services/workspacesApi
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { Input } from "../../components/ui/Input";
+import { Skeleton } from "../../components/ui/Skeleton";
 import logo from "../../assets/taskline-logo.svg";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,9 +19,9 @@ function errorMessage(error: unknown): string {
 }
 
 export default function CreateWorkspacePage() {
-  const { workspaces, reload } = useWorkspaces();
+  const { workspaces, loaded, reload } = useWorkspaces();
   const navigate = useNavigate();
-  const firstRun = workspaces.length === 0;
+  const firstRun = loaded && workspaces.length === 0;
 
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
@@ -50,11 +51,16 @@ export default function CreateWorkspacePage() {
     try {
       const created = await createWorkspace(trimmedName);
       if (inviteList.length) {
-        try {
-          const result = await inviteToWorkspace(created.id, [...new Set(inviteList)]);
-          toast.success(`Invited ${result.invited.length} ${result.invited.length === 1 ? "person" : "people"} as members.`);
-        } catch (caught) {
-          toast.error(`${created.name} was created, but the invitations failed: ${errorMessage(caught)}`);
+        const result = await inviteToWorkspace(created.id, [...new Set(inviteList)]);
+        if (result.invited > 0) {
+          toast.success(
+            result.invited === 1
+              ? "Invited 1 person as a member."
+              : `Invited ${result.invited} people as members.`,
+          );
+        }
+        if (result.failed.length) {
+          toast.error(`${created.name} was created, but these invitations failed: ${result.failed.join(", ")}`);
         }
       }
       await reload();
@@ -73,7 +79,7 @@ export default function CreateWorkspacePage() {
   return (
     <div className="flex min-h-dvh flex-col items-center bg-canvas px-4 py-10 sm:justify-center sm:py-12">
       <main className="w-full max-w-120">
-        {!firstRun && (
+        {loaded && !firstRun && (
           <Link
             to="/"
             className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink"
@@ -85,9 +91,15 @@ export default function CreateWorkspacePage() {
 
         <div className="rounded-dialog border border-line bg-surface p-6 shadow-card sm:p-8">
           <img src={logo} alt="" width={36} height={36} />
-          <h1 className="mt-4 text-title font-semibold tracking-[-.02em]">
-            {firstRun ? "Create your first workspace" : "Create a workspace"}
-          </h1>
+          {loaded ? (
+            <h1 className="mt-4 text-title font-semibold tracking-[-.02em]">
+              {firstRun ? "Create your first workspace" : "Create a workspace"}
+            </h1>
+          ) : (
+            // Hold the heading until the list arrives: only then do we know
+            // whether this is the user's first workspace.
+            <Skeleton className="mt-4 h-8 w-3/5" />
+          )}
           <p className="mt-1 text-sm text-ink-3">
             A workspace holds your team’s projects, boards and budgets.
           </p>

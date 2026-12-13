@@ -395,16 +395,6 @@
               }
             }
           },
-          "409": {
-            "description": "API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "500": {
             "description": "API error",
             "content": {
@@ -3794,15 +3784,15 @@
       "post": {
         "operationId": "post__workspaces_workspaceId_invitations",
         "responses": {
-          "200": {
-            "description": "Success",
+          "201": {
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/WorkspaceInvitationResult"
+                      "$ref": "#/components/schemas/WorkspaceInvitation"
                     }
                   },
                   "required": [
@@ -4005,10 +3995,14 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "workspaceId": {
+            "type": "string"
           }
         },
         "required": [
           "id",
+          "workspaceId",
           "name",
           "key",
           "color",
@@ -4034,8 +4028,7 @@
         },
         "required": [
           "id",
-          "name",
-          "role"
+          "name"
         ]
       },
       "ColumnInput": {
@@ -4648,7 +4641,7 @@
           "MEMBER",
           "VIEWER"
         ],
-        "description": "The requesting user's role in the workspace."
+        "description": "The requesting user's role in the workspace. Provisional: not in the backend contract yet (requested from the backend team); treat it as optional and fall back to the read-only view when absent."
       },
       "WorkspaceInput": {
         "type": "object",
@@ -4666,39 +4659,32 @@
       "WorkspaceInvitationInput": {
         "type": "object",
         "properties": {
-          "emails": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "email"
-            },
-            "minItems": 1,
-            "maxItems": 20
-          }
-        },
-        "required": [
-          "emails"
-        ]
-      },
-      "WorkspaceInvitationResult": {
-        "type": "object",
-        "properties": {
-          "invited": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "email"
-            }
+          "email": {
+            "type": "string",
+            "format": "email"
           },
           "role": {
-            "type": "string",
-            "enum": [
-              "MEMBER"
-            ]
+            "$ref": "#/components/schemas/WorkspaceRole"
           }
         },
         "required": [
-          "invited",
+          "email",
+          "role"
+        ]
+      },
+      "WorkspaceInvitation": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/WorkspaceRole"
+          }
+        },
+        "required": [
+          "email",
           "role"
         ]
       }

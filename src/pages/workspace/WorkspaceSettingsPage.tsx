@@ -185,7 +185,9 @@ export default function WorkspaceSettingsPage() {
     <SettingsShell workspaceId={workspaceId}>
       <header className="mt-5 flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-[-.02em]">Workspace settings</h1>
-        {workspace && <Badge variant="neutral">{roleLabel(workspace.role)}</Badge>}
+        {workspace && workspace.role && (
+          <Badge variant="neutral">{roleLabel(workspace.role)}</Badge>
+        )}
       </header>
 
       {!loaded && loading && (

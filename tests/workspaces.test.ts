@@ -68,7 +68,8 @@ describe("workspace roles", () => {
   });
   it("only owners and admins can invite", async () => {
     const denied = await request("/workspaces/nimbus-field/invitations", "POST", {
-      emails: ["sam@example.com"],
+      email: "sam@example.com",
+      role: "MEMBER",
     });
     expect(denied.status).toBe(403);
   });
@@ -88,10 +89,21 @@ describe("workspace lifecycle", () => {
       await request("/workspaces", "POST", { name: "Field notes!!" })
     ).json();
     expect(second.data.id).toBe("field-notes-2");
-    const conflict = await request("/workspaces", "POST", {
-      name: "atlas studio",
+    // The backend contract has no duplicate-name rule: equal names are
+    // allowed and only the generated ids must stay unique.
+    const sameName = await request("/workspaces", "POST", {
+      name: "Atlas Studio",
     });
-    expect(conflict.status).toBe(409);
+    expect(sameName.status).toBe(200);
+    expect((await sameName.json()).data.id).toBe("atlas-studio-2");
+  });
+  it("exposes each project's workspace id so project pages can find their workspace", async () => {
+    const single = await (await request("/projects/website-redesign")).json();
+    expect(single.data.workspaceId).toBe("atlas-studio");
+    const list = await (
+      await request("/workspaces/atlas-studio/projects")
+    ).json();
+    expect(list.data[0].workspaceId).toBe("atlas-studio");
   });
   it("starts a new workspace with no projects", async () => {
     const created = await (
@@ -132,13 +144,24 @@ describe("workspace lifecycle", () => {
 });
 
 describe("invitations", () => {
-  it("records unique invitations as MEMBER and echoes them back", async () => {
+  it("invites one person per request and answers 201 with the invitation", async () => {
     const response = await request("/workspaces/atlas-studio/invitations", "POST", {
-      emails: ["Sara@Example.com", "sara@example.com", "omar@example.com"],
+      email: "Sara@Example.com",
+      role: "MEMBER",
     });
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
     expect((await response.json()).data).toEqual({
-      invited: ["sara@example.com", "omar@example.com"],
+      email: "sara@example.com",
+      role: "MEMBER",
+    });
+    // Inviting the same address again stays idempotent in the mock.
+    const repeat = await request("/workspaces/atlas-studio/invitations", "POST", {
+      email: "sara@example.com",
+      role: "MEMBER",
+    });
+    expect(repeat.status).toBe(201);
+    await request("/workspaces/atlas-studio/invitations", "POST", {
+      email: "omar@example.com",
       role: "MEMBER",
     });
     expect(db.invitations).toEqual([
@@ -146,12 +169,17 @@ describe("invitations", () => {
       { workspaceId: "atlas-studio", email: "omar@example.com", role: "MEMBER" },
     ]);
   });
-  it("rejects invalid or empty email lists", async () => {
-    for (const emails of [[], ["not-an-email"], undefined]) {
+  it("rejects a missing or invalid email or role", async () => {
+    for (const input of [
+      {},
+      { email: "not-an-email", role: "MEMBER" },
+      { email: "sam@example.com" },
+      { email: "sam@example.com", role: "BOSS" },
+    ]) {
       const response = await request(
         "/workspaces/atlas-studio/invitations",
         "POST",
-        emails === undefined ? {} : { emails },
+        input,
       );
       expect(response.status).toBe(400);
     }

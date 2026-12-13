@@ -7,9 +7,7 @@ export function createSeed() {
     { id: "maya", name: "Maya Khoury", avatarUrl: null },
     { id: "omar", name: "Omar Haddad", avatarUrl: null },
   ];
-  const projects: (Omit<S["Project"], "openTaskCount" | "progress"> & {
-    workspaceId: string;
-  })[] = [
+  const projects: Omit<S["Project"], "openTaskCount" | "progress">[] = [
     {
       id: "website-redesign",
       workspaceId: "atlas-studio",
@@ -93,7 +91,11 @@ export function createSeed() {
       { id: "atlas-studio", name: "Atlas Studio", role: "OWNER" },
       { id: "nimbus-field", name: "Nimbus Field", role: "MEMBER" },
     ] as S["Workspace"][],
-    invitations: [] as { workspaceId: string; email: string; role: "MEMBER" }[],
+    invitations: [] as {
+      workspaceId: string;
+      email: string;
+      role: S["WorkspaceRole"];
+    }[],
     members,
     projects,
     columns,

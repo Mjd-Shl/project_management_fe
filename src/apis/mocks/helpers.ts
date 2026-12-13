@@ -26,6 +26,7 @@ export function requireTask(id: string) {
   return db.tasks.find(task => task.id === id) ?? refuse(404, 'NOT_FOUND', 'Task not found.')
 }
 export const ok = <T>(data: T) => HttpResponse.json({ data })
+export const created = <T>(data: T) => HttpResponse.json({ data }, { status: 201 })
 export const noContent = () => new HttpResponse(null, { status: 204 })
 export async function body<S extends z.ZodType>(request: Request, schema: S): Promise<z.output<S>> {
   let value: unknown

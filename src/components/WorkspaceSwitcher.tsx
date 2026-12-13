@@ -1,15 +1,19 @@
+import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronsUpDown, Building2, Plus, Settings } from "lucide-react";
-import { useWorkspaces } from "../services/workspaceContext";
+import { WorkspacesContext } from "../services/workspaceContext";
 import { Dropdown } from "./ui/Dropdown";
 
 /** The sidebar workspace switcher. Picking a workspace goes to its
  *  dashboard; the current one is marked. Styled with the sidebar's own
- *  `.workspace-switcher` classes so it sits naturally in the navy rail. */
-export function WorkspaceSwitcher({ currentId }: { currentId: string }) {
-  const { workspaces } = useWorkspaces();
+ *  `.workspace-switcher` classes so it sits naturally in the navy rail.
+ *  While the workspace list is unavailable the menu simply offers fewer
+ *  entries, and `currentName` labels the trigger until the list arrives. */
+export function WorkspaceSwitcher({ currentId, currentName }: { currentId: string; currentName?: string }) {
+  const workspaces = useContext(WorkspacesContext)?.workspaces ?? [];
   const navigate = useNavigate();
-  const current = workspaces.find((workspace) => workspace.id === currentId);
+  const current = workspaces.find((workspace) => workspace.id === currentId)
+    ?? (currentName ? { id: currentId, name: currentName } : undefined);
 
   return (
     <Dropdown
