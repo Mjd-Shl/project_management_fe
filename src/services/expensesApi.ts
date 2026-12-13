@@ -23,6 +23,7 @@ const expenseSchema = z.object({
   createdById: z.string(),
   currency: z.string().regex(/^[A-Z]{3}$/),
   receipt: receiptSchema.nullable(),
+  rejectionReason: z.string().nullable().optional(),
 });
 function parseExpense(value: unknown): Expense {
   const parsed = expenseSchema.safeParse(value);
@@ -88,6 +89,7 @@ export async function listExpenses(
 ) {
   const rows: Expense[] = [];
   let summary: { approved: number; pending: number };
+  let permissions = { canReview: false, canExport: false };
   for (let page = 1; ; page++) {
     const result = await api.request(
       "/api/v1/projects/{projectId}/expenses",
@@ -102,6 +104,12 @@ export async function listExpenses(
       throw new Error("The expense response is invalid. Please try again.");
     rows.push(...result.data.map(parseExpense));
     summary = result.meta.summary;
+    const granted = result.meta.permissions;
+    const pagePermissions = { canReview: granted?.canReview === true, canExport: granted?.canExport === true };
+    permissions = page === 1 ? pagePermissions : {
+      canReview: permissions.canReview && pagePermissions.canReview,
+      canExport: permissions.canExport && pagePermissions.canExport,
+    };
     if (
       !summary ||
       !Number.isSafeInteger(summary.approved + summary.pending) ||
@@ -111,7 +119,7 @@ export async function listExpenses(
       summary.pending < 0
     )
       throw new Error("The budget summary is invalid.");
-    if (page >= result.meta.totalPages) return { rows, summary };
+    if (page >= result.meta.totalPages) return { rows, summary, permissions };
   }
 }
 export const saveExpense = async (

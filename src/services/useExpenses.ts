@@ -16,12 +16,14 @@ export function useExpenses(projectId: string, query: string) {
   const [list, setList] = useState<{
     key: string;
     rows: Expense[];
+    permissions: { canReview: boolean; canExport: boolean };
     summary: { approved: number; pending: number };
     error: string;
     loading: boolean;
   }>({
     key: "",
     rows: [],
+    permissions: { canReview: false, canExport: false },
     summary: { approved: 0, pending: 0 },
     error: "",
     loading: true,
@@ -53,6 +55,7 @@ export function useExpenses(projectId: string, query: string) {
           setList({
             key,
             rows: [],
+            permissions: { canReview: false, canExport: false },
             summary: { approved: 0, pending: 0 },
             error: errorText(error),
             loading: false,
@@ -69,6 +72,7 @@ export function useExpenses(projectId: string, query: string) {
         : {
             key,
             rows: [],
+            permissions: { canReview: false, canExport: false },
             summary: { approved: 0, pending: 0 },
             error: "",
             loading: true,

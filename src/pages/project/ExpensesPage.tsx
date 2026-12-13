@@ -39,6 +39,13 @@ import {
   expenseFilterKeys,
   expenseFormSchema,
 } from "../../services/expenseValidation";
+import {
+  approveExpense,
+  rejectExpense,
+  exportExpensesCsv,
+  downloadExpensesCsv,
+} from "../../services/expenseReviewsApi";
+import { expenseRejectSchema } from "../../services/expenseValidation";
 import { readReceipt } from "../../services/expenseReceipts";
 import type { Receipt } from "../../services/expenseReceipts";
 const label = (value: string) =>
@@ -60,7 +67,21 @@ function ExpensesContent({ projectId }: { projectId: string }) {
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deletingBusy, setDeletingBusy] = useState(false);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState("");
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const reviewLock = useRef(false);
+  const exportController = useRef<AbortController | null>(null);
+  const query = params.toString();
   const mounted = useRef(true);
+  useEffect(() => () => exportController.current?.abort(), [query]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -99,6 +120,75 @@ function ExpensesContent({ projectId }: { projectId: string }) {
       if (mounted.current) setDeletingBusy(false);
     }
   }
+  async function review(expense: Expense, reject = false) {
+    if (
+      !page.list.permissions.canReview ||
+      page.list.loading ||
+      expense.status !== "PENDING" ||
+      reviewLock.current
+    )
+      return;
+    const parsed = reject ? expenseRejectSchema.safeParse({ reason }) : null;
+    if (parsed && !parsed.success) {
+      setReasonError(parsed.error.issues[0].message);
+      return;
+    }
+    reviewLock.current = true;
+    setReviewing(expense.id);
+    setReviewError(null);
+    setReasonError("");
+    try {
+      if (reject && parsed?.success)
+        await rejectExpense(expense.id, parsed.data.reason);
+      else await approveExpense(expense.id);
+      if (mounted.current) {
+        setRejecting(null);
+        setReason("");
+        page.reload();
+        window.dispatchEvent(new Event("notifications:refresh"));
+        toast.success(reject ? "Expense rejected." : "Expense approved.");
+      }
+    } catch (error) {
+      if (mounted.current) {
+        setReviewError({ id: expense.id, text: message(error) });
+        if (error instanceof ApiError && [403, 409].includes(error.status))
+          page.reload();
+      }
+    } finally {
+      reviewLock.current = false;
+      if (mounted.current) setReviewing(null);
+    }
+  }
+  async function exportCsv() {
+    if (
+      !page.filters.success ||
+      !page.list.permissions.canExport ||
+      page.list.loading ||
+      exportController.current
+    )
+      return;
+    const controller = new AbortController();
+    exportController.current = controller;
+    setExporting(true);
+    setExportError("");
+    try {
+      const blob = await exportExpensesCsv(
+        projectId,
+        page.filters.data,
+        controller.signal,
+      );
+      if (mounted.current && !controller.signal.aborted)
+        downloadExpensesCsv(blob, projectId);
+    } catch (error) {
+      if (mounted.current && !controller.signal.aborted)
+        setExportError(message(error));
+    } finally {
+      if (exportController.current === controller) {
+        exportController.current = null;
+        if (mounted.current) setExporting(false);
+      }
+    }
+  }
   const invalid = !page.filters.success
     ? page.filters.error.issues[0].message
     : "";
@@ -125,16 +215,53 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                   Track project spending and receipts.
                 </p>
               </div>
-              {data.canEdit && (
-                <Button
-                  disabled={!data.budget || !!invalid || deletingBusy}
-                  onClick={() => setEditing("new")}
-                >
-                  <Plus size={16} />
-                  Log expense
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {page.list.permissions.canExport && (
+                  <Button
+                    variant="secondary"
+                    loading={exporting}
+                    disabled={!!invalid || busy || !!reviewing}
+                    onClick={() => void exportCsv()}
+                  >
+                    Export CSV
+                  </Button>
+                )}
+                {data.canEdit && (
+                  <Button
+                    disabled={
+                      !data.budget || !!invalid || deletingBusy || !!reviewing
+                    }
+                    onClick={() => setEditing("new")}
+                  >
+                    <Plus size={16} />
+                    Log expense
+                  </Button>
+                )}
+              </div>
             </div>
+            {exportError && (
+              <p role="alert" className="mt-2 text-sm text-negative">
+                {exportError}
+              </p>
+            )}
+            {page.list.permissions.canReview && (
+              <Button
+                className="mt-3"
+                size="sm"
+                variant="secondary"
+                aria-pressed={params.get("status")?.toUpperCase() === "PENDING"}
+                onClick={() =>
+                  changeFilter(
+                    "status",
+                    params.get("status")?.toUpperCase() === "PENDING"
+                      ? ""
+                      : "PENDING",
+                  )
+                }
+              >
+                Waiting for approval
+              </Button>
+            )}
             <BudgetSummary
               data={data}
               summary={page.list.summary}
@@ -167,7 +294,10 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                   { value: "", label: "All statuses" },
                   ...expenseStatuses.map((value) => ({
                     value,
-                    label: label(value),
+                    label:
+                      value === "PENDING"
+                        ? "Waiting for approval"
+                        : label(value),
                   })),
                 ]}
               />
@@ -327,20 +457,117 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                             {label(expense.status)}
                           </Badge>
                         </div>
+                        {expense.rejectionReason && (
+                          <p className="basis-full break-words text-sm text-ink-3">
+                            <strong>Rejection reason:</strong>{" "}
+                            {expense.rejectionReason}
+                          </p>
+                        )}
+                        {page.list.permissions.canReview &&
+                          expense.status === "PENDING" && (
+                            <div className="flex shrink-0 gap-2">
+                              <Button
+                                size="sm"
+                                loading={
+                                  reviewing === expense.id &&
+                                  rejecting !== expense.id
+                                }
+                                disabled={!!reviewing || deletingBusy}
+                                onClick={() => void review(expense)}
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={!!reviewing || deletingBusy}
+                                onClick={() => {
+                                  setRejecting(expense.id);
+                                  setReason("");
+                                  setReasonError("");
+                                  setReviewError(null);
+                                }}
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          )}
+                        {page.list.permissions.canReview &&
+                          rejecting === expense.id &&
+                          expense.status === "PENDING" && (
+                            <form
+                              className="basis-full space-y-2 border-t border-line pt-3"
+                              aria-label={`Reject ${expense.note}`}
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                void review(expense, true);
+                              }}
+                            >
+                              <Textarea
+                                label="Rejection reason"
+                                autoFocus
+                                maxLength={2000}
+                                value={reason}
+                                disabled={!!reviewing}
+                                onChange={(event) => {
+                                  setReason(event.target.value);
+                                  setReasonError("");
+                                }}
+                                error={reasonError}
+                              />
+                              {reasonError && (
+                                <p
+                                  role="alert"
+                                  className="text-sm text-negative"
+                                >
+                                  {reasonError}
+                                </p>
+                              )}
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  type="submit"
+                                  loading={reviewing === expense.id}
+                                >
+                                  Confirm rejection
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={!!reviewing}
+                                  onClick={() => {
+                                    setRejecting(null);
+                                    setReasonError("");
+                                  }}
+                                >
+                                  Cancel rejection
+                                </Button>
+                              </div>
+                            </form>
+                          )}
+                        {reviewError?.id === expense.id && (
+                          <p
+                            role="alert"
+                            className="basis-full text-sm text-negative"
+                          >
+                            {reviewError.text}
+                          </p>
+                        )}
                         {editable && (
                           <div className="flex shrink-0 gap-1">
                             <IconButton
                               size="sm"
                               icon={<Pencil size={15} />}
                               label={`Edit ${expense.note}`}
-                              disabled={deletingBusy}
+                              disabled={deletingBusy || !!reviewing}
                               onClick={() => setEditing(expense)}
                             />
                             <IconButton
                               size="sm"
                               icon={<Trash2 size={15} />}
                               label={`Delete ${expense.note}`}
-                              disabled={deletingBusy}
+                              disabled={deletingBusy || !!reviewing}
                               onClick={() => {
                                 setDeleting(expense);
                                 setDeleteError("");

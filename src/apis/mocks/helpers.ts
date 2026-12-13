@@ -59,13 +59,13 @@ export function paginate<T>(request: Request, rows: T[]) {
   return { data: filtered.slice((page - 1) * perPage, page * perPage), meta: { page, perPage, total: filtered.length, totalPages: Math.ceil(filtered.length / perPage) } }
 }
 // Each caller declares one concrete contract operation. No URL-based behaviour inference.
-export function endpoint<P extends keyof paths>(method: Extract<keyof paths[P], 'get' | 'post' | 'patch' | 'put' | 'delete'>, path: P, resolver: HttpResponseResolver, authenticated = true) {
+export function endpoint<P extends keyof paths>(method: Extract<keyof paths[P], 'get' | 'post' | 'patch' | 'put' | 'delete'>, path: P, resolver: HttpResponseResolver, authenticated = true, allowViewerWrite = false) {
   return http[method](`*${path.replace(/\{(\w+)\}/g, ':$1')}`, async info => {
     try {
       if (authenticated && (!db.session.active || (info.request.headers.has('Authorization') && info.request.headers.get('Authorization') !== 'Bearer atlas-access-token'))) {
         refuse(401, 'UNAUTHORIZED', 'Your session has expired.')
       }
-      if (authenticated && method !== 'get' && db.session.role === 'Viewer') refuse(403, 'FORBIDDEN', 'Viewers cannot change this project.')
+      if (authenticated && method !== 'get' && db.session.role === 'Viewer' && !allowViewerWrite) refuse(403, 'FORBIDDEN', 'Viewers cannot change this project.')
       return await resolver(info)
     } catch (error) {
       if (!(error instanceof MockError)) throw error

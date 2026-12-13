@@ -132,6 +132,11 @@ const fixtures: {
       };
     },
   },
+  { method: "GET", path: projectPath + "/expenses/export", setup: () => { db.session.role = "Owner"; } },
+  { method: "POST", path: "/expenses/expense-1/approve", setup: () => { db.session.role = "Owner"; } },
+  { method: "POST", path: "/expenses/expense-1/reject", body: { reason: "Duplicate expense" }, setup: () => { db.session.role = "Admin"; } },
+  { method: "GET", path: "/notifications" },
+  { method: "POST", path: "/notifications/notification-budget/read" },
   { method: "GET", path: projectPath + "/expenses" },
   { method: "POST", path: projectPath + "/expenses", body: expense },
   { method: "PATCH", path: "/expenses/expense-1", body: expense },
@@ -197,6 +202,11 @@ describe("contract operation coverage", () => {
       if (fixture.method === "GET" && fixture.path.endsWith("/receipt")) {
         expect(response.headers.get("Content-Type")).toBe("application/pdf");
         expect(await response.text()).toBe("%PDF-1.7");
+        return;
+      }
+      if (fixture.path.endsWith("/expenses/export")) {
+        expect(response.headers.get("Content-Type")).toContain("text/csv");
+        expect(await response.text()).toContain('"Date","Note","Amount"');
         return;
       }
       const payload = await response.json();

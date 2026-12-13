@@ -12,8 +12,10 @@ import {
 } from "../helpers";
 import {
   expenseCategories,
-  expenseFilterSchema,
+  readExpenseFilters,
+  expenseRejectSchema,
 } from "../../../services/expenseValidation";
+import { expenseCsv } from "../expenseCsv";
 import { readReceipt } from "../../../services/expenseReceipts";
 const expenseInput = z
   .object({
@@ -64,7 +66,108 @@ function validateTotal(
       "The expense would exceed the supported project total.",
     );
 }
+function reviewPermissions(projectId: string) {
+  const reviewer = ["Owner", "Admin"].includes(db.session.role);
+  return {
+    canReview: reviewer && !requireProject(projectId).archived,
+    canExport: reviewer,
+  };
+}
+function selectedExpenses(projectId: string, request: Request) {
+  requireProject(projectId);
+  const filters = readExpenseFilters(new URL(request.url).searchParams);
+  if (!filters.success)
+    refuse(400, "VALIDATION", filters.error.issues[0].message);
+  const f = filters.data;
+  return db.expenses
+    .filter(
+      (item) =>
+        item.projectId === projectId &&
+        (!f.status || item.status === f.status) &&
+        (!f.category || item.category === f.category) &&
+        (!f.from || item.spentOn >= f.from) &&
+        (!f.to || item.spentOn <= f.to) &&
+        (!f.loggedBy || item.createdById === f.loggedBy),
+    )
+    .sort(
+      (a, b) => b.spentOn.localeCompare(a.spentOn) || a.id.localeCompare(b.id),
+    );
+}
+function review(id: string, status: "APPROVED" | "REJECTED", reason?: string) {
+  if (!["Owner", "Admin"].includes(db.session.role))
+    refuse(403, "FORBIDDEN", "Only owners and admins can review expenses.");
+  const item = expense(id);
+  writable(item.projectId);
+  if (item.status !== "PENDING")
+    refuse(
+      409,
+      "CONFLICT",
+      "This expense has already been reviewed. Refresh the list.",
+    );
+  const approvedTotal = () =>
+    db.expenses
+      .filter(
+        (row) => row.projectId === item.projectId && row.status === "APPROVED",
+      )
+      .reduce((sum, row) => sum + row.amountCents, 0);
+  const before = approvedTotal();
+  item.status = status;
+  item.rejectionReason = reason ?? null;
+  const project = requireProject(item.projectId);
+  const budget = db.budgets.find((row) => row.projectId === item.projectId);
+  const after = approvedTotal();
+  const threshold =
+    budget &&
+    (after >= budget.amount && before < budget.amount
+      ? 100
+      : after >= budget.amount * 0.8 && before < budget.amount * 0.8
+        ? 80
+        : null);
+  if (threshold)
+    db.notifications.unshift({
+      id: crypto.randomUUID(),
+      recipientId: db.session.userId,
+      kind: "BUDGET_ALERT",
+      title: `Budget alert: ${project.name}`,
+      message: `Approved expenses reached ${threshold}% of the project budget.`,
+      projectId: project.id,
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    });
+  return ok(item);
+}
 export const expenseHandlers = [
+  endpoint("post", "/api/v1/expenses/{expenseId}/approve", ({ params }) =>
+    review(String(params.expenseId), "APPROVED"),
+  ),
+  endpoint(
+    "post",
+    "/api/v1/expenses/{expenseId}/reject",
+    async ({ params, request }) => {
+      const input = await body(request, expenseRejectSchema);
+      return review(String(params.expenseId), "REJECTED", input.reason);
+    },
+  ),
+  endpoint(
+    "get",
+    "/api/v1/projects/{projectId}/expenses/export",
+    ({ params, request }) => {
+      const projectId = String(params.projectId);
+      if (!reviewPermissions(projectId).canExport)
+        refuse(403, "FORBIDDEN", "Only owners and admins can export expenses.");
+      return new HttpResponse(
+        expenseCsv(selectedExpenses(projectId, request)),
+        {
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="expenses.csv"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        },
+      );
+    },
+  ),
   endpoint(
     "post",
     "/api/v1/expenses/{expenseId}/receipt",
@@ -124,35 +227,9 @@ export const expenseHandlers = [
     "get",
     "/api/v1/projects/{projectId}/expenses",
     ({ params, request }) => {
-      requireProject(String(params.projectId));
-      const query = new URL(request.url).searchParams;
-      const filters = expenseFilterSchema.safeParse(
-        Object.fromEntries(
-          ["status", "category", "from", "to", "loggedBy"].map((key) => [
-            key,
-            query.get(key) || undefined,
-          ]),
-        ),
-      );
-      if (!filters.success)
-        refuse(400, "VALIDATION", filters.error.issues[0].message);
-      const all = db.expenses.filter(
-        (item) => item.projectId === params.projectId,
-      );
-      const f = filters.data;
-      const filtered = all
-        .filter(
-          (item) =>
-            (!f.status || item.status === f.status) &&
-            (!f.category || item.category === f.category) &&
-            (!f.from || item.spentOn >= f.from) &&
-            (!f.to || item.spentOn <= f.to) &&
-            (!f.loggedBy || item.createdById === f.loggedBy),
-        )
-        .sort(
-          (a, b) =>
-            b.spentOn.localeCompare(a.spentOn) || a.id.localeCompare(b.id),
-        );
+      const projectId = String(params.projectId);
+      const all = db.expenses.filter((item) => item.projectId === projectId);
+      const filtered = selectedExpenses(projectId, request);
       const result = paginate(request, filtered);
       const total = (status: string) =>
         all
@@ -163,6 +240,7 @@ export const expenseHandlers = [
         meta: {
           ...result.meta,
           summary: { approved: total("APPROVED"), pending: total("PENDING") },
+          permissions: reviewPermissions(projectId),
         },
       });
     },

@@ -71,10 +71,13 @@ export function createSeed() {
     session: {
       active: true,
       userId: "ali",
-      role: (import.meta.env.VITE_MOCK_ROLE === "Viewer"
-        ? "Viewer"
-        : "Member") as "Member" | "Viewer",
+      role: (["Owner", "Admin", "Member", "Viewer"].includes(import.meta.env.VITE_MOCK_ROLE)
+        ? import.meta.env.VITE_MOCK_ROLE : "Member") as "Owner" | "Admin" | "Member" | "Viewer",
     },
+    notifications: [
+      { id: "notification-welcome", recipientId: "ali", kind: "GENERAL", title: "Welcome to Taskline", message: "Your workspace is ready.", projectId: null, createdAt: "2026-12-01T10:00:00Z", readAt: null },
+      { id: "notification-budget", recipientId: "ali", kind: "BUDGET_ALERT", title: "Project budget configured", message: "Website redesign has a budget ready for expense tracking.", projectId: projects[0].id, createdAt: "2026-12-02T10:00:00Z", readAt: null },
+    ] as (S["AppNotification"] & { recipientId: string })[],
     comments: [
       {
         id: "comment-1",

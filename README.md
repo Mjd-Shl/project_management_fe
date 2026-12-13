@@ -122,3 +122,26 @@ Descriptions render through react-markdown with `skipHtml`, its default URL sani
 The provisional frontend contract/MSW now includes partial task metadata updates, task archive and workspace label list/create operations. These additions are mock integration scaffolding, not a claim that the backend supports them. Reconcile paths, field names and responses with the agreed backend contract before real integration. Archived tasks stay in the mock store but are excluded from task lists and project totals. Workspace label creation deduplicates names without regard to case. Existing move requests remain unchanged.
 
 Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.
+
+
+## TL-142 expense approvals and CSV export
+
+Run locally with `VITE_USE_MOCKS=true` and `VITE_MOCK_ROLE=Owner` or `Admin` to review expenses. `Member` and `Viewer` hide approval/rejection/export actions. Pending expenses offer Approve and an inline Reject form with a required reason. A successful API decision refreshes the list and project-wide budget totals without reloading the page. The Waiting for approval shortcut selects `status=PENDING` while preserving the other filters.
+
+Export CSV downloads the API response for the current status, category, date range, and logged-by filters, including all matching rows across pages. Changing filters cancels an in-progress download. The mock CSV writer quotes commas/newlines/quotes and escapes spreadsheet formulas. Export failures remain on the page and can be retried.
+
+The shared project header has a notifications bell. Budget alerts use the same notification feed, unread state, and read action as other notifications. The mock emits an alert when approvals cross 80% or 100% of the budget. Notifications refresh on visible-tab focus and after a review, with no background polling.
+
+**Backend integration is pending.** These are provisional frontend/MSW contract additions in the existing `openapi.yaml`, not implemented backend endpoints:
+
+| Operation | Endpoint |
+| --- | --- |
+| Approve | `POST /api/v1/expenses/{expenseId}/approve` |
+| Reject | `POST /api/v1/expenses/{expenseId}/reject`, body `{ reason }` (trimmed, 1 to 2,000 characters) |
+| CSV | `GET /api/v1/projects/{projectId}/expenses/export`, same filters as the list, returns `text/csv` |
+| Notifications | `GET /api/v1/notifications`, paginated |
+| Mark read | `POST /api/v1/notifications/{notificationId}/read` |
+
+The expense list additionally returns optional `meta.permissions: { canReview, canExport }` and rejected expenses expose `rejectionReason`. The frontend denies review/export when flags are absent; ordinary `canEdit` does not grant review permission. The real backend must derive these flags from workspace ownership/admin membership and independently enforce every review/export request. The mocks perform those checks and enforce pending-only decisions, required rejection reasons, archived-project read-only state, and notification ownership.
+
+`npm run test:expense-reviews` checks UI acceptance criteria, API permissions/persistence, filters, CSV escaping, and notification behavior. `npm test` runs the complete suite.
