@@ -10,6 +10,7 @@ import {
   vi,
 } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -126,6 +127,14 @@ describe("TL-122 task panel", () => {
       ),
     );
   });
+  it.each(["tasks?q=Audit", "calendar?month=2026-12"])("returns to the originating %s view", async view => {
+    window.history.replaceState({ usr: { taskReturnTo: `/projects/website-redesign/${view}` } }, "", "/projects/website-redesign/tasks/WEB-18");
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByLabelText("Title");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/projects/website-redesign/${view}`));
+  });
   it("closes a direct URL to the board and focuses a sensible fallback", async () => {
     const { user } = await show();
     await user.keyboard("{Escape}");
@@ -232,6 +241,27 @@ describe("TL-122 task panel", () => {
       /^javascript:/,
     );
   });
+  it("ignores delayed focus restoration from an earlier panel while editing a new panel", async () => {
+    const first = await show();
+    const callbacks: FrameRequestCallback[] = [];
+    const animationFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    first.unmount();
+    await waitFor(() => expect(callbacks.length).toBeGreaterThan(0));
+    animationFrame.mockRestore();
+    db.tasks[0].description = "Original description";
+    writes = [];
+    const { user } = await show();
+    const input = panel().getByLabelText("Markdown description");
+    await user.clear(input);
+    await act(async () => { callbacks.forEach(callback => callback(performance.now())); });
+    await user.type(input, "A complete replacement");
+    await user.click(panel().getByRole("button", { name: "Save description" }));
+    await waitFor(() => expect(db.tasks[0].description).toBe("A complete replacement"));
+    expect(writes.filter(item => item.method === "PATCH").map(item => item.body)).toEqual([{ description: "A complete replacement" }]);
+  });
   it("saves Markdown description separately", async () => {
     const { user } = await show();
     await user.clear(panel().getByLabelText("Markdown description"));
@@ -261,11 +291,11 @@ describe("TL-122 task panel", () => {
   });
   it("sets multiple assignees without removing existing metadata", async () => {
     const { user } = await show();
-    await user.click(panel().getByLabelText("Maya Khoury"));
+    await user.click(panel().getByRole("checkbox", { name: "Maya Khoury" }));
     await waitFor(() =>
       expect(db.tasks[0].assigneeIds).toEqual(["ali", "maya"]),
     );
-    await user.click(panel().getByLabelText("Ali Hammoud"));
+    await user.click(panel().getByRole("checkbox", { name: "Ali Hammoud" }));
     await waitFor(() => expect(db.tasks[0].assigneeIds).toEqual(["maya"]));
     expect(db.tasks[0].assigneeId).toBe("maya");
   });

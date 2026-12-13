@@ -1,3 +1,4 @@
+import TaskDiscussion from "./TaskDiscussion";
 import { useEffect, useRef, useState } from "react";
 import {
   useLocation,
@@ -48,19 +49,23 @@ export default function TaskPanelPage() {
   const boardPath = `/projects/${encodeURIComponent(projectId)}/board`;
   const requested = (location.state as { taskReturnTo?: unknown } | null)
     ?.taskReturnTo;
-  const returnTo =
-    typeof requested === "string" &&
-    (requested === boardPath ||
-      requested.startsWith(boardPath + "?") ||
-      requested.startsWith(boardPath + "#"))
-      ? requested
-      : boardPath;
+  const returnPaths = ["board", "tasks", "calendar"].map(view => `/projects/${encodeURIComponent(projectId)}/${view}`);
+  const returnTo = typeof requested === "string" && returnPaths.some(path =>
+    requested === path || requested.startsWith(path + "?") || requested.startsWith(path + "#"),
+  ) ? requested : boardPath;
   function close() {
     navigate(returnTo, { replace: true });
   }
   function restoreFocus(event: Event) {
     event.preventDefault();
     requestAnimationFrame(() => {
+      // A previous panel's delayed unmount callback must not interrupt a new view
+      // or blur an input in a newly opened dialog and trigger its autosave.
+      if (
+        window.location.pathname + window.location.search + window.location.hash !== returnTo ||
+        document.querySelector('[role="dialog"][data-state="open"]') ||
+        (document.activeElement !== document.body && document.activeElement?.isConnected)
+      ) return;
       const link = Array.from(
         document.querySelectorAll<HTMLAnchorElement>("a[data-task-card-id]"),
       ).find((item) => item.dataset.taskCardId === task?.id);
@@ -79,6 +84,13 @@ export default function TaskPanelPage() {
         if (!open) close();
       }}
       onCloseAutoFocus={restoreFocus}
+      onEscapeKeyDown={(event) => {
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.getAttribute("aria-expanded") === "true"
+        )
+          event.preventDefault();
+      }}
     >
       {board.loading ? (
         <div role="status" aria-label="Loading task">
@@ -98,12 +110,19 @@ export default function TaskPanelPage() {
           action={<Button onClick={close}>Back to board</Button>}
         />
       ) : (
-        <TaskEditor
-          key={task.id}
-          board={board}
-          task={task}
-          onArchived={close}
-        />
+        <>
+          <TaskEditor
+            key={"details-" + task.id}
+            board={board}
+            task={task}
+            onArchived={close}
+          />
+          <TaskDiscussion
+            key={"discussion-" + task.id}
+            taskId={task.id}
+            board={board}
+          />
+        </>
       )}
     </Drawer>
   );
