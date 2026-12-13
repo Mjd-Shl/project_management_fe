@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import {
   ChevronRight,
   Columns3,
@@ -14,6 +14,7 @@ import {
 import { AvatarGroup } from "../components/ui/AvatarGroup";
 import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
+import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import type { BoardData } from "../types/board";
 import { Badge } from "../components/ui/Badge";
 import { useMyTasks } from "../services/myTasksContext";
@@ -36,8 +37,14 @@ export default function BoardLayout({
 }) {
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
-  const myTasks = useMyTasks();
+  const { workspaceId: routeWorkspaceId } = useParams();
   const projectData = data && "project" in data ? data : null;
+  const workspaceId =
+    projectData?.workspace.id ?? data?.workspace.id ?? routeWorkspaceId;
+  const myTasks = useMyTasks(workspaceId);
+  const workspacePath = workspaceId
+    ? `/w/${encodeURIComponent(workspaceId)}`
+    : "/";
   const sidebar = (
     <div className="flex h-full flex-col bg-nav text-nav-ink">
       <Link
@@ -47,12 +54,15 @@ export default function BoardLayout({
         <img src={logo} alt="" width={28} height={28} />
         TASKLINE
       </Link>
-      <div className="mx-3 mb-4 rounded-menu bg-nav-2 px-3 py-2 text-sm font-semibold">
-        {data?.workspace.name ?? "Workspace"}
+      <div className="mx-3 mb-4">
+        <WorkspaceSwitcher
+          currentId={workspaceId ?? ""}
+          currentName={data?.workspace.name}
+        />
       </div>
       <nav aria-label="Workspace navigation" className="px-3">
         <NavLink
-          to="/my-tasks"
+          to={workspaceId ? `${workspacePath}/my-tasks` : "/"}
           onClick={() => setMenu(false)}
           className={({ isActive }) =>
             `flex h-9 items-center gap-2 rounded-control px-3 text-sm ${isActive ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`
@@ -60,7 +70,9 @@ export default function BoardLayout({
         >
           <ListTodo size={16} />
           <span>My Tasks</span>
-          {myTasks.data && myTasks.overdueAndTodayCount > 0 && (
+          {!myTasks.loading &&
+            myTasks.data &&
+            myTasks.overdueAndTodayCount > 0 && (
             <Badge
               variant="neutral"
               data-testid="my-tasks-overdue-count"
@@ -72,7 +84,7 @@ export default function BoardLayout({
           )}
         </NavLink>
         <Link
-          to="/"
+          to={workspacePath}
           onClick={() => setMenu(false)}
           className="flex h-9 items-center gap-2 rounded-control px-3 text-sm hover:bg-nav-2"
         >
@@ -130,7 +142,7 @@ export default function BoardLayout({
             aria-label="Breadcrumbs"
             className="flex min-w-0 items-center gap-2 text-sm text-ink-3"
           >
-            <Link to="/">Projects</Link>
+            <Link to={workspacePath}>Projects</Link>
             {view !== "My Tasks" && (
               <>
                 <ChevronRight size={14} />

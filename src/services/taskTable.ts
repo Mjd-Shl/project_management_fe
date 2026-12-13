@@ -53,8 +53,12 @@ export function taskDetailsPath(projectId: string, reference: string) {
   return `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(reference)}`;
 }
 
-export function notifyTaskDataChanged() {
-  window.dispatchEvent(new Event(TASKS_CHANGED_EVENT));
+export function notifyTaskDataChanged(workspaceId?: string) {
+  window.dispatchEvent(
+    new CustomEvent(TASKS_CHANGED_EVENT, {
+      detail: workspaceId ? { workspaceId } : undefined,
+    }),
+  );
 }
 
 export function taskStatus(column: BoardColumn | undefined): {

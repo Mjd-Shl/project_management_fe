@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -112,7 +113,8 @@ function TaskGroup({
 }
 
 export default function MyTasksPage() {
-  const myTasks = useMyTasks();
+  const { workspaceId = "" } = useParams();
+  const myTasks = useMyTasks(workspaceId);
   const { data } = myTasks;
   const today = boardToday();
   const groups = useMemo(

@@ -1,54 +1,44 @@
-import { useEffect } from 'react'
-import { X } from 'lucide-react'
+import { useState } from 'react'
 import type { Project, ProjectValues, WorkspaceMember } from '../types/apiTypes'
 import { ProjectForm } from './ProjectForm'
+import { Modal } from './ui/Modal'
 
 type ProjectDialogProps = {
   project: Project | null
   members: WorkspaceMember[]
+  opener: HTMLElement | null
   onClose: () => void
   onSubmit: (values: ProjectValues) => Promise<void>
 }
 
-export function ProjectDialog({ project, members, onClose, onSubmit }: ProjectDialogProps) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+export function ProjectDialog({ project, members, opener, onClose, onSubmit }: ProjectDialogProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   return (
-    <div
-      className="dialog-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open && !isSubmitting) onClose()
       }}
+      title={project ? 'Edit project' : 'Create a project'}
+      eyebrow={project ? 'PROJECT SETTINGS' : 'NEW WORKSPACE PROJECT'}
+      closeLabel="Close dialog"
+      closeDisabled={isSubmitting}
+      restoreFocusTo={opener}
+      size="md"
+      className="project-dialog"
+      overlayClassName="dialog-backdrop"
+      headerClassName="dialog-header"
+      contentClassName="!gap-0 !overflow-visible !p-0"
     >
-      <section
-        className="project-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="project-dialog-title"
-      >
-        <header className="dialog-header">
-          <div>
-            <p className="eyebrow">{project ? 'PROJECT SETTINGS' : 'NEW WORKSPACE PROJECT'}</p>
-            <h2 id="project-dialog-title">{project ? 'Edit project' : 'Create a project'}</h2>
-          </div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Close dialog">
-            <X size={19} />
-          </button>
-        </header>
-        <ProjectForm
-          key={project?.id ?? 'new'}
-          project={project}
-          members={members}
-          onSubmit={onSubmit}
-          onCancel={onClose}
-        />
-      </section>
-    </div>
+      <ProjectForm
+        key={project?.id ?? 'new'}
+        project={project}
+        members={members}
+        onSubmit={onSubmit}
+        onCancel={onClose}
+        onSubmittingChange={setIsSubmitting}
+      />
+    </Modal>
   )
 }

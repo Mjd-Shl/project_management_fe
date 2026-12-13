@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+} from "react";
+import { countOverdueAndToday } from "./myTasks";
 import type { MyTasksData } from "./myTasks";
 
 export type MyTasksState = {
@@ -8,10 +15,10 @@ export type MyTasksState = {
   pendingTaskIds: Set<string>;
 };
 
-export type MyTasksContextValue = MyTasksState & {
-  overdueAndTodayCount: number;
-  load: (force?: boolean) => Promise<void>;
-  completeTask: (taskId: string) => Promise<void>;
+export type MyTasksContextValue = {
+  states: Record<string, MyTasksState>;
+  load: (workspaceId: string, force?: boolean) => Promise<void>;
+  completeTask: (workspaceId: string, taskId: string) => Promise<void>;
 };
 
 export const initialMyTasksState: MyTasksState = {
@@ -22,22 +29,51 @@ export const initialMyTasksState: MyTasksState = {
 };
 
 const emptyContext: MyTasksContextValue = {
-  ...initialMyTasksState,
-  overdueAndTodayCount: 0,
+  states: {},
   load: async () => {},
   completeTask: async () => {
     throw new Error("My Tasks is not available outside its provider.");
   },
 };
 
-export const MyTasksContext =
-  createContext<MyTasksContextValue | null>(null);
+export const MyTasksContext = createContext<MyTasksContextValue>(emptyContext);
 
-export function useMyTasks() {
-  const context = useContext(MyTasksContext);
-  const load = context?.load;
+export function useMyTasks(workspaceId?: string) {
+  const { states, load: loadWorkspace, completeTask: completeWorkspaceTask } =
+    useContext(MyTasksContext);
+  const load = useCallback(
+    (force = false) =>
+      workspaceId ? loadWorkspace(workspaceId, force) : Promise.resolve(),
+    [loadWorkspace, workspaceId],
+  );
+  const completeTask = useCallback(
+    (taskId: string) => {
+      if (!workspaceId)
+        return Promise.reject(
+          new Error("My Tasks is not available without a workspace."),
+        );
+      return completeWorkspaceTask(workspaceId, taskId);
+    },
+    [completeWorkspaceTask, workspaceId],
+  );
   useEffect(() => {
-    if (load) void load();
-  }, [load]);
-  return context ?? emptyContext;
+    if (workspaceId) void load();
+  }, [load, workspaceId]);
+  const state = workspaceId ? states[workspaceId] : undefined;
+  return useMemo(
+    () => {
+      const current =
+        state ??
+        (workspaceId
+          ? initialMyTasksState
+          : { ...initialMyTasksState, loading: false });
+      return {
+        ...current,
+        overdueAndTodayCount: countOverdueAndToday(current.data?.tasks ?? []),
+        load,
+        completeTask,
+      };
+    },
+    [completeTask, load, state, workspaceId],
+  );
 }

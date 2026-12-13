@@ -1,5 +1,4 @@
-import { api, workspaceId } from "../apis";
-import { ApiError } from "../apis/client";
+import { api } from "../apis";
 import type { components } from "../apis/schema";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
 import type { TaskTableQuery } from "./taskTable";
@@ -88,7 +87,10 @@ export async function loadBoardTasks(
     if (page >= result.meta.totalPages) return rows;
   }
 }
-export async function loadWorkspaceProjects(signal?: AbortSignal) {
+export async function loadWorkspaceProjects(
+  workspaceId: string,
+  signal?: AbortSignal,
+) {
   const projects: BoardData["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {
@@ -123,14 +125,15 @@ export async function loadBoard(
   signal?: AbortSignal,
   taskQuery?: TaskTableQuery,
 ): Promise<BoardData> {
-  const { projects, canEdit } = await loadWorkspaceProjects(signal);
-  const project = projects.find((item) => item.id === projectId);
-  if (!project)
-    throw new ApiError(404, {
-      code: "NOT_FOUND",
-      message: "Project not found.",
-    });
-  const [workspace, columns, tasks] = await Promise.all([
+  const project = (
+    await api.request("/api/v1/projects/{projectId}", "get", {
+      params: { projectId },
+      signal,
+    })
+  ).data;
+  const workspaceId = project.workspaceId;
+  const [{ projects, canEdit }, workspace, columns, tasks] = await Promise.all([
+    loadWorkspaceProjects(workspaceId, signal),
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },
       signal,

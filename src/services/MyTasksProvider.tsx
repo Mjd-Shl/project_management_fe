@@ -1,17 +1,7 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { moveBoardTask } from "./boardApi";
-import {
-  countOverdueAndToday,
-  loadMyTasks,
-  sortMyTasks,
-} from "./myTasks";
+import { loadMyTasks, sortMyTasks } from "./myTasks";
 import { notifyTaskDataChanged, TASKS_CHANGED_EVENT } from "./taskTable";
 import {
   MyTasksContext,
@@ -22,36 +12,59 @@ import type {
   MyTasksState,
 } from "./myTasksContext";
 
-export function MyTasksProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(initialMyTasksState);
-  const stateRef = useRef(state);
-  const generation = useRef(0);
-  const mounted = useRef(false);
-  const request = useRef<{
-    controller: AbortController;
-    promise: Promise<void>;
-  } | null>(null);
+type Request = {
+  controller: AbortController;
+  promise: Promise<void>;
+};
 
-  const update = useCallback((change: (current: MyTasksState) => MyTasksState) => {
-    const next = change(stateRef.current);
-    stateRef.current = next;
-    setState(next);
-  }, []);
+export function MyTasksProvider({ children }: { children: ReactNode }) {
+  const [states, setStates] = useState<Record<string, MyTasksState>>({});
+  const statesRef = useRef(states);
+  const generations = useRef(new Map<string, number>());
+  const requests = useRef(new Map<string, Request>());
+  const mounted = useRef(false);
+
+  const update = useCallback(
+    (
+      workspaceId: string,
+      change: (current: MyTasksState) => MyTasksState,
+    ) => {
+      const next = {
+        ...statesRef.current,
+        [workspaceId]: change(
+          statesRef.current[workspaceId] ?? initialMyTasksState,
+        ),
+      };
+      statesRef.current = next;
+      setStates(next);
+    },
+    [],
+  );
 
   const load = useCallback(
-    (force = false) => {
-      if (!force && stateRef.current.data) return Promise.resolve();
-      if (!force && request.current) return request.current.promise;
-      request.current?.controller.abort();
+    (workspaceId: string, force = false) => {
+      const current = statesRef.current[workspaceId];
+      if (!force && current?.data) return Promise.resolve();
+      const pending = requests.current.get(workspaceId);
+      if (!force && pending) return pending.promise;
+      pending?.controller.abort();
 
-      const version = ++generation.current;
+      const version = (generations.current.get(workspaceId) ?? 0) + 1;
+      generations.current.set(workspaceId, version);
       const controller = new AbortController();
-      update((current) => ({ ...current, loading: true, error: "" }));
-      const promise = loadMyTasks(controller.signal)
+      update(workspaceId, (value) => ({
+        ...value,
+        loading: true,
+        error: "",
+      }));
+      const promise = loadMyTasks(workspaceId, controller.signal)
         .then((data) => {
-          if (generation.current === version && mounted.current)
-            update((current) => ({
-              ...current,
+          if (
+            generations.current.get(workspaceId) === version &&
+            mounted.current
+          )
+            update(workspaceId, (value) => ({
+              ...value,
               data,
               loading: false,
               error: "",
@@ -59,12 +72,12 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
         })
         .catch((error: unknown) => {
           if (
-            generation.current === version &&
+            generations.current.get(workspaceId) === version &&
             mounted.current &&
             !controller.signal.aborted
           )
-            update((current) => ({
-              ...current,
+            update(workspaceId, (value) => ({
+              ...value,
               loading: false,
               error:
                 error instanceof Error
@@ -73,18 +86,19 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
             }));
         })
         .finally(() => {
-          if (generation.current === version) request.current = null;
+          if (generations.current.get(workspaceId) === version)
+            requests.current.delete(workspaceId);
         });
-      request.current = { controller, promise };
+      requests.current.set(workspaceId, { controller, promise });
       return promise;
     },
     [update],
   );
 
   const completeTask = useCallback(
-    async (taskId: string) => {
-      const current = stateRef.current;
-      const item = current.data?.tasks.find(
+    async (workspaceId: string, taskId: string) => {
+      const current = statesRef.current[workspaceId];
+      const item = current?.data?.tasks.find(
         (candidate) => candidate.task.id === taskId,
       );
       if (!item) return;
@@ -92,7 +106,7 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
         throw new Error("This task cannot be completed in its current project.");
       if (current.pendingTaskIds.has(taskId)) return;
 
-      update((value) => {
+      update(workspaceId, (value) => {
         const pendingTaskIds = new Set(value.pendingTaskIds);
         pendingTaskIds.add(taskId);
         return {
@@ -111,10 +125,10 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
 
       try {
         await moveBoardTask(taskId, item.doneColumnId);
-        if (mounted.current) notifyTaskDataChanged();
+        if (mounted.current) notifyTaskDataChanged(workspaceId);
       } catch (error) {
         if (mounted.current)
-          update((value) => {
+          update(workspaceId, (value) => {
             const pendingTaskIds = new Set(value.pendingTaskIds);
             pendingTaskIds.delete(taskId);
             return {
@@ -133,7 +147,7 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
           : new Error("Could not complete task.");
       } finally {
         if (mounted.current)
-          update((value) => {
+          update(workspaceId, (value) => {
             if (!value.pendingTaskIds.has(taskId)) return value;
             const pendingTaskIds = new Set(value.pendingTaskIds);
             pendingTaskIds.delete(taskId);
@@ -146,33 +160,45 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     mounted.current = true;
-    const onTasksChanged = () => void load(true);
+    const activeRequests = requests.current;
+    const onTasksChanged = (event: Event) => {
+      const workspaceId = (
+        event as CustomEvent<{ workspaceId?: string } | undefined>
+      ).detail?.workspaceId;
+      const workspaceIds = workspaceId
+        ? [workspaceId]
+        : Object.keys(statesRef.current);
+      for (const id of workspaceIds) void load(id, true);
+    };
     const onSignOut = () => {
-      request.current?.controller.abort();
-      request.current = null;
-      generation.current++;
-      update(() => ({ ...initialMyTasksState, loading: false }));
+      for (const request of activeRequests.values())
+        request.controller.abort();
+      activeRequests.clear();
+      generations.current.clear();
+      statesRef.current = {};
+      setStates({});
     };
     window.addEventListener(TASKS_CHANGED_EVENT, onTasksChanged);
     window.addEventListener("auth:signout", onSignOut);
     return () => {
       mounted.current = false;
-      request.current?.controller.abort();
-      request.current = null;
+      for (const request of activeRequests.values())
+        request.controller.abort();
+      activeRequests.clear();
       window.removeEventListener(TASKS_CHANGED_EVENT, onTasksChanged);
       window.removeEventListener("auth:signout", onSignOut);
     };
-  }, [load, update]);
+  }, [load]);
 
   const value = useMemo(
-    () => ({
-      ...state,
-      overdueAndTodayCount: countOverdueAndToday(state.data?.tasks ?? []),
-      load,
-      completeTask,
-    }),
-    [completeTask, load, state],
-  ) satisfies MyTasksContextValue;
+    () =>
+      ({
+        states,
+        load,
+        completeTask,
+      }) satisfies MyTasksContextValue,
+    [completeTask, load, states],
+  );
 
   return (
     <MyTasksContext.Provider value={value}>{children}</MyTasksContext.Provider>

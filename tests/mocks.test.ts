@@ -26,7 +26,7 @@ beforeEach(() => resetDb());
 afterEach(() => server.resetHandlers());
 const project = {
   name: "Client portal",
-  key: "PORTAL",
+  key: "PORT",
   color: "#6965db",
   description: "Client hub",
   memberIds: ["ali"],
@@ -60,8 +60,14 @@ receiptBody.append(
   "file",
   new File(["%PDF-1.7"], "receipt.pdf", { type: "application/pdf" }),
 );
+const attachmentBody = new FormData();
+attachmentBody.append(
+  "file",
+  new File(["%PDF-1.7"], "brief.pdf", { type: "application/pdf" }),
+);
 const fixtures: {
   method: string;
+  expectedStatus?: number;
   path: string;
   body?: unknown;
   setup?: () => void;
@@ -74,9 +80,56 @@ const fixtures: {
   { method: "POST", path: "/auth/refresh" },
   { method: "POST", path: "/auth/logout" },
   { method: "GET", path: "/me" },
+  {
+    method: "PATCH",
+    path: "/comments/comment-1",
+    body: { body: "Updated" },
+    setup: () => {
+      db.session.userId = "maya";
+    },
+  },
+  {
+    method: "DELETE",
+    path: "/comments/comment-1",
+    setup: () => {
+      db.session.userId = "maya";
+    },
+  },
+  { method: "GET", path: "/tasks/task-1/activity" },
+  { method: "GET", path: "/tasks/task-1/attachments" },
+  { method: "POST", path: "/tasks/task-1/attachments", body: attachmentBody },
+  {
+    method: "GET",
+    path: "/attachments/attachment-1/file",
+    setup: () => {
+      db.attachments.push({
+        id: "attachment-1",
+        taskId: "task-1",
+        name: "brief.pdf",
+        mimeType: "application/pdf",
+        size: 8,
+        createdAt: new Date().toISOString(),
+        createdById: "ali",
+      });
+      db.attachmentFiles.set("attachment-1", {
+        bytes: Array.from(new TextEncoder().encode("%PDF-1.7")),
+        mimeType: "application/pdf",
+      });
+    },
+  },
+
   { method: "GET", path: "/workspaces" },
+  { method: "POST", path: "/workspaces", body: { name: "Field Notes" } },
   { method: "GET", path: workspace },
+  { method: "PATCH", path: workspace, body: { name: "Atlas Studio Co" } },
+  { method: "DELETE", path: workspace },
   { method: "GET", path: workspace + "/members" },
+  {
+    method: "POST",
+    path: workspace + "/invitations",
+    body: { email: "sara@atlas.studio", role: "MEMBER" },
+    expectedStatus: 201,
+  },
   { method: "GET", path: workspace + "/projects" },
   { method: "POST", path: workspace + "/projects", body: project },
   { method: "GET", path: projectPath },
@@ -137,6 +190,13 @@ const fixtures: {
   { method: "DELETE", path: "/expenses/expense-1" },
   { method: "GET", path: projectPath + "/budget" },
   { method: "PUT", path: projectPath + "/budget", body: budget },
+  { method: "GET", path: workspace + "/labels" },
+  {
+    method: "POST",
+    path: workspace + "/labels",
+    body: { name: "Accessibility" },
+  },
+  { method: "POST", path: "/tasks/task-1/archive", expectedStatus: 200 },
 ];
 
 describe("contract operation coverage", () => {
@@ -180,17 +240,21 @@ describe("contract operation coverage", () => {
         fixture.body,
       );
       expect(response.status).toBe(
-        fixture.method === "DELETE" ||
+        fixture.expectedStatus ??
+          (fixture.method === "DELETE" ||
           fixture.path.endsWith("/columns/order") ||
           /\/(archive|restore|logout)$/.test(fixture.path)
-          ? 204
-          : 200,
+            ? 204
+            : 200),
       );
       if (response.status === 204) {
         expect(await response.text()).toBe("");
         return;
       }
-      if (fixture.method === "GET" && fixture.path.endsWith("/receipt")) {
+      if (
+        fixture.method === "GET" &&
+        (fixture.path.endsWith("/receipt") || fixture.path.endsWith("/file"))
+      ) {
         expect(response.headers.get("Content-Type")).toBe("application/pdf");
         expect(await response.text()).toBe("%PDF-1.7");
         return;
@@ -272,6 +336,9 @@ describe("real refusals and validation", () => {
   });
   it.each([
     ["/workspaces/missing", "GET"],
+    ["/workspaces/missing", "PATCH"],
+    ["/workspaces/missing", "DELETE"],
+    ["/workspaces/missing/invitations", "POST"],
     ["/workspaces/missing/members", "GET"],
     ["/workspaces/missing/projects", "GET"],
     ["/workspaces/missing/projects", "POST"],
@@ -306,6 +373,7 @@ describe("real refusals and validation", () => {
   it.each(
     fixtures.filter((f) => f.body !== undefined && !f.path.endsWith("/login")),
   )("rejects invalid input for $method $path", async (fixture) => {
+    fixture.setup?.();
     const response = await request(fixture.path, fixture.method, {});
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
@@ -334,6 +402,19 @@ describe("real refusals and validation", () => {
       key: "WEB",
     });
     expect(response.status).toBe(409);
+  });
+  it("allows updating a project with a legacy key without changing the key", async () => {
+    db.projects[0].key = "old_123";
+    const response = await request(projectPath, "PATCH", {
+      ...project,
+      key: "old_123",
+      name: "Updated client portal",
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toMatchObject({
+      key: "old_123",
+      name: "Updated client portal",
+    });
   });
   it("rejects unknown project members, task assignees and target columns", async () => {
     expect(

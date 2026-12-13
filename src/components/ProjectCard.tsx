@@ -1,13 +1,15 @@
 import { Archive, ArrowUpRight, Pencil } from 'lucide-react'
 import type { Project } from '../types/apiTypes'
 import { Link } from 'react-router-dom'
-import { MemberAvatar } from './ProjectForm'
+import { Avatar } from './ui/Avatar'
+import { IconButton } from './ui/IconButton'
 
 type ProjectCardProps = {
   project: Project
   canEdit: boolean
   canArchive: boolean
-  onEdit: (project: Project) => void
+  isBusy: boolean
+  onEdit: (project: Project, opener: HTMLElement) => void
   onArchive: (project: Project) => void
 }
 
@@ -15,6 +17,7 @@ export function ProjectCard({
   project,
   canEdit,
   canArchive,
+  isBusy,
   onEdit,
   onArchive,
 }: ProjectCardProps) {
@@ -28,26 +31,29 @@ export function ProjectCard({
         {(canEdit || canArchive) && !project.archived && (
           <div className="card-actions">
             {canEdit && (
-              <button
+              <IconButton
                 type="button"
                 className="icon-button"
-                aria-label={`Edit ${project.name}`}
+                size="sm"
+                variant="ghost"
+                icon={<Pencil size={16} />}
+                label={`Edit ${project.name}`}
                 title="Edit project"
-                onClick={() => onEdit(project)}
-              >
-                <Pencil size={16} />
-              </button>
+                onClick={(event) => onEdit(project, event.currentTarget)}
+              />
             )}
             {canArchive && (
-              <button
+              <IconButton
                 type="button"
                 className="icon-button"
-                aria-label={`Archive ${project.name}`}
+                size="sm"
+                variant="ghost"
+                icon={<Archive size={16} />}
+                label={`Archive ${project.name}`}
                 title="Archive project"
+                disabled={isBusy}
                 onClick={() => onArchive(project)}
-              >
-                <Archive size={16} />
-              </button>
+              />
             )}
           </div>
         )}
@@ -81,7 +87,12 @@ export function ProjectCard({
         <div className="avatar-stack" aria-label={`${project.members.length} project members`}>
           {project.members.slice(0, 4).map((member) => (
             <span key={member.id} title={member.name}>
-              <MemberAvatar member={member} size="small" />
+            <Avatar
+              name={member.name}
+              src={member.avatarUrl ?? undefined}
+              size="md"
+              className="avatar avatar-small"
+            />
             </span>
           ))}
           {project.members.length > 4 && (

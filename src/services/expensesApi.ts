@@ -1,4 +1,4 @@
-import { api, workspaceId } from "../apis";
+import { api } from "../apis";
 import { ApiError } from "../apis/client";
 import type { components } from "../apis/schema";
 import type { ProjectShellData } from "../layout/BoardLayout";
@@ -34,6 +34,14 @@ export async function loadExpenseContext(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<ExpenseContext> {
+  // Resolve the workspace from the project itself; see loadBoard.
+  const project = (
+    await api.request("/api/v1/projects/{projectId}", "get", {
+      params: { projectId },
+      signal,
+    })
+  ).data;
+  const workspaceId = project.workspaceId;
   const projects: ExpenseContext["projects"] = [];
   let canEdit: boolean;
   for (let page = 1; ; page++) {
@@ -46,8 +54,6 @@ export async function loadExpenseContext(
     canEdit = result.meta.permissions.canEdit;
     if (page >= result.meta.totalPages) break;
   }
-  const project = projects.find((item) => item.id === projectId);
-  if (!project) throw new Error("Project not found.");
   const [workspace, user, budget] = await Promise.all([
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },

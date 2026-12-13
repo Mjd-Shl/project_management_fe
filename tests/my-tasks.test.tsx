@@ -12,10 +12,11 @@ import {
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Toast } from "../src/components/ui/Toast";
 import { handlers } from "../src/apis/mocks/handlers";
 import { db, resetDb } from "../src/apis/mocks/db";
+import App from "../src/App";
 import MyTasksPage from "../src/pages/MyTasksPage";
 import { TaskDetailsPlaceholder } from "../src/pages/project/TaskTablePage";
 import { boardToday } from "../src/services/boardApi";
@@ -30,7 +31,6 @@ vi.mock("../src/apis", async () => {
       baseUrl: "http://localhost",
       fetch: (input, init) => globalThis.fetch(input, init),
     }),
-    workspaceId: "atlas-studio",
   };
 });
 
@@ -55,6 +55,7 @@ function addDays(date: string, days: number) {
 function addProject() {
   const project = {
     id: "brand-campaign",
+    workspaceId: "atlas-studio",
     name: "Brand campaign",
     key: "BRAND",
     color: "#6965db",
@@ -170,6 +171,44 @@ function seedMyTasks() {
   });
 }
 
+function addOtherWorkspaceTask() {
+  const project = {
+    id: "nimbus-planning",
+    workspaceId: "nimbus-field",
+    name: "Nimbus planning",
+    key: "NIM",
+    color: "#6965db",
+    description: "Nimbus workspace tasks.",
+    members: db.members,
+    archived: false,
+  };
+  db.projects.push(project);
+  db.columns.push(
+    {
+      id: "nimbus-todo",
+      projectId: project.id,
+      name: "In progress",
+      position: 0,
+      isDone: false,
+    },
+    {
+      id: "nimbus-done",
+      projectId: project.id,
+      name: "Done",
+      position: 1,
+      isDone: true,
+    },
+  );
+  addTask({
+    id: "nimbus-task",
+    projectId: project.id,
+    columnId: "nimbus-todo",
+    title: "Nimbus-only task",
+    dueDate: boardToday(),
+    reference: "NIM-1",
+  });
+}
+
 function LocationProbe() {
   const location = useLocation();
   return (
@@ -180,13 +219,17 @@ function LocationProbe() {
   );
 }
 
-function show() {
+function show(path = "/w/atlas-studio/my-tasks") {
   const user = userEvent.setup();
   render(
-    <MemoryRouter initialEntries={["/my-tasks"]}>
+    <MemoryRouter initialEntries={[path]}>
       <MyTasksProvider>
+        <Link to="/w/nimbus-field/my-tasks">Switch workspace</Link>
         <Routes>
-          <Route path="/my-tasks" element={<MyTasksPage />} />
+          <Route
+            path="/w/:workspaceId/my-tasks"
+            element={<MyTasksPage />}
+          />
           <Route
             path="/projects/:projectId/tasks/:reference"
             element={
@@ -197,6 +240,7 @@ function show() {
             }
           />
         </Routes>
+        <Link to="/w/atlas-studio/my-tasks">Return to Atlas</Link>
         <Toast />
       </MyTasksProvider>
     </MemoryRouter>,
@@ -297,6 +341,24 @@ describe("My Tasks", () => {
     );
   });
 
+  it("integrates with the workspace route and opens the real task panel", async () => {
+    window.history.replaceState({}, "", "/w/atlas-studio/my-tasks");
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+    await user.click(
+      screen.getByRole("link", {
+        name: "Open task BRAND-1: Second project task",
+      }),
+    );
+
+    await screen.findByRole("dialog");
+    expect(window.location.pathname).toBe(
+      "/projects/brand-campaign/tasks/BRAND-1",
+    );
+  });
+
   it("refreshes the sidebar count when task data changes elsewhere", async () => {
     show();
     await screen.findByRole("heading", { name: "Overdue (1)" });
@@ -365,6 +427,24 @@ describe("My Tasks", () => {
 
     expect(await screen.findByText("You're all caught up")).toBeTruthy();
     expect(screen.queryByTestId("my-tasks-overdue-count")).toBeNull();
+  });
+
+  it("switches workspace task caches without showing another workspace's tasks", async () => {
+    addOtherWorkspaceTask();
+    const user = show();
+    await screen.findByRole("heading", { name: "Overdue (1)" });
+    expect(requestCount("/api/v1/me")).toBe(1);
+
+    await user.click(screen.getByRole("link", { name: "Switch workspace" }));
+    expect(await screen.findByText("Nimbus-only task")).toBeTruthy();
+    expect(screen.queryByText("Overdue task")).toBeNull();
+    expect(screen.getByTestId("my-tasks-overdue-count").textContent).toBe("1");
+    expect(requestCount("/api/v1/me")).toBe(2);
+
+    await user.click(screen.getByRole("link", { name: "Return to Atlas" }));
+    expect(await screen.findByText("Overdue task")).toBeTruthy();
+    expect(screen.queryByText("Nimbus-only task")).toBeNull();
+    expect(requestCount("/api/v1/me")).toBe(2);
   });
 
   it("shows loading, retryable API error, and friendly empty states", async () => {

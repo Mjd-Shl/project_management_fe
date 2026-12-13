@@ -1,4 +1,4 @@
-import { api, workspaceId } from "../apis";
+import { api } from "../apis";
 import type { components } from "../apis/schema";
 import type { BoardColumn, BoardTask } from "../types/board";
 import {
@@ -70,10 +70,13 @@ export function taskMoveAffectsMyTasks(
   );
 }
 
-export async function loadMyTasks(signal?: AbortSignal): Promise<MyTasksData> {
+export async function loadMyTasks(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<MyTasksData> {
   const [userResult, projectResult, workspaceResult] = await Promise.all([
     api.request("/api/v1/me", "get", { signal }),
-    loadWorkspaceProjects(signal),
+    loadWorkspaceProjects(workspaceId, signal),
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },
       signal,

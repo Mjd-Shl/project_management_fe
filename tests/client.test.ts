@@ -313,6 +313,19 @@ describe("typed API client", () => {
       search: "design & UX",
     });
   });
+
+  it("passes request abort signals to the transport", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(success());
+    const api = createApiClient({ fetch: fetcher });
+    const controller = new AbortController();
+
+    await api.request(path, "get", {
+      ...options,
+      signal: controller.signal,
+    });
+
+    expect(fetcher.mock.calls[0][1]?.signal).toBe(controller.signal);
+  });
 });
 
 it("sends FormData without a JSON content type or serialization", async () => {
