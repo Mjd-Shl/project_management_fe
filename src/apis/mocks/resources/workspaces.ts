@@ -55,8 +55,11 @@ export const workspaceHandlers = [
     const workspace = requireWorkspace(String(params.workspaceId))
     if (workspace.role !== 'OWNER' && workspace.role !== 'ADMIN') refuse(403, 'FORBIDDEN', 'Only owners and admins can invite people.')
     const { email, role } = await body(request, invitationInput)
-    const invitation = db.invitations.find(row => row.workspaceId === workspace.id && row.email === email)
-      ?? db.invitations[db.invitations.push({ workspaceId: workspace.id, email, role }) - 1]
-    return created({ email: invitation.email, role: invitation.role })
+    // The backend answers 409 when this person has already been invited.
+    if (db.invitations.some(row => row.workspaceId === workspace.id && row.email === email)) {
+      refuse(409, 'CONFLICT', 'This person has already been invited.')
+    }
+    db.invitations.push({ workspaceId: workspace.id, email, role })
+    return created({ email, role })
   }),
 ]

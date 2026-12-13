@@ -154,12 +154,12 @@ describe("invitations", () => {
       email: "sara@example.com",
       role: "MEMBER",
     });
-    // Inviting the same address again stays idempotent in the mock.
+    // Inviting the same address again conflicts, like the real API.
     const repeat = await request("/workspaces/atlas-studio/invitations", "POST", {
       email: "sara@example.com",
       role: "MEMBER",
     });
-    expect(repeat.status).toBe(201);
+    expect(repeat.status).toBe(409);
     await request("/workspaces/atlas-studio/invitations", "POST", {
       email: "omar@example.com",
       role: "MEMBER",

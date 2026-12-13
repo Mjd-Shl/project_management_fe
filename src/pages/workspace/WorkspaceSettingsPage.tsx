@@ -2,9 +2,10 @@ import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Compass, TriangleAlert } from "lucide-react";
+import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "lucide-react";
 import { ApiError } from "../../apis/client";
 import { useWorkspaces } from "../../services/workspaceContext";
+import { WorkspaceSwitcher } from "../../components/WorkspaceSwitcher";
 import { deleteWorkspace, renameWorkspace } from "../../services/workspacesApi";
 import { can, roleLabel } from "../../services/workspaceRoles";
 import { Badge } from "../../components/ui/Badge";
@@ -19,18 +20,47 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
-function SettingsShell({ workspaceId, children }: { workspaceId: string; children: ReactNode }) {
+/** The settings page shares the app shell: the same sidebar (with the
+ *  workspace switcher) as the rest of the app, plus a breadcrumb topbar. */
+function SettingsShell({
+  workspaceId,
+  workspaceName,
+  children,
+}: {
+  workspaceId: string;
+  workspaceName?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="min-h-dvh bg-canvas">
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:py-10">
-        <Link
-          to={`/w/${encodeURIComponent(workspaceId)}`}
-          className="inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink"
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          Back to projects
-        </Link>
-        {children}
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#" aria-label="Aforium home">
+          <span className="brand-mark">a</span>
+          <span>aforium</span>
+        </a>
+        <WorkspaceSwitcher currentId={workspaceId} currentName={workspaceName} />
+        <div className="nav-caption">WORKSPACE</div>
+        <nav className="primary-nav" aria-label="Workspace navigation">
+          <Link className="nav-item" to={`/w/${encodeURIComponent(workspaceId)}`}>
+            <FolderKanban size={18} /> Projects
+          </Link>
+          <span className="nav-item" aria-current="page">
+            <SettingsIcon size={18} /> Settings
+          </span>
+        </nav>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <span>{workspaceName ?? "Workspace"}</span>
+            <span className="crumb-slash">/</span>
+            <strong>Settings</strong>
+          </div>
+        </header>
+        <section className="page-content">
+          <div className="mx-auto w-full max-w-xl">{children}</div>
+        </section>
       </main>
     </div>
   );
@@ -182,8 +212,8 @@ export default function WorkspaceSettingsPage() {
   const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
 
   return (
-    <SettingsShell workspaceId={workspaceId}>
-      <header className="mt-5 flex flex-wrap items-center gap-3">
+    <SettingsShell workspaceId={workspaceId} workspaceName={workspace?.name}>
+      <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-[-.02em]">Workspace settings</h1>
         {workspace && workspace.role && (
           <Badge variant="neutral">{roleLabel(workspace.role)}</Badge>
