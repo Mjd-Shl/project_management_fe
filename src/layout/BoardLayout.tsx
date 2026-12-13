@@ -14,6 +14,7 @@ import { AvatarGroup } from "../components/ui/AvatarGroup";
 import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
 import type { BoardData } from "../types/board";
+import GlobalSearchTrigger from "../components/GlobalSearchTrigger";
 import logo from "../assets/taskline-logo.svg";
 
 // Shared project shell from the merged board implementation. No unmerged layouts are imported.
@@ -110,6 +111,7 @@ export default function BoardLayout({
             <b className="font-semibold text-ink">{view}</b>
           </nav>
           <span className="flex-1" />
+          <GlobalSearchTrigger />
           {data && (
             <span className="text-cap text-ink-3">
               {data.canEdit ? "Member" : "Read-only"}

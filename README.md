@@ -122,3 +122,16 @@ Descriptions render through react-markdown with `skipHtml`, its default URL sani
 The provisional frontend contract/MSW now includes partial task metadata updates, task archive and workspace label list/create operations. These additions are mock integration scaffolding, not a claim that the backend supports them. Reconcile paths, field names and responses with the agreed backend contract before real integration. Archived tasks stay in the mock store but are excluded from task lists and project totals. Workspace label creation deduplicates names without regard to case. Existing move requests remain unchanged.
 
 Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.
+
+
+## TL-135 global search
+
+Ctrl+K, Cmd+K, and the search control in the projects/project headers open a shared command palette. It searches project names/keys, task titles, and references such as `WEB-18`. Results are grouped into Projects and Tasks; every task includes its project name. Arrow keys select across both groups, Enter opens the result, and Escape closes the palette and restores focus.
+
+Typing immediately displays "Searching..." and hides the previous results. Search requests wait 250 ms after the last change. Changing the query or closing cancels both the timer and active request; response versions also prevent a cancelled or out-of-order response from replacing the current results. Errors can be retried. Blank queries do not send search requests.
+
+Selecting a result (or pressing Enter after a completed search with no results) remembers the query. The last five unique queries are stored in `sessionStorage`, scoped by workspace and the signed-in `/me` user ID. They survive reloads in the same tab, are shown for an empty input, can be cleared, and are cleared for the active account on `auth:signout`. Storage failures never prevent searching. Search terms are not written to localStorage.
+
+The backend does not exist yet for this feature. `GET /api/v1/workspaces/{workspaceId}/search?q=...` is a provisional addition to the existing OpenAPI contract and centralized MSW handlers. The mock excludes archived projects/tasks and limits results to projects containing the current member, with at most ten results per group. The real backend must enforce workspace/project access and return `{ data: { projects, tasks } }` matching the generated schema. The frontend does not download all projects/tasks or scrape pages to search them. `/me` is fetched when opening to identify the owner of recent searches.
+
+Use `VITE_USE_MOCKS=true` locally. `npm run test:search` covers debounce timing, out-of-order responses, keyboard/mouse navigation, real route/API integration, access filtering, and session history. This branch starts from main and does not include the unmerged TL-108, TL-130, or TL-142 implementations.

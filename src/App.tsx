@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
+import GlobalSearch from "./components/GlobalSearch";
 import ProjectsPage from "./pages/ProjectsPage";
 import ExpensesPage from "./pages/project/ExpensesPage";
 import TaskPanelPage from "./pages/project/TaskPanelPage";
@@ -20,6 +21,7 @@ function App() {
   return (
     <TooltipProvider>
       <BrowserRouter>
+        <GlobalSearch />
         <Routes>
           <Route path="/" element={<ProjectsPage />} />
           <Route path="/projects/:projectId" element={<BoardPage />}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, FolderKanban, Plus } from 'lucide-react'
+import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
 import { ProjectCard } from '../components/ProjectCard'
 import { ProjectDialog } from '../components/ProjectDialog'
 import { ProjectsListState } from '../components/ProjectsListState'
@@ -63,6 +64,7 @@ export default function ProjectsPage() {
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>Projects</strong></div>
           <div className="topbar-right">
+            <GlobalSearchTrigger />
             <span className="today-label">Workspace projects</span>
           </div>
         </header>
