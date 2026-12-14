@@ -1,3 +1,4 @@
+import WorkspaceSearch from "./components/WorkspaceSearch";
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import AppLayout from "./layout/AppLayout";
@@ -34,7 +35,7 @@ function ProtectedRoutes() {
   if (session.status === "loading") return <p role="status">Restoring your session...</p>;
   if (session.status === "error") return <div role="alert"><p>Could not restore your session.</p><button onClick={() => void restoreSession()}>Retry</button></div>;
   if (session.status !== "authenticated") return <Navigate to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}`} replace />;
-  return <WorkspacesProvider><MyTasksProvider><Outlet /></MyTasksProvider></WorkspacesProvider>;
+  return <WorkspacesProvider><WorkspaceSearch /><MyTasksProvider><Outlet /></MyTasksProvider></WorkspacesProvider>;
 }
 function ResetPasswordRoute() {
   const location = useLocation();

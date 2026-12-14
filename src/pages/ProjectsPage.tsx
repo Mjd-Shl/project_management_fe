@@ -1,5 +1,6 @@
 import { AppShellContext } from '../layout/AppShellContext'
 import { useContext, useState } from 'react'
+import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
 import { Link, useParams } from 'react-router-dom'
 import { Check, FolderKanban, Plus, Settings } from 'lucide-react'
 import { ProjectCard } from '../components/ProjectCard'
@@ -69,6 +70,7 @@ export default function ProjectsPage() {
         <header className="topbar">
           <div className="breadcrumb"><span>{workspaceName}</span><span className="crumb-slash">/</span><strong>Projects</strong></div>
           <div className="topbar-right">
+            {!embedded && <GlobalSearchTrigger />}
             <span className="today-label">Workspace projects</span>
           </div>
         </header>

@@ -11,6 +11,7 @@ import { IconButton } from '../components/ui/IconButton'
 import { AppShellContext } from './AppShellContext'
 import { useWorkspaces } from '../services/workspaceContext'
 import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
+import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
 import logo from '../assets/taskline-logo.svg'
 
 export default function AppLayout() {
@@ -55,7 +56,7 @@ export default function AppLayout() {
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <IconButton className="md:hidden!" label="Open menu" icon={<Menu size={20} />} onClick={() => setMenu(true)} />
-        <span className="flex-1">{workspace}</span><Link to="/profile">{session.user?.name ?? 'Profile'}</Link>
+        <span className="flex-1">{workspace}</span><GlobalSearchTrigger /><Link to="/profile">{session.user?.name ?? 'Profile'}</Link>
         <Button variant="ghost" onClick={() => { void logout().catch(() => setError('Signed out locally. Server logout will retry when online.')) }}>Log out</Button>
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>

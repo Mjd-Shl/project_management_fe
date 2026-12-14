@@ -17,6 +17,7 @@ import { IconButton } from "../components/ui/IconButton";
 import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import type { BoardData } from "../types/board";
 import { AppShellContext } from "./AppShellContext";
+import GlobalSearchTrigger from "../components/GlobalSearchTrigger";
 import { Badge } from "../components/ui/Badge";
 import { useMyTasks } from "../services/myTasksContext";
 import logo from "../assets/taskline-logo.svg";
@@ -160,6 +161,7 @@ export default function BoardLayout({
             <b className="font-semibold text-ink">{view}</b>
           </nav>
           <span className="flex-1" />
+          <GlobalSearchTrigger />
           {projectData && (
             <span className="text-cap text-ink-3">
               {projectData.canEdit ? "Member" : "Read-only"}
