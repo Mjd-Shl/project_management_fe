@@ -131,6 +131,7 @@ const fixtures: {
     expectedStatus: 201,
   },
   { method: "GET", path: workspace + "/projects" },
+  { method: "GET", path: workspace + "/search?q=WEB-18" },
   { method: "POST", path: workspace + "/projects", body: project },
   { method: "GET", path: projectPath },
   { method: "PATCH", path: projectPath, body: project },

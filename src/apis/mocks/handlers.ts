@@ -1,3 +1,4 @@
+import { searchHandlers } from './resources/search'
 import { taskAttachmentHandlers } from './resources/taskAttachments'
 import { labelHandlers } from './resources/labels'
 import { authHandlers } from './resources/auth'
@@ -8,4 +9,4 @@ import { taskHandlers } from './resources/tasks'
 import { commentHandlers } from './resources/comments'
 import { budgetHandlers } from './resources/budgets'
 import { expenseHandlers } from './resources/expenses'
-export const handlers = [...authHandlers, ...workspaceHandlers, ...projectHandlers, ...columnHandlers, ...taskHandlers, ...commentHandlers, ...budgetHandlers, ...expenseHandlers, ...labelHandlers, ...taskAttachmentHandlers]
+export const handlers = [...authHandlers, ...workspaceHandlers, ...projectHandlers, ...columnHandlers, ...taskHandlers, ...commentHandlers, ...budgetHandlers, ...expenseHandlers, ...labelHandlers, ...taskAttachmentHandlers, ...searchHandlers]

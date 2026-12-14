@@ -62,7 +62,7 @@ Once the repository is connected to the Vercel project, every merge to `main` tr
 
 ## Design system
 
-Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only — no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
+Tailwind CSS v4 with every design decision expressed as tokens in `src/styles/tokens.css`, taken from the Taskline design file: navy and gold brand colours, surfaces, ink text colours, feedback and workflow colours with soft tints, the Inter type scale (display/title/h2/body/sm/cap), radii (controls 8px, menus 10px, cards 12px, dialogs 16px, pills fully round) and three navy-tinted shadows. Statuses map to `todo` / `in-progress` / `in-review` / `done`; priorities have one colour per API value, `lowest` to `highest`. Components use token-backed utilities only â€” no hard-coded colours, font families or radii outside `tokens.css`. Light theme only for now; the design file holds the dark values.
 
 Reusable components live in `src/components/ui`: Button, IconButton, Input, Textarea, Select, Checkbox, Avatar, AvatarGroup, Badge, Modal, Drawer, Dropdown, Tooltip, Toast, Skeleton and EmptyState. Interactive components are built on Radix primitives and sonner.
 
@@ -100,7 +100,7 @@ openapi-typescript 7.13.0 declares a TypeScript 5.x peer dependency and uses the
 
 The agreed merge order is #3 (design system), then #2 (Ali), then #4 (Habib); each later branch rebases on main after the previous one merges. Confirm the order and the compiler choice at standup. Do not merge the competing PRs into this branch or claim agreement before the others respond.
 
-There is no ambient "active workspace" state: every page derives its workspace from the URL. Workspace pages use `/w/:workspaceId`, and project pages (`/projects/:projectId/…`) fetch the project first and take its `workspaceId` field, so deep links and reloads work in any workspace. `/` redirects to the user's workspace dashboard (or to `/welcome` when they have none).
+There is no ambient "active workspace" state: every page derives its workspace from the URL. Workspace pages use `/w/:workspaceId`, and project pages (`/projects/:projectId/â€¦`) fetch the project first and take its `workspaceId` field, so deep links and reloads work in any workspace. `/` redirects to the user's workspace dashboard (or to `/welcome` when they have none).
 
 ## TL-141 expenses
 
@@ -129,6 +129,18 @@ The provisional frontend contract/MSW now includes partial task metadata updates
 
 Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.
 
+
+## TL-135 global search
+
+Ctrl+K, Cmd+K, and the search control in the projects/project headers open a shared command palette. It searches project names/keys, task titles, and references such as `WEB-18`. Results are grouped into Projects and Tasks; every task includes its project name. Arrow keys select across both groups, Enter opens the result, and Escape closes the palette and restores focus.
+
+Typing immediately displays "Searching..." and hides the previous results. Search requests wait 250 ms after the last change. Changing the query or closing cancels both the timer and active request; response versions also prevent a cancelled or out-of-order response from replacing the current results. Errors can be retried. Blank queries do not send search requests.
+
+Selecting a result (or pressing Enter after a completed search with no results) remembers the query. The last five unique queries are stored in `sessionStorage`, scoped by workspace and the signed-in `/me` user ID. They survive reloads in the same tab, are shown for an empty input, can be cleared, and are cleared for the active account on `auth:signout`. Storage failures never prevent searching. Search terms are not written to localStorage.
+
+The backend does not exist yet for this feature. `GET /api/v1/workspaces/{workspaceId}/search?q=...` is a provisional addition to the existing OpenAPI contract and centralized MSW handlers. The mock excludes archived projects/tasks and limits results to projects containing the current member, with at most ten results per group. The real backend must enforce workspace/project access and return `{ data: { projects, tasks } }` matching the generated schema. The frontend does not download all projects/tasks or scrape pages to search them. `/me` is fetched when opening to identify the owner of recent searches.
+
+Use `VITE_USE_MOCKS=true` locally. `npm run test:search` covers debounce timing, out-of-order responses, keyboard/mouse navigation, real route/API integration, access filtering, and session history. Search follows the active workspace route or the workspace of the current project. Switching workspaces remounts the palette and scopes search history to that workspace.
 
 ## TL-130 comments, mentions and attachments
 
