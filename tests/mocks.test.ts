@@ -131,6 +131,7 @@ const fixtures: {
     expectedStatus: 201,
   },
   { method: "GET", path: workspace + "/projects" },
+  { method: "GET", path: workspace + "/search?q=WEB-18" },
   { method: "POST", path: workspace + "/projects", body: project },
   { method: "GET", path: projectPath },
   { method: "PATCH", path: projectPath, body: project },
@@ -264,7 +265,7 @@ describe("contract operation coverage", () => {
       }
       if (fixture.path.endsWith("/expenses.csv")) {
         expect(response.headers.get("Content-Type")).toContain("text/csv");
-        expect(await response.text()).toContain('"Date","Note","Amount"');
+        expect(await response.text()).toContain('"Date","Category","Amount","Currency","Status","Logged by","Approved by","Note"');
         return;
       }
       const payload = await response.json();

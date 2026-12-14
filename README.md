@@ -148,6 +148,18 @@ Export CSV downloads the API response for the current status, category, date ran
 The expense list additionally returns optional `meta.permissions: { canReview, canExport }` and rejected expenses expose `rejectReason`. The frontend denies review/export when flags are absent; ordinary `canEdit` does not grant review permission. The real backend must derive these flags from workspace ownership/admin membership and independently enforce every review/export request. The mocks perform those checks and enforce pending-only decisions, required rejection reasons, archived-project read-only state.
 
 `npm run test:expense-reviews` checks UI acceptance criteria, API permissions/persistence, filters, CSV escaping. `npm test` runs the complete suite.
+## TL-135 global search
+
+Ctrl+K, Cmd+K, and the search control in the projects/project headers open a shared command palette. It searches project names/keys, task titles, and references such as `WEB-18`. Results are grouped into Projects and Tasks; every task includes its project name. Arrow keys select across both groups, Enter opens the result, and Escape closes the palette and restores focus.
+
+Typing immediately displays "Searching..." and hides the previous results. Search requests wait 250 ms after the last change. Changing the query or closing cancels both the timer and active request; response versions also prevent a cancelled or out-of-order response from replacing the current results. Errors can be retried. Blank queries do not send search requests.
+
+Selecting a result (or pressing Enter after a completed search with no results) remembers the query. The last five unique queries are stored in `sessionStorage`, scoped by workspace and the signed-in `/me` user ID. They survive reloads in the same tab, are shown for an empty input, can be cleared, and are cleared for the active account on `auth:signout`. Storage failures never prevent searching. Search terms are not written to localStorage.
+
+The backend does not exist yet for this feature. `GET /api/v1/workspaces/{workspaceId}/search?q=...` is a provisional addition to the existing OpenAPI contract and centralized MSW handlers. The mock excludes archived projects/tasks and limits results to projects containing the current member, with at most ten results per group. The real backend must enforce workspace/project access and return `{ data: { projects, tasks } }` matching the generated schema. The frontend does not download all projects/tasks or scrape pages to search them. `/me` is fetched when opening to identify the owner of recent searches.
+
+Use `VITE_USE_MOCKS=true` locally. `npm run test:search` covers debounce timing, out-of-order responses, keyboard/mouse navigation, real route/API integration, access filtering, and session history. Search follows the active workspace route or the workspace of the current project. Switching workspaces remounts the palette and scopes search history to that workspace.
+
 ## TL-130 comments, mentions and attachments
 
 This branch builds on TL-122's task panel. Open `/projects/website-redesign/tasks/WEB-18` with `VITE_USE_MOCKS=true`. TaskDiscussion reuses the core UI components and React Hook Form/Zod; the Textarea now explicitly types its React 19 ref for cursor placement and form registration.

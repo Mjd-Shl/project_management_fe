@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
+import WorkspaceSearch from "./components/WorkspaceSearch";
 import MyTasksPage from "./pages/MyTasksPage";
 import WorkspaceGate, { WorkspaceDashboard } from "./pages/workspace/WorkspaceGate";
 import CreateWorkspacePage from "./pages/workspace/CreateWorkspacePage";
@@ -26,6 +27,7 @@ function App() {
     <TooltipProvider>
       <BrowserRouter>
         <WorkspacesProvider>
+          <WorkspaceSearch />
           <MyTasksProvider>
             <Routes>
               <Route path="/" element={<WorkspaceGate />} />
