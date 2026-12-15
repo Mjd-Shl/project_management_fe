@@ -105,9 +105,8 @@ export function createSeed() {
     session: {
       active: true,
       userId: "ali",
-      role: (import.meta.env.VITE_MOCK_ROLE === "Viewer"
-        ? "Viewer"
-        : "Member") as "Member" | "Viewer",
+      role: (["Owner", "Admin", "Member", "Viewer"].includes(import.meta.env.VITE_MOCK_ROLE)
+        ? import.meta.env.VITE_MOCK_ROLE : "Member") as "Owner" | "Admin" | "Member" | "Viewer",
     },
     comments: [
       {
@@ -142,6 +141,8 @@ export function createSeed() {
       },
     ] as S["Budget"][],
     receiptFiles: new Map<string, { bytes: Uint8Array; mimeType: string }>(),
+    // Mock-only audit data for CSV; seeded approvals have no known reviewer.
+    expenseApprovers: {} as Record<string, string>,
     expenses: [
       {
         id: "expense-1",

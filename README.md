@@ -130,6 +130,24 @@ The provisional frontend contract/MSW now includes partial task metadata updates
 Run `npm run test:task` for panel and task API regressions, or `npm test` for the full suite. Real API verification and physical browser/device visual checks remain separate.
 
 
+## TL-142 expense approvals and CSV export
+
+Run locally with `VITE_USE_MOCKS=true` and `VITE_MOCK_ROLE=Owner` or `Admin` to review expenses. `Member` and `Viewer` hide approval/rejection/export actions. Pending expenses offer Approve and an inline Reject form with a required reason. A successful API decision refreshes the list and project-wide budget totals without reloading the page. The Waiting for approval shortcut selects `status=PENDING` while preserving the other filters.
+
+Export CSV downloads the API response for the current status, category, date range, and logged-by filters, including all matching rows across pages. Changing filters cancels an in-progress download. The mock CSV writer quotes commas/newlines/quotes and escapes spreadsheet formulas. Export failures remain on the page and can be retried.
+
+
+**Backend integration is pending.** These are provisional frontend/MSW contract additions in the existing `openapi.yaml`, not implemented backend endpoints:
+
+| Operation | Endpoint |
+| --- | --- |
+| Approve | `POST /api/v1/expenses/{expenseId}/approve` |
+| Reject | `POST /api/v1/expenses/{expenseId}/reject`, body `{ reason }` (trimmed, 1 to 2,000 characters) |
+| CSV | `GET /api/v1/projects/{projectId}/expenses.csv`, same filters as the list, returns `text/csv` |
+
+The expense list additionally returns optional `meta.permissions: { canReview, canExport }` and rejected expenses expose `rejectReason`. The frontend denies review/export when flags are absent; ordinary `canEdit` does not grant review permission. The real backend must derive these flags from workspace ownership/admin membership and independently enforce every review/export request. The mocks perform those checks and enforce pending-only decisions, required rejection reasons, archived-project read-only state.
+
+`npm run test:expense-reviews` checks UI acceptance criteria, API permissions/persistence, filters, CSV escaping. `npm test` runs the complete suite.
 ## TL-135 global search
 
 Ctrl+K, Cmd+K, and the search control in the projects/project headers open a shared command palette. It searches project names/keys, task titles, and references such as `WEB-18`. Results are grouped into Projects and Tasks; every task includes its project name. Arrow keys select across both groups, Enter opens the result, and Escape closes the palette and restores focus.
@@ -155,3 +173,15 @@ Uploads support JPEG, PNG, WebP, GIF, PDF, DOCX, XLSX, PPTX and ZIP, up to 10 Mi
 The provisional frontend contract adds comment edit/delete, task attachment list/upload/download and activity list operations. They are backed by the existing centralized MSW store, with file bytes kept separately from attachment metadata. Task field changes, moves, archiving, comments and uploads record activity. These operations still need reconciliation with the agreed backend contract and real API verification. No backend or database was added. TL-122 is inherited from main; this branch adds only the discussion and attachment features.
 
 `npm run test:discussion` runs mention/file validation, API permissions, discussion UI and upload transport regressions. The UI upload tests adapt jsdom's Node/browser FormData realm boundary via a fetch transport; separate XHR tests verify real byte-event callbacks, credentials, aborts and refresh retries. Use `npm test` for the complete suite. Physical browser/device visual and file-picker checks remain pending when browser access is unavailable.
+
+TL-128 integration: BUDGET_ALERT notifications should open /projects/:id/expenses. Notification UI, polling, unread counts, and read actions belong to TL-128 and are excluded here.
+
+### TL-142 review answers and integration notes
+
+- Hiding review buttons only guides the user. The backend must authenticate the caller, check their owner/admin role in the expense's workspace, and reject unauthorized direct requests with 403. The mock enforces that rule independently of the UI.
+- Spreadsheet software can execute exported user text as a formula, potentially following attacker-controlled links or exposing data. CSV quoting alone does not prevent this. The mock neutralizes formula prefixes and quotes every cell; TL-140 must apply the same protection when the backend generates the real CSV.
+- React state updates take effect on a later render. Two quick submissions could both see the old `reviewing` value. `reviewLock` changes synchronously, so the second submission exits before another request starts. The backend must also enforce pending-only decisions.
+
+The mock CSV follows TL-140's columns: date, category, amount, currency, status, logged by, approved by, and note. It records the approving member for new mock approvals. Seeded approved expenses have no known approver and export a blank cell rather than an invented name.
+
+Backend coordination remains pending: Karine must confirm the optional expense-list `meta.permissions` flags and reconcile the expense model with TL-139 (`amountCents`, `spentOn`, `status`, `rejectReason`) before real API integration. Missing permission flags continue to hide review/export actions. Hassan's TL-128 should route budget alerts to the Expenses tab as described above; these notes do not imply team agreement.

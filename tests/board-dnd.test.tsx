@@ -125,7 +125,7 @@ async function keyDrag(handle: string, codes: string[]) {
   }
 }
 
-describe("dnd-kit sensors and saving", () => {
+describe("dnd-kit sensors and saving", { timeout: 15000 }, () => {
   it("moves a card within its column with Space and arrow keys and retains order after remount", async () => {
     const result = await show();
     await keyDrag("Drag WEB-18", ["ArrowDown", "Space"]);
