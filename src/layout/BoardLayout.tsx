@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import {
   ChevronRight,
   Columns3,
+  LayoutDashboard,
   ListTodo,
   FolderKanban,
   Menu,
@@ -34,7 +35,7 @@ export default function BoardLayout({
 }: {
   data: ProjectShellData | WorkspaceShellData | null;
   children: ReactNode;
-  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks";
+  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks" | "Dashboard";
 }) {
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
@@ -63,6 +64,17 @@ export default function BoardLayout({
       </div>
       <nav aria-label="Workspace navigation" className="px-3">
         <NavLink
+          to={workspacePath}
+          end
+          onClick={() => setMenu(false)}
+          className={({ isActive }) =>
+            `flex h-9 items-center gap-2 rounded-control px-3 text-sm ${isActive ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`
+          }
+        >
+          <LayoutDashboard size={16} />
+          <span>Dashboard</span>
+        </NavLink>
+        <NavLink
           to={workspaceId ? `${workspacePath}/my-tasks` : "/"}
           onClick={() => setMenu(false)}
           className={({ isActive }) =>
@@ -85,7 +97,7 @@ export default function BoardLayout({
           )}
         </NavLink>
         <Link
-          to={workspacePath}
+          to={`${workspacePath}/projects`}
           onClick={() => setMenu(false)}
           className="flex h-9 items-center gap-2 rounded-control px-3 text-sm hover:bg-nav-2"
         >
@@ -143,12 +155,12 @@ export default function BoardLayout({
             aria-label="Breadcrumbs"
             className="flex min-w-0 items-center gap-2 text-sm text-ink-3"
           >
-            <Link to={workspacePath}>Projects</Link>
-            {view !== "My Tasks" && (
+            <Link to={workspacePath}>{data?.workspace.name ?? "Workspace"}</Link>
+            {projectData && (
               <>
                 <ChevronRight size={14} />
                 <span className="truncate">
-                  {projectData?.project.name ?? "Project"}
+                  {projectData.project.name}
                 </span>
               </>
             )}

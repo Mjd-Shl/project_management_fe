@@ -8,6 +8,7 @@ import CreateWorkspacePage from "./pages/workspace/CreateWorkspacePage";
 import WorkspaceSettingsPage from "./pages/workspace/WorkspaceSettingsPage";
 import { WorkspacesProvider } from "./components/WorkspacesProvider";
 import ExpensesPage from "./pages/project/ExpensesPage";
+import ProjectsPage from "./pages/ProjectsPage";
 import TaskPanelPage from "./pages/project/TaskPanelPage";
 import BoardPage from "./pages/project/BoardPage";
 import CalendarPage from "./pages/project/CalendarPage";
@@ -33,6 +34,10 @@ function App() {
               <Route path="/" element={<WorkspaceGate />} />
               <Route path="/welcome" element={<CreateWorkspacePage />} />
               <Route path="/w/:workspaceId" element={<WorkspaceDashboard />} />
+              <Route
+                path="/w/:workspaceId/projects"
+                element={<ProjectsPage />}
+              />
               <Route
                 path="/w/:workspaceId/settings"
                 element={<WorkspaceSettingsPage />}
