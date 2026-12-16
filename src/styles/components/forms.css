@@ -1,0 +1,29 @@
+@layer components {
+  .ui-field { @apply flex flex-col gap-1.5; }
+  .ui-field-label { @apply text-sm font-medium text-ink-2; }
+  .ui-field-help { @apply text-cap text-ink-3; }
+  .ui-field-error { @apply text-cap font-medium text-negative; }
+
+  .ui-control {
+    @apply w-full rounded-control border bg-surface px-3 text-body text-ink outline-none;
+    @apply transition-[border-color,box-shadow] placeholder:text-ink-3;
+    @apply read-only:bg-surface-2 read-only:text-ink-2;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .ui-control[aria-invalid="false"] {
+    @apply border-line-strong focus:border-primary focus:ring-[3px] focus:ring-focus-ring;
+  }
+  .ui-control[aria-invalid="true"] {
+    @apply border-negative focus:ring-[3px] focus:ring-negative-soft;
+  }
+  .ui-input { @apply h-9; }
+  .ui-textarea { @apply resize-y py-2.5; }
+
+  .ui-select {
+    @apply h-9 w-full appearance-none rounded-control border bg-surface px-3 pr-9 text-body text-ink outline-none;
+    @apply transition-[border-color,box-shadow] focus:border-primary focus:ring-[3px] focus:ring-focus-ring;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .ui-select[aria-invalid="false"] { @apply border-line-strong; }
+  .ui-select[aria-invalid="true"] { @apply border-negative; }
+}

@@ -14,8 +14,6 @@ export const projectSchema = z.object({
 
 export const projectEditSchema = projectSchema.extend({ key: z.string() })
 
-export type ProjectFormValues = z.infer<typeof projectSchema>
-
 export function suggestProjectKey(name: string): string {
   return name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5)
 }

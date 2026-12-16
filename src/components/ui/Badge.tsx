@@ -1,32 +1,12 @@
-import type { HTMLAttributes } from "react";
+import type { LucideIcon } from "../../types/assets/icons";
 import {
+  ChevronDown,
+  ChevronsDown,
   ChevronsUp,
   ChevronUp,
   Equal,
-  ChevronDown,
-  ChevronsDown,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-
-export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
-export type TaskPriority =
-  | "LOWEST"
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH"
-  | "HIGHEST";
-
-interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant?:
-    | "neutral"
-    | "primary"
-    | "success"
-    | "warning"
-    | "danger"
-    | "info"
-    | TaskStatus
-    | TaskPriority;
-}
+} from "../../assets/icons/index";
+import type { BadgeProps, TaskStatus } from "../../types/components/ui/Badge";
 
 const variants: Record<string, string> = {
   neutral: "bg-surface-3 text-ink-2",

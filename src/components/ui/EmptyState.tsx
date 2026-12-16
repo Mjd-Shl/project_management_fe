@@ -1,14 +1,5 @@
-import type { ReactNode } from "react";
-import { Inbox } from "lucide-react";
-
-interface EmptyStateProps {
-  title: string;
-  description?: string;
-  icon?: ReactNode;
-  action?: ReactNode;
-  headingLevel?: 2 | 3;
-  className?: string;
-}
+import { Inbox } from "../../assets/icons/index";
+import type { EmptyStateProps } from "../../types/components/ui/EmptyState";
 
 export function EmptyState({
   title,

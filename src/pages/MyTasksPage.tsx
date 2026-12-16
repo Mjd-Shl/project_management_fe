@@ -1,19 +1,19 @@
+import { Check } from "../assets/icons/index";
 import { useEffect, useMemo } from "react";
-import { Check } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { boardToday, validBoardDate } from "../apis/board/boardApi";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { IconButton } from "../components/ui/IconButton";
 import { Skeleton } from "../components/ui/Skeleton";
 import BoardLayout from "../layout/BoardLayout";
-import { boardToday, validBoardDate } from "../services/boardApi";
-import { groupMyTasks } from "../services/myTasks";
-import type { MyTask } from "../services/myTasks";
-import { taskDetailsPath } from "../services/taskTable";
-import { useMyTasks } from "../services/myTasksContext";
+import { groupMyTasks } from "../services/tasks/myTasks";
+import type { TaskGroupProps, TaskRowProps } from "../types/pages/tasks/MyTasksPage";
+
+import { useMyTasks } from "../hooks/tasks/useMyTasks";
+import { taskDetailsPath } from "../services/tasks/taskTable";
 
 function formatDueDate(date: string | null) {
   if (!validBoardDate(date)) return "No due date";
@@ -28,11 +28,7 @@ function TaskRow({
   item,
   pending,
   onComplete,
-}: {
-  item: MyTask;
-  pending: boolean;
-  onComplete: () => void;
-}) {
+}: TaskRowProps) {
   const { task, project } = item;
   const hasDueDate = validBoardDate(task.dueDate);
 
@@ -86,19 +82,14 @@ function TaskGroup({
   items,
   pendingTaskIds,
   onComplete,
-}: {
-  title: string;
-  items: MyTask[];
-  pendingTaskIds: Set<string>;
-  onComplete: (taskId: string) => void;
-}) {
+}: TaskGroupProps) {
   if (items.length === 0) return null;
   return (
     <section aria-label={`${title} tasks`} className="space-y-3">
       <h2 className="text-lg font-semibold text-ink">
         {title} <span className="text-sm font-medium text-ink-3">({items.length})</span>
       </h2>
-      <ul className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <ul className="overflow-hidden ui-panel-raised">
         {items.map((item) => (
           <TaskRow
             key={item.task.id}
@@ -145,7 +136,7 @@ export default function MyTasksPage() {
     >
       <>
         <header className="shrink-0 border-b border-line bg-surface px-4 py-5 sm:px-8">
-          <h1 className="m-0! text-title! font-semibold tracking-[-.02em]">
+          <h1 className="ui-page-title">
             My Tasks
           </h1>
         </header>
@@ -169,7 +160,7 @@ export default function MyTasksPage() {
             }
           />
         ) : data.tasks.length === 0 ? (
-          <div className="grid min-h-0 flex-1 place-items-center p-4">
+          <div className="ui-empty-container p-4">
             <EmptyState
               title="You're all caught up"
               description="Open tasks assigned to you will appear here."

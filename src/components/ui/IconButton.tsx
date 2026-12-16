@@ -1,11 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { IconButtonProps } from "../../types/components/ui/IconButton";
 import { Button } from "./Button";
-
-interface IconButtonProps
-  extends Omit<ComponentProps<typeof Button>, "children" | "iconOnly"> {
-  icon: ReactNode;
-  label: string;
-}
 
 export function IconButton({
   icon,

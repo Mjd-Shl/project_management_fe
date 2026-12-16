@@ -1,11 +1,5 @@
 import { Avatar as AvatarPrimitive } from "radix-ui";
-
-export interface AvatarProps {
-  name: string;
-  src?: string;
-  size?: "sm" | "md" | "lg";
-  className?: string;
-}
+import type { AvatarProps } from "../../types/components/ui/Avatar";
 
 const sizes = {
   sm: "size-6 text-[10px]",

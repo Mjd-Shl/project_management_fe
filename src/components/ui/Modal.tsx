@@ -1,26 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
+import { X } from "../../assets/icons/index";
 import { Dialog } from "radix-ui";
-import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { ModalProps } from "../../types/components/ui/Modal";
 import { IconButton } from "./IconButton";
-
-interface ModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  eyebrow?: string;
-  description?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  size?: "sm" | "md" | "lg";
-  closeLabel?: string;
-  closeDisabled?: boolean;
-  restoreFocusTo?: HTMLElement | null;
-  className?: string;
-  overlayClassName?: string;
-  headerClassName?: string;
-  contentClassName?: string;
-}
 
 const sizes = {
   sm: "max-w-sm",

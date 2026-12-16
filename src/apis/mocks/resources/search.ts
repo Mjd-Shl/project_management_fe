@@ -1,6 +1,6 @@
+import { searchQuerySchema } from "../../search/globalSearchApi";
 import { db } from "../db";
 import { endpoint, ok, refuse, requireWorkspace } from "../helpers";
-import { searchQuerySchema } from "../../../services/globalSearchApi";
 
 export const searchHandlers = [
   endpoint(

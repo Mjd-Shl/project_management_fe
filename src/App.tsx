@@ -1,20 +1,20 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
-import WorkspaceSearch from "./components/WorkspaceSearch";
-import MyTasksPage from "./pages/MyTasksPage";
-import WorkspaceGate, { WorkspaceDashboard } from "./pages/workspace/WorkspaceGate";
-import CreateWorkspacePage from "./pages/workspace/CreateWorkspacePage";
-import WorkspaceSettingsPage from "./pages/workspace/WorkspaceSettingsPage";
-import { WorkspacesProvider } from "./components/WorkspacesProvider";
-import ExpensesPage from "./pages/project/ExpensesPage";
-import TaskPanelPage from "./pages/project/TaskPanelPage";
-import BoardPage from "./pages/project/BoardPage";
-import CalendarPage from "./pages/project/CalendarPage";
-import TaskTablePage from "./pages/project/TaskTablePage";
 import { Toast } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
-import { MyTasksProvider } from "./services/MyTasksProvider";
+import WorkspaceSearch from "./components/search/WorkspaceSearch";
+import { WorkspacesProvider } from "./components/workspaces/WorkspacesProvider";
+import MyTasksPage from "./pages/MyTasksPage";
+import BoardPage from "./pages/project/BoardPage";
+import CalendarPage from "./pages/project/CalendarPage";
+import ExpensesPage from "./pages/project/ExpensesPage";
+import TaskPanelPage from "./pages/project/TaskPanelPage";
+import TaskTablePage from "./pages/project/TaskTablePage";
+import CreateWorkspacePage from "./pages/workspace/CreateWorkspacePage";
+import WorkspaceGate, { WorkspaceDashboard } from "./pages/workspace/WorkspaceGate";
+import WorkspaceSettingsPage from "./pages/workspace/WorkspaceSettingsPage";
+import { MyTasksProvider } from "./services/tasks/MyTasksProvider";
 
 // Dead-code eliminated in production builds: the showcase and its chunk
 // never ship. `import.meta.env.DEV` is statically replaced by Vite.

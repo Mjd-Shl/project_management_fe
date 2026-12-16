@@ -1,15 +1,16 @@
+import { ChevronLeft, ChevronRight } from "../../assets/icons/index";
 import { useEffect, useMemo } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { boardToday, validBoardDate } from "../../apis/board/boardApi";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { useBoard } from "../../hooks/board/useBoard";
 import BoardLayout from "../../layout/BoardLayout";
-import { boardToday, validBoardDate } from "../../services/boardApi";
-import { readTaskTableQuery, taskDetailsPath } from "../../services/taskTable";
-import { useBoard } from "../../services/useBoard";
-import type { BoardTask } from "../../types/board";
+import { readTaskTableQuery, taskDetailsPath } from "../../services/tasks/taskTable";
+import type { BoardTask } from "../../types/shared/board";
+import type { CalendarTaskProps } from "../../types/pages/calendar/CalendarPage";
 
 const taskQueryParams = [
   "assignee",
@@ -68,10 +69,7 @@ function formatDay(date: string, options: Intl.DateTimeFormatOptions) {
 function CalendarTask({
   task,
   onOpen,
-}: {
-  task: BoardTask;
-  onOpen: () => void;
-}) {
+}: CalendarTaskProps) {
   return (
     <button
       type="button"
@@ -146,7 +144,7 @@ export default function CalendarPage() {
     <div
       role="status"
       aria-label="Loading calendar tasks"
-      className="flex flex-col gap-3 p-5 sm:p-8"
+      className="ui-page-section"
     >
       <Skeleton className="h-10 w-full" />
       <Skeleton className="h-64 w-full" />
@@ -193,7 +191,7 @@ export default function CalendarPage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
         <section
           aria-label={`${formatMonth(month)} calendar`}
-          className="hidden min-w-0 overflow-hidden rounded-card border border-line bg-surface shadow-card xl:block"
+          className="hidden min-w-0 overflow-hidden ui-panel-raised xl:block"
         >
           <div className="grid grid-cols-7 bg-surface-2">
             {weekdays.map((day) => (
@@ -282,7 +280,7 @@ export default function CalendarPage() {
 
         <aside
           aria-label="Tasks without due dates"
-          className="hidden rounded-card border border-line bg-surface p-4 shadow-card xl:block"
+          className="hidden ui-panel p-4 shadow-card xl:block"
         >
           <h2 className="mb-3 text-h2 font-semibold text-ink">
             No due date

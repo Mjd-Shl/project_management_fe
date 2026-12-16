@@ -1,8 +1,4 @@
-import type { HTMLAttributes } from "react";
-
-interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: "text" | "rectangle" | "circle";
-}
+import type { SkeletonProps } from "../../types/components/ui/Skeleton";
 
 const variants = {
   text: "h-4 w-full rounded-sm",

@@ -1,6 +1,7 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from "../../assets/icons/index";
 import { useEffect, useMemo } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { boardToday, validBoardDate } from "../../apis/board/boardApi";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -9,16 +10,17 @@ import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import BoardLayout from "../../layout/BoardLayout";
-import { boardToday, validBoardDate } from "../../services/boardApi";
 import {
   readTaskTableQuery,
   taskDetailsPath,
   taskPriorities,
   taskStatus,
-} from "../../services/taskTable";
-import type { TaskSort } from "../../services/taskTable";
-import { useBoard } from "../../services/useBoard";
-import type { BoardColumn, BoardTask } from "../../types/board";
+} from "../../services/tasks/taskTable";
+import type { TaskRowProps } from "../../types/pages/tasks/TaskTablePage";
+import type { TaskSort } from "../../types/services/tasks/taskTable";
+
+import { useBoard } from "../../hooks/board/useBoard";
+import type { BoardColumn, BoardTask } from "../../types/shared/board";
 
 const priorityOptions = taskPriorities.map((priority) => ({
   value: priority,
@@ -55,12 +57,7 @@ function TaskRow({
   columns,
   members,
   onOpen,
-}: {
-  task: BoardTask;
-  columns: BoardColumn[];
-  members: { id: string; name: string; avatarUrl: string | null }[];
-  onOpen: () => void;
-}) {
+}: TaskRowProps) {
   const column = statusColumn(task, columns);
   const status = taskStatus(column);
   const assignedIds = task.assigneeIds.length
@@ -213,7 +210,7 @@ export default function TaskTablePage() {
         <div
           role="status"
           aria-label="Loading tasks"
-          className="flex flex-col gap-3 p-5 sm:p-8"
+          className="ui-page-section"
         >
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-14 w-full" />
@@ -297,14 +294,14 @@ export default function TaskTablePage() {
             )}
           </section>
           {data.tasks.length === 0 && !hasFilters ? (
-            <div className="grid min-h-0 flex-1 place-items-center">
+            <div className="ui-empty-container">
               <EmptyState
                 title="No tasks yet"
                 description="Tasks added to this project will appear here."
               />
             </div>
           ) : data.tasks.length === 0 ? (
-            <div className="grid min-h-0 flex-1 place-items-center">
+            <div className="ui-empty-container">
               <EmptyState
                 title="No tasks match these filters"
                 description="Try adjusting your search or filters."
@@ -317,10 +314,10 @@ export default function TaskTablePage() {
             </div>
           ) : (
             <div
-              className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 pb-6 sm:px-8"
+              className="ui-scroll-region px-4 pb-6 sm:px-8"
               data-testid="task-table-scroll"
             >
-              <div className="mt-4 overflow-x-auto rounded-card border border-line bg-surface shadow-card">
+              <div className="mt-4 overflow-x-auto ui-panel-raised">
                 <table className="w-full min-w-[820px] border-collapse text-left text-sm">
                   <thead className="sticky top-0 z-10 bg-surface-2">
                     <tr className="border-b border-line">

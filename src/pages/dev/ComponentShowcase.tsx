@@ -1,32 +1,27 @@
+import { Copy, Ellipsis, Pencil, Plus, Trash2, X } from "../../assets/icons/index";
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { Plus, Pencil, Trash2, X, Ellipsis, Copy } from "lucide-react";
 import { toast } from "sonner";
+import type { SectionProps } from "../../types/pages/dev/ComponentShowcase";
 
-import { Button } from "../../components/ui/Button";
-import { IconButton } from "../../components/ui/IconButton";
-import { Input } from "../../components/ui/Input";
-import { Textarea } from "../../components/ui/Textarea";
-import { Select } from "../../components/ui/Select";
-import { Checkbox } from "../../components/ui/Checkbox";
 import { Avatar } from "../../components/ui/Avatar";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
-import { Modal } from "../../components/ui/Modal";
+import { Button } from "../../components/ui/Button";
+import { Checkbox } from "../../components/ui/Checkbox";
 import { Drawer } from "../../components/ui/Drawer";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { Tooltip } from "../../components/ui/Tooltip";
-import { Skeleton } from "../../components/ui/Skeleton";
 import { EmptyState } from "../../components/ui/EmptyState";
-
-interface SectionProps {
-  title: string;
-  children: ReactNode;
-}
+import { IconButton } from "../../components/ui/IconButton";
+import { Input } from "../../components/ui/Input";
+import { Modal } from "../../components/ui/Modal";
+import { Select } from "../../components/ui/Select";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { Textarea } from "../../components/ui/Textarea";
+import { Tooltip } from "../../components/ui/Tooltip";
 
 function Section({ title, children }: SectionProps) {
   return (
-    <section className="rounded-card border border-line bg-surface p-6 shadow-card">
+    <section className="ui-panel p-6 shadow-card">
       <h2 className="mb-5 border-b border-line pb-3 text-h2 font-semibold">
         {title}
       </h2>
@@ -38,47 +33,47 @@ function Section({ title, children }: SectionProps) {
 
 const tokenGroups: [string, [string, string, string][]][] = [
   ["Surfaces", [
-    ["Canvas", "bg-canvas", "#F3F5F7"],
-    ["Surface", "bg-surface", "#FFFFFF"],
-    ["Surface 2", "bg-surface-2", "#F6F8F9"],
-    ["Surface 3", "bg-surface-3", "#EDF1F3"],
-    ["Line", "bg-line", "#E3E8EB"],
-    ["Line strong", "bg-line-strong", "#CDD6DB"],
+    ["Canvas", "bg-canvas", "var(--color-canvas)"],
+    ["Surface", "bg-surface", "var(--color-surface)"],
+    ["Surface 2", "bg-surface-2", "var(--color-surface-2)"],
+    ["Surface 3", "bg-surface-3", "var(--color-surface-3)"],
+    ["Line", "bg-line", "var(--color-line)"],
+    ["Line strong", "bg-line-strong", "var(--color-line-strong)"],
   ]],
   ["Text", [
-    ["Ink", "bg-ink", "#15232B"],
-    ["Ink 2", "bg-ink-2", "#44565F"],
-    ["Ink 3", "bg-ink-3", "#586A74"],
+    ["Ink", "bg-ink", "var(--color-ink)"],
+    ["Ink 2", "bg-ink-2", "var(--color-ink-2)"],
+    ["Ink 3", "bg-ink-3", "var(--color-ink-3)"],
   ]],
   ["Brand", [
-    ["Primary (navy)", "bg-primary", "#102B38"],
-    ["Primary hover", "bg-primary-hover", "#173D49"],
-    ["Gold", "bg-gold", "#D7A34A"],
-    ["Gold ink", "bg-gold-ink", "#87601A"],
-    ["Gold soft", "bg-gold-soft", "#F8EFDC"],
+    ["Primary (navy)", "bg-primary", "var(--color-primary)"],
+    ["Primary hover", "bg-primary-hover", "var(--color-primary-hover)"],
+    ["Gold", "bg-gold", "var(--color-gold)"],
+    ["Gold ink", "bg-gold-ink", "var(--color-gold-ink)"],
+    ["Gold soft", "bg-gold-soft", "var(--color-gold-soft)"],
   ]],
   ["Navigation", [
-    ["Nav", "bg-nav", "#0E2631"],
-    ["Nav 2", "bg-nav-2", "#143341"],
-    ["Nav ink", "bg-nav-ink", "#D5E0E5"],
-    ["Nav muted", "bg-nav-muted", "#8AA3AE"],
+    ["Nav", "bg-nav", "var(--color-nav)"],
+    ["Nav 2", "bg-nav-2", "var(--color-nav-2)"],
+    ["Nav ink", "bg-nav-ink", "var(--color-nav-ink)"],
+    ["Nav muted", "bg-nav-muted", "var(--color-nav-muted)"],
   ]],
   ["Feedback", [
-    ["Positive", "bg-positive", "#1D7A52"],
-    ["Warning text", "bg-warning", "#965D0E"],
-    ["Warning fill", "bg-warning-fill", "#D48C27"],
-    ["Negative", "bg-negative", "#B94141"],
-    ["Info", "bg-info", "#1F72A8"],
+    ["Positive", "bg-positive", "var(--color-positive)"],
+    ["Warning text", "bg-warning", "var(--color-warning)"],
+    ["Warning fill", "bg-warning-fill", "var(--color-warning-fill)"],
+    ["Negative", "bg-negative", "var(--color-negative)"],
+    ["Info", "bg-info", "var(--color-info)"],
   ]],
   ["Workflow", [
-    ["Violet", "bg-violet", "#6A46B3"],
-    ["Orange", "bg-orange", "#A9480F"],
-    ["Positive soft", "bg-positive-soft", "#E5F3EC"],
-    ["Info soft", "bg-info-soft", "#E5F0F8"],
-    ["Violet soft", "bg-violet-soft", "#EFEAF8"],
-    ["Orange soft", "bg-orange-soft", "#FBE9DC"],
-    ["Negative soft", "bg-negative-soft", "#F9E8E8"],
-    ["Warning soft", "bg-warning-soft", "#FBF0DF"],
+    ["Violet", "bg-violet", "var(--color-violet)"],
+    ["Orange", "bg-orange", "var(--color-orange)"],
+    ["Positive soft", "bg-positive-soft", "var(--color-positive-soft)"],
+    ["Info soft", "bg-info-soft", "var(--color-info-soft)"],
+    ["Violet soft", "bg-violet-soft", "var(--color-violet-soft)"],
+    ["Orange soft", "bg-orange-soft", "var(--color-orange-soft)"],
+    ["Negative soft", "bg-negative-soft", "var(--color-negative-soft)"],
+    ["Warning soft", "bg-warning-soft", "var(--color-warning-soft)"],
   ]],
 ];
 
@@ -127,13 +122,13 @@ export default function ComponentShowcase() {
           <div key={group}>
             <p className="mb-2 text-sm font-semibold">{group}</p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {items.map(([name, color, hex]) => (
+              {items.map(([name, color, token]) => (
                 <div key={name}>
                   <div
                     className={`h-14 rounded-control border border-line ${color}`}
                   />
                   <p className="mt-2 text-sm font-medium">{name}</p>
-                  <p className="text-cap text-ink-3">{hex}</p>
+                  <p className="text-cap text-ink-3">{token}</p>
                 </div>
               ))}
             </div>
