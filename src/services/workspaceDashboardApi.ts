@@ -3,9 +3,7 @@ import { api } from "../apis";
 import type { components } from "../apis/schema";
 import { loadBoardColumns, loadBoardTasks } from "./boardApi";
 import { listExpenses } from "./expensesApi";
-import { loadTaskActivity } from "./taskDiscussionApi";
 import type { BoardColumn, BoardTask } from "../types/board";
-import { taskStatus } from "./taskTable";
 
 type Project = components["schemas"]["Project"];
 
@@ -75,36 +73,17 @@ export async function loadWorkspaceBudgetSummaries(
         !/^[A-Z]{3}$/.test(budget.currency)
       )
         throw new Error(`The budget for ${project.name} is invalid.`);
-      const expenses = await listExpenses(project.id, {}, signal);
+      const expenses = await listExpenses(
+        project.id,
+        { status: "PENDING" },
+        signal,
+      );
       return {
         project,
         budget,
         approved: expenses.summary.approved,
-        pendingCount: expenses.rows.filter(
-          (expense) => expense.status === "PENDING",
-        ).length,
+        pendingCount: expenses.rows.length,
       };
     }),
   );
-}
-
-export async function loadTaskCompletionDates(
-  tasks: WorkspaceDashboardTask[],
-  signal?: AbortSignal,
-): Promise<Record<string, string | null>> {
-  const completedTasks = tasks.filter(
-    (item) => taskStatus(item.column).variant === "done",
-  );
-  const dates = await Promise.all(
-    completedTasks.map(async ({ task, column }) => {
-      const activity = await loadTaskActivity(task.id, signal);
-      const matching = activity
-        .filter((item) => item.message === `Moved the task to ${column.name}.`)
-        .map((item) => item.createdAt)
-        .filter((value) => Number.isFinite(Date.parse(value)))
-        .sort((a, b) => Date.parse(b) - Date.parse(a));
-      return [task.id, matching[0] ?? null] as const;
-    }),
-  );
-  return Object.fromEntries(dates);
 }

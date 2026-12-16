@@ -62,10 +62,10 @@ afterEach(() => { cleanup(); server.resetHandlers() })
 
 describe('TL-112 board cards and permissions', () => {
   it('opens the board through the original Projects page', async () => {
-    window.history.replaceState({}, '', '/')
+    window.history.replaceState({}, '', '/w/atlas-studio/projects')
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByRole('link', { name: 'Website redesign' }))
+    await user.click(within(await screen.findByRole('main')).getByRole('link', { name: 'Website redesign' }))
     await ready()
     expect(window.location.pathname).toBe('/projects/website-redesign/board')
     expect(screen.getByRole('heading', { level: 1, name: 'Website redesign' })).toBeTruthy()
@@ -150,6 +150,7 @@ describe('optimistic task creation and moves', () => {
         assigneeId: 'ali',
         assigneeIds: ['ali'],
         checklist: [],
+        completedAt: null,
       }
       db.tasks.push(task)
       return HttpResponse.json({ data: task })
@@ -280,7 +281,7 @@ describe('optimistic task creation and moves', () => {
     server.use(http.post('*/api/v1/projects/:projectId/tasks', async ({ request }) => {
       const input = await request.json() as components['schemas']['TaskInput']
       await release.promise
-      const saved = { ...input, id: 'saved-task', projectId: 'website-redesign', reference: 'WEB-99' }
+      const saved = { ...input, id: 'saved-task', projectId: 'website-redesign', reference: 'WEB-99', completedAt: null }
       db.tasks.push(saved)
       return HttpResponse.json({ data: saved })
     }))

@@ -16,9 +16,11 @@ vi.mock('../src/apis', async () => {
 })
 
 const server = setupServer(...handlers)
+let requests: Request[] = []
+server.events.on('request:start', ({ request }) => { requests.push(request) })
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterAll(() => server.close())
-beforeEach(() => resetDb())
+beforeEach(() => { resetDb(); requests = [] })
 afterEach(() => { cleanup(); server.resetHandlers() })
 
 function show(path: string) {
@@ -109,12 +111,32 @@ describe('workspace dashboard', () => {
     const budget = await screen.findByRole('region', { name: 'Budgets' })
     expect(within(budget).getByText('$170.00')).toBeTruthy()
     expect(within(budget).getByText('2 expenses')).toBeTruthy()
+    expect(screen.getByRole('article', { name: 'Completed in the last 7 days' }).textContent).toContain('3')
+    expect(within(await screen.findByRole('region', { name: 'Recently completed' })).getAllByText(/^Completed /)).toHaveLength(3)
 
     await user.click(within(status).getByRole('button', { name: 'Show as table' }))
     expect(within(status).getByRole('table')).toBeTruthy()
     expect(within(status).getByRole('button', { name: 'Show chart' }).getAttribute('aria-pressed')).toBe('true')
     await user.click(within(status).getByRole('button', { name: 'Show chart' }))
     expect(within(status).getByRole('img', { name: 'Task distribution by status' })).toBeTruthy()
+  })
+
+  it('reuses dashboard projects for the shell and excludes archived projects from budgets', async () => {
+    db.projects.push({ ...db.projects[0], id: 'archived-project', name: 'Archived project', archived: true })
+    db.budgets.push({ id: 'archived-budget', projectId: 'archived-project', amount: 50000, currency: 'USD' })
+    show('/w/atlas-studio')
+
+    const budget = await screen.findByRole('region', { name: 'Budgets' })
+    expect(within(budget).queryByText('Archived project')).toBeNull()
+    expect(requests.filter((request) =>
+      new URL(request.url).pathname === '/api/v1/workspaces/atlas-studio/projects',
+    )).toHaveLength(1)
+    expect(requests.filter((request) =>
+      new URL(request.url).pathname === '/api/v1/projects/archived-project/budget',
+    )).toHaveLength(0)
+    expect(requests.some((request) =>
+      new URL(request.url).pathname.includes('/activity'),
+    )).toBe(false)
   })
 
   it('keeps project and budget sections available when task data fails', async () => {

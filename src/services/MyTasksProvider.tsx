@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { moveBoardTask } from "./boardApi";
 import { loadMyTasks, sortMyTasks } from "./myTasks";
+import type { MyTasksProjectData } from "./myTasks";
 import { notifyTaskDataChanged, TASKS_CHANGED_EVENT } from "./taskTable";
 import {
   MyTasksContext,
@@ -42,7 +43,11 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
   );
 
   const load = useCallback(
-    (workspaceId: string, force = false) => {
+    (
+      workspaceId: string,
+      force = false,
+      projectData?: MyTasksProjectData,
+    ) => {
       const current = statesRef.current[workspaceId];
       if (!force && current?.data) return Promise.resolve();
       const pending = requests.current.get(workspaceId);
@@ -57,7 +62,7 @@ export function MyTasksProvider({ children }: { children: ReactNode }) {
         loading: true,
         error: "",
       }));
-      const promise = loadMyTasks(workspaceId, controller.signal)
+      const promise = loadMyTasks(workspaceId, controller.signal, projectData)
         .then((data) => {
           if (
             generations.current.get(workspaceId) === version &&

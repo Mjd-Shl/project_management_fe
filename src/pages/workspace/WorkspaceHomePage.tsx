@@ -16,12 +16,12 @@ import { useWorkspaces } from "../../services/workspaceContext";
 import { boardToday, validBoardDate } from "../../services/boardApi";
 import { taskDetailsPath, taskStatus } from "../../services/taskTable";
 import {
-  loadTaskCompletionDates,
   loadWorkspaceBudgetSummaries,
   loadWorkspaceDashboardTasks,
 } from "../../services/workspaceDashboardApi";
 import type { WorkspaceDashboardTask } from "../../services/workspaceDashboardApi";
 import { formatMoney } from "../../services/expenseValidation";
+import type { MyTasksProjectData } from "../../services/myTasks";
 
 type Resource<T> = {
   data: T | null;
@@ -83,6 +83,15 @@ function useResource<T>(
     loading: enabled ? current.loading : !blockedError,
     retry: () => setAttempt((value) => value + 1),
   };
+}
+
+function completedDate(value: string | null) {
+  const date = value?.slice(0, 10);
+  return value &&
+    Number.isFinite(Date.parse(value)) &&
+    validBoardDate(date)
+    ? date
+    : null;
 }
 
 function dateOffset(date: string, days: number) {
@@ -254,8 +263,7 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
   const dashboardPath = `/w/${encodeURIComponent(workspaceId)}`;
 
   const loadProjects = useCallback(
-    (signal: AbortSignal) =>
-      fetchProjects(workspaceId, signal).then((result) => result.projects),
+    (signal: AbortSignal) => fetchProjects(workspaceId, signal),
     [workspaceId],
   );
   const projects = useResource(`projects-${workspaceId}`, loadProjects);
@@ -267,7 +275,7 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
   const members = useResource(`members-${workspaceId}`, loadMembers);
 
   const activeProjects = useMemo(
-    () => projects.data?.filter((project) => !project.archived) ?? [],
+    () => projects.data?.projects.filter((project) => !project.archived) ?? [],
     [projects.data],
   );
   const projectIds = activeProjects.map((project) => project.id).join(",");
@@ -294,26 +302,10 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
       ) ?? [],
     [tasks.data],
   );
-  const doneTaskIds = doneTasks.map(({ task }) => task.id).join(",");
-  const loadCompletionDates = useCallback(
-    (signal: AbortSignal) => loadTaskCompletionDates(doneTasks, signal),
-    [doneTasks],
-  );
-  const completionBlocked =
-    tasks.error && !tasks.loading
-      ? "Completion dates could not be loaded because tasks are unavailable."
-      : "";
-  const completions = useResource(
-    `completions-${workspaceId}-${doneTaskIds}`,
-    loadCompletionDates,
-    tasks.data !== null,
-    completionBlocked,
-  );
-
   const loadBudgets = useCallback(
     (signal: AbortSignal) =>
-      loadWorkspaceBudgetSummaries(projects.data ?? [], signal),
-    [projects.data],
+      loadWorkspaceBudgetSummaries(activeProjects, signal),
+    [activeProjects],
   );
   const budgetBlocked =
     projects.error && !projects.loading
@@ -355,12 +347,10 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
   const completedLastWeek = useMemo(
     () =>
       doneTasks.filter(({ task }) => {
-        const completedAt = completions.data?.[task.id];
-        if (!completedAt) return false;
-        const completedDate = completedAt.slice(0, 10);
-        return completedDate >= completedSince && completedDate <= today;
+        const date = completedDate(task.completedAt);
+        return date !== null && date >= completedSince && date <= today;
       }).length,
-    [completedSince, completions.data, doneTasks, today],
+    [completedSince, doneTasks, today],
   );
   const statusCounts = useMemo(() => {
     const values = new Map<string, number>();
@@ -385,29 +375,41 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
   const recent = useMemo(
     () =>
       [...doneTasks].sort((a, b) => {
-        const left = completions.data?.[a.task.id] ?? "";
-        const right = completions.data?.[b.task.id] ?? "";
+        const left = completedDate(a.task.completedAt) ?? "";
+        const right = completedDate(b.task.completedAt) ?? "";
         return right.localeCompare(left) || a.task.title.localeCompare(b.task.title);
       }),
-    [completions.data, doneTasks],
+    [doneTasks],
   );
   const projectList = activeProjects.slice(0, 6);
   const budgetRows = budgets.data ?? [];
+  const myTasksProjects = useMemo<MyTasksProjectData | undefined>(
+    () =>
+      projects.data
+        ? {
+            projects: projects.data.projects,
+            canEdit: projects.data.permissions.canEdit,
+          }
+        : undefined,
+    [projects.data],
+  );
   const workspaceShellData = workspace
-    ? { workspace, projects: projects.data ?? [] }
+    ? { workspace, projects: projects.data?.projects ?? [] }
     : null;
   const tasksError = tasks.error;
-  const statsRetry = () => {
-    tasks.retry();
-    completions.retry();
-  };
+  const statsRetry = () => tasks.retry();
 
   useEffect(() => {
     document.title = `${workspace?.name ?? "Workspace"} · Dashboard · Taskline`;
   }, [workspace?.name]);
 
   return (
-    <BoardLayout data={workspaceShellData} view="Dashboard">
+    <BoardLayout
+      data={workspaceShellData}
+      view="Dashboard"
+      myTasksProjects={myTasksProjects}
+      myTasksProjectsFailed={!!projects.error}
+    >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8 sm:py-7">
         <div className="mx-auto w-full max-w-[1280px]">
           <div className="mb-5">
@@ -447,8 +449,8 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
             <StatCard
               label="Completed in the last 7 days"
               value={completedLastWeek}
-              loading={tasks.loading || completions.loading}
-              error={tasksError || completions.error}
+              loading={tasks.loading}
+              error={tasksError}
               onRetry={statsRetry}
             />
           </div>
@@ -567,25 +569,22 @@ function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
             </Panel>
 
             <Panel title="Recently completed">
-              {tasks.loading || completions.loading ? (
+              {tasks.loading ? (
                 <LoadingPanel />
-              ) : tasks.error || completions.error ? (
-                <ErrorPanel
-                  message={tasks.error || completions.error}
-                  onRetry={statsRetry}
-                />
+              ) : tasks.error ? (
+                <ErrorPanel message={tasks.error} onRetry={statsRetry} />
               ) : recent.length === 0 ? (
                 <EmptyState title="No completed tasks" description="Completed tasks will appear here." />
               ) : (
                 <div className="space-y-2">
                   {recent.slice(0, 6).map((item) => {
-                    const completedAt = completions.data?.[item.task.id] ?? null;
+                    const date = completedDate(item.task.completedAt);
                     return (
                       <TaskRow
                         key={item.task.id}
                         item={item}
                         memberById={membersById}
-                        dateLabel={completedAt ? `Completed ${formatDate(completedAt)}` : "Completion date unavailable"}
+                        dateLabel={date ? `Completed ${formatDate(date)}` : "Completion date unavailable"}
                         dashboardPath={dashboardPath}
                       />
                     );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import {
@@ -20,6 +20,7 @@ import type { BoardData } from "../types/board";
 import GlobalSearchTrigger from "../components/GlobalSearchTrigger";
 import { Badge } from "../components/ui/Badge";
 import { useMyTasks } from "../services/myTasksContext";
+import type { MyTasksProjectData } from "../services/myTasks";
 import logo from "../assets/taskline-logo.svg";
 
 // Shared project shell from the merged board implementation. No unmerged layouts are imported.
@@ -32,10 +33,14 @@ export default function BoardLayout({
   data,
   children,
   view = "Board",
+  myTasksProjects,
+  myTasksProjectsFailed = false,
 }: {
   data: ProjectShellData | WorkspaceShellData | null;
   children: ReactNode;
   view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks" | "Dashboard";
+  myTasksProjects?: MyTasksProjectData;
+  myTasksProjectsFailed?: boolean;
 }) {
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
@@ -43,7 +48,15 @@ export default function BoardLayout({
   const projectData = data && "project" in data ? data : null;
   const workspaceId =
     projectData?.workspace.id ?? data?.workspace.id ?? routeWorkspaceId;
-  const myTasks = useMyTasks(workspaceId);
+  const myTasks = useMyTasks(
+    workspaceId,
+    view === "Dashboard" && !myTasksProjectsFailed,
+  );
+  const loadMyTasks = myTasks.load;
+  useEffect(() => {
+    if (view === "Dashboard" && myTasksProjects)
+      void loadMyTasks(false, myTasksProjects);
+  }, [loadMyTasks, myTasksProjects, view]);
   const workspacePath = workspaceId
     ? `/w/${encodeURIComponent(workspaceId)}`
     : "/";
