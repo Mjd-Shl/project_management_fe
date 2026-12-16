@@ -12,6 +12,7 @@ import {
   requireProject,
   requireTask,
 } from "../helpers";
+import { taskStatus } from "../../../services/taskTable";
 const taskInput = z.object({
   title: z.string().trim().min(1),
   description: z.string(),
@@ -26,6 +27,12 @@ function validateColumn(columnId: string, projectId: string) {
     )
   )
     refuse(400, "VALIDATION", "The column must belong to the task project.");
+}
+function isDoneColumn(columnId: string) {
+  return (
+    taskStatus(db.columns.find((column) => column.id === columnId)).variant ===
+    "done"
+  );
 }
 function validateAssignee(assigneeId: string | null) {
   if (
@@ -210,6 +217,9 @@ export const taskHandlers = [
         labels: [],
         assigneeIds: input.assigneeId ? [input.assigneeId] : [],
         checklist: [],
+        completedAt: isDoneColumn(input.columnId)
+          ? new Date().toISOString()
+          : null,
       };
       db.tasks.push(created);
       return ok(created);
@@ -280,7 +290,11 @@ export const taskHandlers = [
         input.checklist.length
     )
       refuse(400, "VALIDATION", "Checklist item IDs must be unique.");
+    const wasDone = isDoneColumn(existing.columnId);
+    const willBeDone = isDoneColumn(input.columnId ?? existing.columnId);
     Object.assign(existing, input);
+    if (!wasDone && willBeDone) existing.completedAt = new Date().toISOString();
+    else if (wasDone && !willBeDone) existing.completedAt = null;
     recordActivity(
       existing.id,
       "Updated " + Object.keys(input).join(", ") + ".",
@@ -354,8 +368,12 @@ export const taskHandlers = [
         (previous && input.beforeId === null && position !== siblings.length)
       )
         refuse(400, "VALIDATION", "The destination changed. Try again.");
+      const wasDone = isDoneColumn(existing.columnId);
+      const willBeDone = isDoneColumn(input.columnId);
       db.tasks.splice(db.tasks.indexOf(existing), 1);
       existing.columnId = input.columnId;
+      if (!wasDone && willBeDone) existing.completedAt = new Date().toISOString();
+      else if (wasDone && !willBeDone) existing.completedAt = null;
       recordActivity(
         existing.id,
         "Moved the task to " +

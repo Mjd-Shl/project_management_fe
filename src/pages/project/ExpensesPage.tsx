@@ -22,6 +22,7 @@ import { Textarea } from "../../components/ui/Textarea";
 import { Modal } from "../../components/ui/Modal";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { BudgetProgress } from "../../components/BudgetProgress";
 import { ApiError } from "../../apis/client";
 import { useExpenses } from "../../services/useExpenses";
 import {
@@ -658,16 +659,6 @@ function BudgetSummary({
   const budget = data.budget.amount,
     used = summary.approved + summary.pending,
     remaining = budget - used;
-  const approvedWidth = budget
-    ? Math.min(100, (summary.approved / budget) * 100)
-    : summary.approved > 0
-      ? 100
-      : 0;
-  const pendingWidth = budget
-    ? Math.min(100 - approvedWidth, (summary.pending / budget) * 100)
-    : summary.approved === 0 && summary.pending > 0
-      ? 100
-      : 0;
   const values = [
     ["Budget", budget],
     ["Approved", summary.approved],
@@ -695,22 +686,12 @@ function BudgetSummary({
       </dl>
       {!loading && !unavailable && (
         <>
-          <div
-            role="progressbar"
-            aria-label="Budget committed"
-            aria-valuemin={0}
-            aria-valuemax={Math.max(1, budget)}
-            aria-valuenow={Math.min(Math.max(1, budget), used)}
-            aria-valuetext={`${formatMoney(used, data.budget.currency)} approved or pending of ${formatMoney(budget, data.budget.currency)}`}
-            className="mt-3 flex h-2 overflow-hidden rounded-full bg-surface-3"
-          >
-            <span
-              className="h-full bg-positive"
-              style={{ width: `${approvedWidth}%` }}
-            />
-            <span
-              className="h-full bg-warning"
-              style={{ width: `${pendingWidth}%` }}
+          <div className="mt-3">
+            <BudgetProgress
+              budget={budget}
+              approved={summary.approved}
+              pending={summary.pending}
+              currency={data.budget.currency}
             />
           </div>
           <p className="mt-2 text-cap text-ink-3">

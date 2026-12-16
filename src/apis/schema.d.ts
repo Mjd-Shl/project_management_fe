@@ -605,6 +605,8 @@ export interface components {
             columnId: string;
             assigneeId: string | null;
             dueDate: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
             reference?: string;
             /** @enum {string} */
             priority?: "LOWEST" | "LOW" | "MEDIUM" | "HIGH" | "HIGHEST";

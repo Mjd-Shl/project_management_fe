@@ -53,6 +53,10 @@ export function createSeed() {
     columnId: columns[Math.floor(i / 3)].id,
     assigneeId: members[i % 3].id,
     dueDate: `2026-12-${String(i + 1).padStart(2, "0")}`,
+    completedAt:
+      i >= 9
+        ? new Date(Date.now() - (i - 8) * 24 * 60 * 60 * 1000).toISOString()
+        : null,
     reference: `WEB-${18 + i}`,
     priority: (["HIGH", "MEDIUM", "LOW", "HIGHEST", "LOWEST"] as const)[
       i % 5

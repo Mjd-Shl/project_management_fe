@@ -12,6 +12,11 @@ import { taskStatus, type TaskTableQuery } from "./taskTable";
 
 type Project = components["schemas"]["Project"];
 
+export type MyTasksProjectData = {
+  projects: Project[];
+  canEdit: boolean;
+};
+
 export type MyTask = {
   task: BoardTask;
   project: Project;
@@ -73,10 +78,11 @@ export function taskMoveAffectsMyTasks(
 export async function loadMyTasks(
   workspaceId: string,
   signal?: AbortSignal,
+  projectData?: MyTasksProjectData,
 ): Promise<MyTasksData> {
   const [userResult, projectResult, workspaceResult] = await Promise.all([
     api.request("/api/v1/me", "get", { signal }),
-    loadWorkspaceProjects(workspaceId, signal),
+    projectData ?? loadWorkspaceProjects(workspaceId, signal),
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },
       signal,
