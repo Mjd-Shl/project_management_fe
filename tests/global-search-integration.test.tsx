@@ -31,6 +31,11 @@ vi.mock("../src/apis", async () => {
     workspaceId: "atlas-studio",
   };
 });
+vi.mock('../src/services/authSession', () => ({
+  useSession: () => ({ status: 'authenticated', user: { id: 'ali', name: 'Ali' } }),
+  restoreSession: vi.fn().mockResolvedValue(undefined),
+  logout: vi.fn().mockResolvedValue(undefined),
+}));
 const server = setupServer(...handlers);
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterAll(() => server.close());

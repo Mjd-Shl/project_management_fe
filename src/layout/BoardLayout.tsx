@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import {
@@ -17,6 +17,7 @@ import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
 import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import type { BoardData } from "../types/board";
+import { AppShellContext, AppShellProjectsContext } from "./AppShellContext";
 import GlobalSearchTrigger from "../components/GlobalSearchTrigger";
 import { Badge } from "../components/ui/Badge";
 import { useMyTasks } from "../services/myTasksContext";
@@ -42,6 +43,9 @@ export default function BoardLayout({
   myTasksProjects?: MyTasksProjectData;
   myTasksProjectsFailed?: boolean;
 }) {
+  const embedded = useContext(AppShellContext);
+  const updateShellProjects = useContext(AppShellProjectsContext);
+  const Content = embedded ? "section" : "main";
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
   const { workspaceId: routeWorkspaceId } = useParams();
@@ -54,9 +58,11 @@ export default function BoardLayout({
   );
   const loadMyTasks = myTasks.load;
   useEffect(() => {
-    if (view === "Dashboard" && myTasksProjects)
+    if (view === "Dashboard" && myTasksProjects) {
       void loadMyTasks(false, myTasksProjects);
-  }, [loadMyTasks, myTasksProjects, view]);
+      if (workspaceId) updateShellProjects?.(workspaceId, myTasksProjects.projects);
+    }
+  }, [loadMyTasks, myTasksProjects, view, workspaceId, updateShellProjects]);
   const workspacePath = workspaceId
     ? `/w/${encodeURIComponent(workspaceId)}`
     : "/";
@@ -147,17 +153,19 @@ export default function BoardLayout({
   );
   return (
     <div
-      className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]"
+      className={embedded ? "flex h-full w-full overflow-hidden bg-canvas" : "grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]"}
       data-testid="board-shell"
     >
+      {!embedded && <>
       <aside aria-label="Main sidebar" className="hidden min-h-0 md:block">
         {sidebar}
       </aside>
       <Drawer open={menu} onOpenChange={setMenu} title="Navigation" side="left">
         <div className="-mx-6 h-full">{sidebar}</div>
       </Drawer>
-      <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
+      </>}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {!embedded && <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
           <IconButton
             icon={<Menu size={18} />}
             label="Open menu"
@@ -187,8 +195,8 @@ export default function BoardLayout({
               {projectData.canEdit ? "Member" : "Read-only"}
             </span>
           )}
-        </header>
-        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1440px] flex-1 flex-col overflow-hidden">
+        </header>}
+        <Content className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1440px] flex-1 flex-col overflow-hidden">
           {projectData && (
             <header className="shrink-0 border-b border-line bg-surface px-4 pt-5 sm:px-8">
               <div className="flex min-w-0 items-center gap-3">
@@ -271,7 +279,7 @@ export default function BoardLayout({
             </p>
           )}
           {children}
-        </main>
+        </Content>
       </div>
     </div>
   );

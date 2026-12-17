@@ -1,17 +1,21 @@
 import { uploadTransport } from "./uploadTransport";
 import type { paths, components } from "./schema";
 
-export type ErrorPayload = components["schemas"]["ApiError"]["error"];
+export type ErrorPayload = Omit<components["schemas"]["ApiError"]["error"], "fields"> & {
+  fields?: Record<string, string | string[]>;
+};
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly fields?: ErrorPayload["fields"];
+  readonly fields?: Record<string, string[]>;
   constructor(status: number, payload: ErrorPayload) {
     super(payload.message);
     this.name = "ApiError";
     this.status = status;
     this.code = payload.code;
-    this.fields = payload.fields;
+    this.fields = payload.fields && Object.fromEntries(
+      Object.entries(payload.fields).map(([field, messages]) => [field, typeof messages === "string" ? [messages] : messages]),
+    );
   }
 }
 type Method<P extends keyof paths> = Extract<
