@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { api } from "..";
-import type { SearchResults } from "../../types/api/search/globalSearchApi";
+import type { SearchResults } from "../../types/search";
 
 export const searchQuerySchema = z.string().trim().min(1).max(100);
 

@@ -1,7 +1,7 @@
-import { Copy, Ellipsis, Pencil, Plus, Trash2, X } from "../../assets/icons/index";
+import { Copy, Ellipsis, Pencil, Plus, Trash2, X } from "../../assets/icons";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { SectionProps } from "../../types/pages/dev/ComponentShowcase";
+import type { SectionProps } from "../../types/ui";
 
 import { Avatar } from "../../components/ui/Avatar";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";

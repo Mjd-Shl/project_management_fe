@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, X } from "../../assets/icons/index";
+import { ArrowLeft, Plus, X } from "../../assets/icons";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";

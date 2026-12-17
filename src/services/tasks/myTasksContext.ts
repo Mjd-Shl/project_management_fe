@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { MyTasksContextValue, MyTasksState } from "../../types/services/tasks/myTasksContext";
+import type { MyTasksContextValue, MyTasksState } from "../../types/myTasks";
 
 export const initialMyTasksState: MyTasksState = {
   data: null,

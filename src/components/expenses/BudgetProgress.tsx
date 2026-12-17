@@ -1,4 +1,4 @@
-import type { BudgetProgressProps } from "../../types/components/expenses/BudgetProgress";
+import type { BudgetProgressProps } from "../../types/expenses";
 import { formatMoney } from "../../services/expenses/expenseValidation";
 
 export function BudgetProgress({

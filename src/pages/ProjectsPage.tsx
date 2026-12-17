@@ -1,4 +1,4 @@
-import { Check, FolderKanban, LayoutDashboard, Plus, Settings } from '../assets/icons/index';import { useState } from 'react'
+import { Check, FolderKanban, LayoutDashboard, Plus, Settings } from '../assets/icons';import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import GlobalSearchTrigger from '../components/search/GlobalSearchTrigger'
 import { ProjectCard } from '../components/projects/ProjectCard'

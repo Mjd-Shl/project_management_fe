@@ -1,5 +1,5 @@
 import type { WorkspaceRole } from "../../types/api/apiTypes";
-import type { WorkspaceAction } from "../../types/services/workspaces/workspaceRoles";
+import type { WorkspaceAction } from "../../types/workspaces";
 
 const allowed: Record<WorkspaceAction, readonly WorkspaceRole[]> = {
   rename: ['OWNER', 'ADMIN'],

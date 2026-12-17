@@ -1,12 +1,12 @@
-import type { LucideIcon } from "../../types/assets/icons";
+import type { LucideIcon } from "../../types/icons";
 import {
   ChevronDown,
   ChevronsDown,
   ChevronsUp,
   ChevronUp,
   Equal,
-} from "../../assets/icons/index";
-import type { BadgeProps, TaskStatus } from "../../types/components/ui/Badge";
+} from "../../assets/icons";
+import type { BadgeProps, TaskStatus } from "../../types/ui";
 
 const variants: Record<string, string> = {
   neutral: "bg-surface-3 text-ink-2",

@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo } from "react";
-import type { MyTasksProjectData } from "../../types/services/tasks/myTasks";
+import type { MyTasksProjectData } from "../../types/myTasks";
 import { countOverdueAndToday } from "../../services/tasks/myTasks";
 import { MyTasksContext, initialMyTasksState } from "../../services/tasks/myTasksContext";
 

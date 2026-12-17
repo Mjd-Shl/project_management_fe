@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "../../assets/icons/index";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "../../assets/icons";
 import { useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { boardToday, validBoardDate } from "../../apis/board/boardApi";
@@ -16,11 +16,10 @@ import {
   taskPriorities,
   taskStatus,
 } from "../../services/tasks/taskTable";
-import type { TaskRowProps } from "../../types/pages/tasks/TaskTablePage";
-import type { TaskSort } from "../../types/services/tasks/taskTable";
+import type { TaskRowProps, TaskSort } from "../../types/tasks";
 
 import { useBoard } from "../../hooks/board/useBoard";
-import type { BoardColumn, BoardTask } from "../../types/shared/board";
+import type { BoardColumn, BoardTask } from "../../types/board";
 
 const priorityOptions = taskPriorities.map((priority) => ({
   value: priority,

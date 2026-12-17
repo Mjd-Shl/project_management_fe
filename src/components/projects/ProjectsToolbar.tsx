@@ -1,5 +1,5 @@
-import { Search, X } from '../../assets/icons/index';
-import type { ProjectsToolbarProps } from "../../types/components/projects/ProjectsToolbar";
+import { Search, X } from '../../assets/icons';
+import type { ProjectsToolbarProps } from "../../types/projects";
 
 export function ProjectsToolbar({
   loading,

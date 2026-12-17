@@ -5,7 +5,7 @@ import {
   FileText,
   Paperclip,
   Upload,
-} from "../../assets/icons/index";
+} from "../../assets/icons";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { downloadTaskAttachment } from "../../apis/task-discussion/taskDiscussionApi";
@@ -25,7 +25,7 @@ import {
   parseMentions,
   serializeMentions,
 } from "../../services/task-discussion/taskMentions";
-import type { AttachmentRowProps, CommentComposerProps, CommentFormValues, Member, MentionTextProps, TaskDiscussionProps } from "../../types/pages/task-discussion/TaskDiscussion";
+import type { AttachmentRowProps, CommentComposerProps, CommentFormValues, Member, MentionTextProps, TaskDiscussionProps } from "../../types/taskDiscussion";
 
 export default function TaskDiscussion({
   taskId,

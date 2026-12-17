@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "../../assets/icons/index";
+import { ChevronLeft, ChevronRight } from "../../assets/icons";
 import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { boardToday, validBoardDate } from "../../apis/board/boardApi";
@@ -9,8 +9,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { useBoard } from "../../hooks/board/useBoard";
 import BoardLayout from "../../layout/BoardLayout";
 import { readTaskTableQuery, taskDetailsPath } from "../../services/tasks/taskTable";
-import type { BoardTask } from "../../types/shared/board";
-import type { CalendarTaskProps } from "../../types/pages/calendar/CalendarPage";
+import type { BoardTask, CalendarTaskProps } from "../../types/board";
 
 const taskQueryParams = [
   "assignee",

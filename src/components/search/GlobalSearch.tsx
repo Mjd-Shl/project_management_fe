@@ -1,10 +1,10 @@
-import { FolderKanban, History, ListTodo } from "../../assets/icons/index";
+import { FolderKanban, History, ListTodo } from "../../assets/icons";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGlobalSearch } from "../../hooks/search/useGlobalSearch";
 import { useSearchHistory } from "../../hooks/search/useSearchHistory";
 import { taskDetailsPath } from "../../services/tasks/taskTable";
-import type { Choice, GlobalSearchProps } from "../../types/components/search/GlobalSearch";
+import type { Choice, GlobalSearchProps } from "../../types/search";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 

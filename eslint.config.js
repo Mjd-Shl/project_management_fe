@@ -34,12 +34,12 @@ export default defineConfig([
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/assets/icons/**', 'src/types/assets/icons.ts'],
+    ignores: ['src/assets/icons/**', 'src/types/icons.ts'],
     rules: {
       'no-restricted-imports': ['error', {
         paths: [{
           name: 'lucide-react',
-          message: 'Import icons from src/assets/icons and icon types from src/types/assets/icons.',
+          message: 'Import icons from src/assets/icons and icon types from src/types/icons.',
         }],
         patterns: ['lucide-react/*'],
       }],

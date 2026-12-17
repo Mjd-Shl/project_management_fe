@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { CheckboxProps } from "../../types/components/ui/Checkbox";
+import type { CheckboxProps } from "../../types/ui";
 
 export function Checkbox({
   label,

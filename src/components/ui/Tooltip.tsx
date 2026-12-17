@@ -1,5 +1,5 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
-import type { TooltipProps, TooltipProviderProps } from "../../types/components/ui/Tooltip";
+import type { TooltipProps, TooltipProviderProps } from "../../types/ui";
 
 // Mount once at the app root so all tooltips share one provider
 // (skip timers, delay behaviour) instead of one provider each.

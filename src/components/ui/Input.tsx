@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { InputProps } from "../../types/components/ui/Input";
+import type { InputProps } from "../../types/ui";
 
 export function Input({
   label,

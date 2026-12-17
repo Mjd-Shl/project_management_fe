@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moveBoardTask } from "../../apis/board/boardApi";
 import { loadMyTasks } from "../../apis/tasks/myTasksApi";
-import type { MyTasksProviderProps, Request, TaskChangeEventDetail } from "../../types/services/tasks/MyTasksProvider";
-import type { MyTasksContextValue, MyTasksState } from "../../types/services/tasks/myTasksContext";
-import type { MyTasksProjectData } from "../../types/services/tasks/myTasks";
+import type { MyTasksProviderProps, Request, TaskChangeEventDetail, MyTasksContextValue, MyTasksState, MyTasksProjectData } from "../../types/myTasks";
 import { sortMyTasks } from "./myTasks";
 import {
   initialMyTasksState,

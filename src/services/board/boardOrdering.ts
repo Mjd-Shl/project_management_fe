@@ -1,4 +1,4 @@
-import type { BoardTask } from "../../types/shared/board";
+import type { BoardTask } from "../../types/board";
 
 /** Insert at a zero-based position in the destination, excluding the moving card. */
 export function placeTask(

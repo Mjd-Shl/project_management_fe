@@ -1,4 +1,4 @@
-import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "../../assets/icons/index";
+import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "../../assets/icons";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -14,7 +14,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { WorkspaceSwitcher } from "../../components/workspaces/WorkspaceSwitcher";
 import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
 import { can, roleLabel } from "../../services/workspaces/workspaceRoles";
-import type { DangerSectionProps, NameSectionProps, SettingsShellProps } from "../../types/pages/workspaces/WorkspaceSettingsPage";
+import type { DangerSectionProps, NameSectionProps, SettingsShellProps } from "../../types/workspaces";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";

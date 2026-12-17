@@ -1,6 +1,6 @@
-import { Archive, ArrowUpRight, Pencil } from '../../assets/icons/index';
+import { Archive, ArrowUpRight, Pencil } from '../../assets/icons';
 import { Link } from 'react-router-dom';
-import type { ProjectCardProps } from "../../types/components/projects/ProjectCard";
+import type { ProjectCardProps } from "../../types/projects";
 import { Avatar } from '../ui/Avatar';
 import { IconButton } from '../ui/IconButton';
 

@@ -1,6 +1,6 @@
 import { api } from '..';
 import type { Project, ProjectUpdateValues, ProjectValues, WorkspaceMember } from "../../types/api/apiTypes";
-import type { ProjectsResponse } from "../../types/api/projects/projectsApi";
+import type { ProjectsResponse } from "../../types/projects";
 export async function fetchProjects(workspaceId: string, signal?: AbortSignal): Promise<ProjectsResponse> {
   const projects: Project[] = []
   let page = 1

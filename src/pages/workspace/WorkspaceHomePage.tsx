@@ -1,7 +1,7 @@
-import type { Resource, ResourceState, PanelProps, LoadingPanelProps, ErrorPanelProps, StatCardProps, TaskRowProps, WorkspaceHomeContentProps } from "../../types/pages/workspaces/WorkspaceHomePage";
+import type { Resource, ResourceState, PanelProps, LoadingPanelProps, ErrorPanelProps, StatCardProps, TaskRowProps, WorkspaceHomeContentProps, WorkspaceDashboardTask } from "../../types/workspaces";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowUpRight } from "../../assets/icons/index";
+import { ArrowUpRight } from "../../assets/icons";
 import BoardLayout from "../../layout/BoardLayout";
 import { ProjectCard } from "../../components/projects/ProjectCard";
 import { Avatar } from "../../components/ui/Avatar";
@@ -18,9 +18,8 @@ import {
   loadWorkspaceBudgetSummaries,
   loadWorkspaceDashboardTasks,
 } from "../../apis/workspaces/workspaceDashboardApi";
-import type { WorkspaceDashboardTask } from "../../types/api/workspaces/workspaceDashboardApi";
 import { formatMoney } from "../../services/expenses/expenseValidation";
-import type { MyTasksProjectData } from "../../types/services/tasks/myTasks";
+import type { MyTasksProjectData } from "../../types/myTasks";
 
 
 

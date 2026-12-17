@@ -2,9 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ApiError } from '../../apis/client';
-import { projectEditSchema, projectSchema, suggestProjectKey } from '../../projectSchema';
-import type { ProjectFormProps } from "../../types/components/projects/ProjectForm";
-import type { ProjectFormValues } from "../../types/schemas/projects/projectSchema";
+import { projectEditSchema, projectSchema, suggestProjectKey } from '../../schemas/projects/projectSchema';
+import type { ProjectFormProps, ProjectFormValues } from "../../types/projects";
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 

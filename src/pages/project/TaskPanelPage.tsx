@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MoreHorizontal, Plus, Trash2, X } from "../../assets/icons/index";
+import { MoreHorizontal, Plus, Trash2, X } from "../../assets/icons";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Markdown from "react-markdown";
@@ -23,9 +23,7 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Textarea } from "../../components/ui/Textarea";
 import { useTaskEdits } from "../../hooks/tasks/useTaskEdits";
-import type { WorkspaceLabel } from "../../types/api/tasks/taskDetailApi";
-import type { FieldStatusProps, ChecklistItemFormValues, TaskReturnLocationState, TaskEditorProps } from "../../types/pages/tasks/TaskPanelPage";
-import type { TaskBoard } from "../../types/hooks/tasks/useTaskEdits";
+import type { WorkspaceLabel, FieldStatusProps, ChecklistItemFormValues, TaskReturnLocationState, TaskEditorProps, TaskBoard } from "../../types/tasks";
 import TaskDiscussion from "./TaskDiscussion";
 
 import {
@@ -41,7 +39,7 @@ import {
   labelNameSchema,
   titleEditSchema,
 } from "../../services/tasks/taskDetailValidation";
-import type { BoardTask } from "../../types/shared/board";
+import type { BoardTask } from "../../types/board";
 
 export default function TaskPanelPage() {
   const board = useOutletContext<TaskBoard>(),

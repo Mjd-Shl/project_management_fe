@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { WorkspacesContext } from '../../services/workspaces/workspaceContext';
-import type { WorkspacesState } from "../../types/services/workspaces/workspaceContext";
+import type { WorkspacesState } from "../../types/workspaces";
 
 export function useWorkspaces(): WorkspacesState {
   const state = useContext(WorkspacesContext)

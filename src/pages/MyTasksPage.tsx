@@ -1,4 +1,4 @@
-import { Check } from "../assets/icons/index";
+import { Check } from "../assets/icons";
 import { useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import { IconButton } from "../components/ui/IconButton";
 import { Skeleton } from "../components/ui/Skeleton";
 import BoardLayout from "../layout/BoardLayout";
 import { groupMyTasks } from "../services/tasks/myTasks";
-import type { TaskGroupProps, TaskRowProps } from "../types/pages/tasks/MyTasksPage";
+import type { TaskGroupProps, TaskRowProps } from "../types/myTasks";
 
 import { useMyTasks } from "../hooks/tasks/useMyTasks";
 import { taskDetailsPath } from "../services/tasks/taskTable";

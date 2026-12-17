@@ -1,5 +1,5 @@
 import { api } from "..";
-import type { TaskPatch, WorkspaceLabel } from "../../types/api/tasks/taskDetailApi";
+import type { TaskPatch, WorkspaceLabel } from "../../types/tasks";
 import { boardTask } from "../board/boardApi";
 
 export async function patchTask(taskId: string, patch: TaskPatch, key: string) {

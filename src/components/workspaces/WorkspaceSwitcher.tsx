@@ -1,8 +1,8 @@
-import { Building2, Check, ChevronsUpDown, Plus, Settings } from "../../assets/icons/index";
+import { Building2, Check, ChevronsUpDown, Plus, Settings } from "../../assets/icons";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { WorkspacesContext } from "../../services/workspaces/workspaceContext";
-import type { WorkspaceSwitcherProps } from "../../types/components/workspaces/WorkspaceSwitcher";
+import type { WorkspaceSwitcherProps } from "../../types/workspaces";
 import { Dropdown } from "../ui/Dropdown";
 
 /** The sidebar workspace switcher. Picking a workspace goes to its

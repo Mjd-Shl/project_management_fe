@@ -1,4 +1,4 @@
-import type { IconButtonProps } from "../../types/components/ui/IconButton";
+import type { IconButtonProps } from "../../types/ui";
 import { Button } from "./Button";
 
 export function IconButton({

@@ -1,7 +1,7 @@
-import { X } from "../../assets/icons/index";
+import { X } from "../../assets/icons";
 import { Dialog } from "radix-ui";
 import { useLayoutEffect, useRef } from "react";
-import type { ModalProps } from "../../types/components/ui/Modal";
+import type { ModalProps } from "../../types/ui";
 import { IconButton } from "./IconButton";
 
 const sizes = {

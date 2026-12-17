@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { MentionRange, MentionCandidate, Mention, MentionDraft } from "../../types/services/task-discussion/taskMentions";
+import type { MentionRange, MentionCandidate, Mention, MentionDraft } from "../../types/taskDiscussion";
 export const commentSchema = z.object({
   body: z
     .string()

@@ -1,7 +1,7 @@
 import { api } from "..";
 import { isAssignedTo, sortMyTasks } from "../../services/tasks/myTasks";
-import type { MyTasksData, MyTasksProjectData } from "../../types/services/tasks/myTasks";
-import type { TaskTableQuery } from "../../types/services/tasks/taskTable";
+import type { MyTasksData, MyTasksProjectData } from "../../types/myTasks";
+import type { TaskTableQuery } from "../../types/tasks";
 import { loadBoardColumns, loadBoardTasks, loadWorkspaceProjects } from "../board/boardApi";
 
 import { taskStatus } from "../../services/tasks/taskTable";

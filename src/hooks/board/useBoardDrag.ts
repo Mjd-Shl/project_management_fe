@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { BoardDragOverlay, ColumnDragTarget } from "../../types/hooks/board/useBoardDrag";
+import type { BoardDragOverlay, ColumnDragTarget } from "../../types/board";
 import type { useBoard } from "./useBoard";
 
 export function useBoardDrag(board: ReturnType<typeof useBoard>) {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ProjectDialogProps } from "../../types/components/projects/ProjectDialog";
+import type { ProjectDialogProps } from "../../types/projects";
 import { ProjectForm } from './ProjectForm';
 import { Modal } from '../ui/Modal';
 

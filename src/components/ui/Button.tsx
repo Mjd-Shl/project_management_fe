@@ -1,5 +1,5 @@
-import { LoaderCircle } from "../../assets/icons/index";
-import type { ButtonProps } from "../../types/components/ui/Button";
+import { LoaderCircle } from "../../assets/icons";
+import type { ButtonProps } from "../../types/ui";
 
 const variants = {
   primary: "ui-button-primary",

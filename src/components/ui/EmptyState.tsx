@@ -1,5 +1,5 @@
-import { Inbox } from "../../assets/icons/index";
-import type { EmptyStateProps } from "../../types/components/ui/EmptyState";
+import { Inbox } from "../../assets/icons";
+import type { EmptyStateProps } from "../../types/ui";
 
 export function EmptyState({
   title,

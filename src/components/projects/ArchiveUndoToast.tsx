@@ -1,6 +1,6 @@
-import { Archive, RotateCcw } from '../../assets/icons/index';
+import { Archive, RotateCcw } from '../../assets/icons';
 import { useCallback, useEffect, useRef } from 'react';
-import type { ArchiveUndoToastProps } from "../../types/components/projects/ArchiveUndoToast";
+import type { ArchiveUndoToastProps } from "../../types/projects";
 import { Button } from '../ui/Button';
 
 const duration = 7000

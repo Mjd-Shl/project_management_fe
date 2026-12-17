@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { placeTask } from "../../services/board/boardOrdering";
-import type { BoardColumn, BoardTask } from "../../types/shared/board";
-import type { State } from "../../types/hooks/board/useBoard";
-import type { TaskTableQuery } from "../../types/services/tasks/taskTable";
+import type { BoardColumn, BoardTask, State } from "../../types/board";
+import type { TaskTableQuery } from "../../types/tasks";
 
 import {
   createBoardColumn,

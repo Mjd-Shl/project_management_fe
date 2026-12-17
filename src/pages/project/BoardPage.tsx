@@ -13,7 +13,7 @@ import {
   GripVertical,
   MoreHorizontal,
   Plus,
-} from "../../assets/icons/index";
+} from "../../assets/icons";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
@@ -44,8 +44,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { useBoard } from "../../hooks/board/useBoard";
 import { useBoardDrag } from "../../hooks/board/useBoardDrag";
 import BoardLayout from "../../layout/BoardLayout";
-import type { BoardColumn } from "../../types/shared/board";
-import type { ColumnDialogProps, ColumnFormValues, ColumnProps, DeleteColumnDialogProps, QuickTaskFormValues, ColumnNameValues, TaskCardContentProps, TaskCardProps } from "../../types/pages/board/BoardPage";
+import type { BoardColumn, ColumnDialogProps, ColumnFormValues, ColumnProps, DeleteColumnDialogProps, QuickTaskFormValues, ColumnNameValues, TaskCardContentProps, TaskCardProps } from "../../types/board";
 
 const message = (error: unknown) =>
   error instanceof Error

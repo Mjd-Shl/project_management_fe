@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../apis/client";
 import { patchTask } from "../../apis/tasks/taskDetailApi";
-import type { TaskPatch } from "../../types/api/tasks/taskDetailApi";
-import type { TaskBoard, TaskEditsState } from "../../types/hooks/tasks/useTaskEdits";
+import type { TaskPatch, TaskBoard, TaskEditsState } from "../../types/tasks";
 
 import { taskChangeAffectsMyTasks } from "../../services/tasks/myTasks";
 import { notifyTaskDataChanged } from "../../services/tasks/taskTable";
-import type { BoardTask } from "../../types/shared/board";
+import type { BoardTask } from "../../types/board";
 import { useMyTasks } from "./useMyTasks";
 
 export function useTaskEdits(board: TaskBoard, task: BoardTask) {

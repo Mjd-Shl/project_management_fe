@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchWorkspaces } from '../../apis/workspaces/workspacesApi';
 import { WorkspacesContext } from '../../services/workspaces/workspaceContext';
 import type { Workspace } from "../../types/api/apiTypes";
-import type { WorkspacesProviderProps } from "../../types/components/workspaces/WorkspacesProvider";
+import type { WorkspacesProviderProps } from "../../types/workspaces";
 
 export function WorkspacesProvider({ children }: WorkspacesProviderProps) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])

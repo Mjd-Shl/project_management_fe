@@ -1,6 +1,6 @@
 import { api } from "..";
 import { expenseFilterSchema, expenseRejectSchema } from "../../services/expenses/expenseValidation";
-import type { ExpenseFilters } from "../../types/services/expenses/expenseValidation";
+import type { ExpenseFilters } from "../../types/expenses";
 
 export const approveExpense = (expenseId: string) =>
   api.request("/api/v1/expenses/{expenseId}/approve", "post", {

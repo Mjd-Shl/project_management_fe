@@ -1,7 +1,7 @@
 import { api } from "..";
 import type { components } from "../../types/api/schema";
-import type { BoardColumn, BoardData, BoardTask } from "../../types/shared/board";
-import type { TaskTableQuery } from "../../types/services/tasks/taskTable";
+import type { BoardColumn, BoardData, BoardTask } from "../../types/board";
+import type { TaskTableQuery } from "../../types/tasks";
 
 import { z } from "zod";
 

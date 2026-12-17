@@ -1,6 +1,6 @@
-import { ChevronDown } from "../../assets/icons/index";
+import { ChevronDown } from "../../assets/icons";
 import { useId } from "react";
-import type { SelectProps } from "../../types/components/ui/Select";
+import type { SelectProps } from "../../types/ui";
 
 export function Select({
   label,

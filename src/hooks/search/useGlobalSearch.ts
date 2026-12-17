@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { searchWorkspace } from "../../apis/search/globalSearchApi";
-import type { SearchResults } from "../../types/api/search/globalSearchApi";
+import type { SearchResults } from "../../types/search";
 
 const empty: SearchResults = { projects: [], tasks: [] };
 export function useGlobalSearch(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { projectEditSchema, projectSchema, suggestProjectKey } from '../../src/projectSchema'
+import { projectEditSchema, projectSchema, suggestProjectKey } from '../../src/schemas/projects/projectSchema'
 
 const validProject = {
   name: 'Client portal',

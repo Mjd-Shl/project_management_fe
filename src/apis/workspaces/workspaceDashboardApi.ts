@@ -1,4 +1,4 @@
-import type { Project, WorkspaceDashboardTask, WorkspaceBudgetSummary } from "../../types/api/workspaces/workspaceDashboardApi";
+import type { Project, WorkspaceDashboardTask, WorkspaceBudgetSummary } from "../../types/workspaces";
 import { ApiError } from "../client";
 import { api } from "..";
 import { loadBoardColumns, loadBoardTasks } from "../board/boardApi";

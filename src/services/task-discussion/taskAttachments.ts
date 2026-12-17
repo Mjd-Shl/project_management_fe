@@ -1,4 +1,4 @@
-import type { ValidatedAttachment } from "../../types/services/task-discussion/taskAttachments";
+import type { ValidatedAttachment } from "../../types/taskDiscussion";
 export const attachmentLimit = 10 * 1024 * 1024;
 const types: Record<string, string> = {
   jpg: "image/jpeg",

@@ -1,6 +1,6 @@
 import { boardToday, validBoardDate } from "../../apis/board/boardApi";
-import type { BoardColumn, BoardTask } from "../../types/shared/board";
-import type { MyTask, MyTaskGroups } from "../../types/services/tasks/myTasks";
+import type { BoardColumn, BoardTask } from "../../types/board";
+import type { MyTask, MyTaskGroups } from "../../types/myTasks";
 import { taskStatus } from "./taskTable";
 
 export function isAssignedTo(task: BoardTask, userId: string) {

@@ -6,7 +6,7 @@ import {
   Receipt as ReceiptIcon,
   Trash2,
   X,
-} from "../../assets/icons/index";
+} from "../../assets/icons";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -31,9 +31,7 @@ import { BudgetProgress } from "../../components/expenses/BudgetProgress";
 import { Textarea } from "../../components/ui/Textarea";
 import { useExpenses } from "../../hooks/expenses/useExpenses";
 import BoardLayout from "../../layout/BoardLayout";
-import type { BudgetSummaryProps, ExpenseFormProps, ExpensesContentProps, ExpenseDeleteTarget, ReceiptPreviewProps, ReceiptPreviewState } from "../../types/pages/expenses/ExpensesPage";
-import type { Receipt } from "../../types/services/expenses/expenseReceipts";
-import type { Expense } from "../../types/api/expenses/expensesApi";
+import type { BudgetSummaryProps, ExpenseFormProps, ExpensesContentProps, ExpenseDeleteTarget, ReceiptPreviewProps, ReceiptPreviewState, Receipt, Expense } from "../../types/expenses";
 
 import {
   approveExpense,

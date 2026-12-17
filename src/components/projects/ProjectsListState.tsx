@@ -1,5 +1,5 @@
-import { Archive, Plus } from '../../assets/icons/index';
-import type { ProjectsListStateProps } from "../../types/components/projects/ProjectsListState";
+import { Archive, Plus } from '../../assets/icons';
+import type { ProjectsListStateProps } from "../../types/projects";
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 

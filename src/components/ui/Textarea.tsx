@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { TextareaProps } from "../../types/components/ui/Textarea";
+import type { TextareaProps } from "../../types/ui";
 
 export function Textarea({
   label,

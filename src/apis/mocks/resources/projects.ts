@@ -1,5 +1,5 @@
 import { HttpResponse } from 'msw'
-import { projectEditSchema, projectSchema } from '../../../projectSchema'
+import { projectEditSchema, projectSchema } from '../../../schemas/projects/projectSchema'
 import type { components } from "../../../types/api/schema"
 import { db, projectView } from '../db'
 import { body, endpoint, noContent, ok, paginate, permissions, refuse, requireProject, requireWorkspace } from '../helpers'

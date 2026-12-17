@@ -1,4 +1,4 @@
-import type { AvatarGroupProps } from "../../types/components/ui/AvatarGroup";
+import type { AvatarGroupProps } from "../../types/ui";
 import { Avatar } from "./Avatar";
 
 const sizes = {

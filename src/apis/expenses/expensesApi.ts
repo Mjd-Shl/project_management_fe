@@ -1,6 +1,5 @@
 import { api } from "..";
-import type { Expense, ExpenseContext, ExpenseInput, ExpenseSummary } from "../../types/api/expenses/expensesApi";
-import type { ExpenseFilters } from "../../types/services/expenses/expenseValidation";
+import type { Expense, ExpenseContext, ExpenseInput, ExpenseSummary, ExpenseFilters } from "../../types/expenses";
 import { ApiError } from "../client";
 
 import { expenseCategories, expenseStatuses } from "../../services/expenses/expenseValidation";

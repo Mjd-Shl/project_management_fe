@@ -1,5 +1,5 @@
-import type { BoardTask } from "../../types/shared/board";
-import type { MockSerializedAttachment, MockWorkspaceInvitation, MockBinaryAttachment, S } from "../../types/api/mocks/data";
+import type { BoardTask } from "../../types/board";
+import type { MockSerializedAttachment, MockWorkspaceInvitation, MockBinaryAttachment, S } from "../../types/api/mocks";
 
 export function createSeed() {
   const members: S["Member"][] = [

@@ -1,6 +1,6 @@
 import { api } from "..";
 import { validateAttachment } from "../../services/task-discussion/taskAttachments";
-import type { TaskActivity, TaskAttachment, TaskComment } from "../../types/api/task-discussion/taskDiscussionApi";
+import type { TaskActivity, TaskAttachment, TaskComment } from "../../types/taskDiscussion";
 
 export async function loadTaskActivity(taskId: string, signal?: AbortSignal) {
   const activity: TaskActivity[] = [];

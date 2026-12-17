@@ -8,7 +8,7 @@ import {
   ListTodo,
   Menu,
   Receipt,
-} from "../assets/icons/index";
+} from "../assets/icons";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import logo from "../assets/taskline-logo.svg";
@@ -19,7 +19,7 @@ import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
 import { WorkspaceSwitcher } from "../components/workspaces/WorkspaceSwitcher";
 import { useMyTasks } from "../hooks/tasks/useMyTasks";
-import type { BoardLayoutProps } from "../types/layout/BoardLayout";
+import type { BoardLayoutProps } from "../types/board";
 
 // Shared project shell from the merged board implementation. No unmerged layouts are imported.
 

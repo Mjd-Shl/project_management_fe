@@ -1,5 +1,5 @@
 import { DropdownMenu } from "radix-ui";
-import type { DropdownProps } from "../../types/components/ui/Dropdown";
+import type { DropdownProps } from "../../types/ui";
 
 export function Dropdown({
   trigger,

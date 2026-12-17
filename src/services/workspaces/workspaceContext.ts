@@ -1,4 +1,4 @@
 import { createContext } from 'react';
-import type { WorkspacesState } from "../../types/services/workspaces/workspaceContext";
+import type { WorkspacesState } from "../../types/workspaces";
 
 export const WorkspacesContext = createContext<WorkspacesState | null>(null)

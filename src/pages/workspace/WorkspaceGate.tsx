@@ -1,9 +1,9 @@
-import { Compass, LoaderCircle } from "../../assets/icons/index";
+import { Compass, LoaderCircle } from "../../assets/icons";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
-import type { FullPageErrorProps, FullPageProps } from "../../types/pages/workspaces/WorkspaceGate";
+import type { FullPageErrorProps, FullPageProps } from "../../types/workspaces";
 import WorkspaceHomePage from "./WorkspaceHomePage";
 
 function FullPage({ children }: FullPageProps) {

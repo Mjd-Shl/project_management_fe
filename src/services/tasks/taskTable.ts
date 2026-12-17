@@ -1,6 +1,6 @@
-import type { BoardColumn } from "../../types/shared/board";
-import type { TaskSort, TaskStatusDisplay, TaskTableQuery } from "../../types/services/tasks/taskTable";
-import type { TaskPriority } from "../../types/components/ui/Badge";
+import type { BoardColumn } from "../../types/board";
+import type { TaskSort, TaskStatusDisplay, TaskTableQuery } from "../../types/tasks";
+import type { TaskPriority } from "../../types/ui";
 
 export const TASKS_CHANGED_EVENT = "tasks:changed";
 

@@ -1,7 +1,7 @@
-import { X } from "../../assets/icons/index";
+import { X } from "../../assets/icons";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef } from "react";
-import type { DrawerProps } from "../../types/components/ui/Drawer";
+import type { DrawerProps } from "../../types/ui";
 import { IconButton } from "./IconButton";
 
 export function Drawer({

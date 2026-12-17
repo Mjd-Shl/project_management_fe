@@ -7,8 +7,7 @@ import {
   loadTaskDiscussion,
   uploadTaskAttachment,
 } from "../../apis/task-discussion/taskDiscussionApi";
-import type { TaskComment } from "../../types/api/task-discussion/taskDiscussionApi";
-import type { UploadProgressPatch, State } from "../../types/hooks/task-discussion/useTaskDiscussion";
+import type { TaskComment, UploadProgressPatch, State } from "../../types/taskDiscussion";
 
 import { validateAttachment } from "../../services/task-discussion/taskAttachments";
 import { commentSchema } from "../../services/task-discussion/taskMentions";

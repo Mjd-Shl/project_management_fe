@@ -1,4 +1,4 @@
-import { Search } from "../../assets/icons/index";
+import { Search } from "../../assets/icons";
 import { Button } from "../ui/Button";
 
 export default function GlobalSearchTrigger() {

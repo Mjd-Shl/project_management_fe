@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { listExpenses, loadExpenseContext } from "../../apis/expenses/expensesApi";
-import type { ExpenseContextState, ExpenseListState } from "../../types/hooks/expenses/useExpenses";
+import type { ExpenseContextState, ExpenseListState } from "../../types/expenses";
 
 import { readExpenseFilters } from "../../services/expenses/expenseValidation";
 const errorText = (error: unknown) =>

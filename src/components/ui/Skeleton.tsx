@@ -1,4 +1,4 @@
-import type { SkeletonProps } from "../../types/components/ui/Skeleton";
+import type { SkeletonProps } from "../../types/ui";
 
 const variants = {
   text: "h-4 w-full rounded-sm",
