@@ -198,7 +198,7 @@ function DangerSection({ workspace }: { workspace: Workspace }) {
         }
       >
         <Input
-          label={`Type â€œ${workspace.name}â€ to confirm`}
+          label={`Type “${workspace.name}” to confirm`}
           value={confirmation}
           onChange={(event) => setConfirmation(event.target.value)}
           placeholder={workspace.name}
@@ -232,7 +232,7 @@ export default function WorkspaceSettingsPage() {
 
       {!loaded && !loading && error && (
         <div role="alert" className="mt-6 rounded-card border border-line bg-surface p-6 text-center shadow-card">
-          <p className="text-body font-semibold">We couldnâ€™t load this workspace.</p>
+          <p className="text-body font-semibold">We couldn’t load this workspace.</p>
           <p className="mt-1 text-sm text-ink-3">{error}</p>
           <Button variant="secondary" className="mt-4" onClick={() => void reload()}>
             Try again

@@ -6,6 +6,8 @@ import type { components } from '../apis/schema'
 import { fetchProjects } from '../services/projectsApi'
 import { logout, useSession } from '../services/authSession'
 import { Drawer } from '../components/ui/Drawer'
+import { Badge } from '../components/ui/Badge'
+import { useMyTasks } from '../services/myTasksContext'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { AppShellContext } from './AppShellContext'
@@ -20,6 +22,7 @@ export default function AppLayout() {
   const { workspaces } = useWorkspaces()
   const [projectWorkspaceId, setProjectWorkspaceId] = useState('')
   const workspaceId = routeWorkspaceId ?? (projectId ? projectWorkspaceId : workspaces[0]?.id) ?? ''
+  const myTasks = useMyTasks(workspaceId || undefined)
   const location = useLocation()
   const [menuPath, setMenuPath] = useState<string | null>(null)
   const menu = menuPath === location.pathname
@@ -45,7 +48,19 @@ export default function AppLayout() {
     <Link to="/" className="flex items-center gap-3 font-bold tracking-widest"><img src={logo} width={28} height={28} alt="" />TASKLINE</Link>
     <WorkspaceSwitcher currentId={workspaceId} currentName={workspace} />
     <nav aria-label="Workspace navigation" className="flex flex-col gap-2">
-      {[[base, 'Dashboard'], [`${base}/my-tasks`, 'My Tasks'], [`${base}/projects`, 'Projects'], [`${base}/members`, 'Members'], [`${base}/settings`, 'Settings']].map(([to, label]) => <NavLink key={to} to={to} end className="rounded-control px-3 py-2 hover:bg-nav-2 aria-[current=page]:bg-nav-2">{label}</NavLink>)}
+      {[[base, 'Dashboard'], [`${base}/my-tasks`, 'My Tasks'], [`${base}/projects`, 'Projects'], [`${base}/members`, 'Members'], [`${base}/settings`, 'Settings']].map(([to, label]) => <NavLink key={to} to={to} end className="flex items-center gap-2 rounded-control px-3 py-2 hover:bg-nav-2 aria-[current=page]:bg-nav-2">
+        <span>{label}</span>
+        {label === 'My Tasks' && !myTasks.loading && myTasks.data && myTasks.overdueAndTodayCount > 0 && (
+          <Badge
+            variant="neutral"
+            data-testid="my-tasks-overdue-count"
+            aria-label={`${myTasks.overdueAndTodayCount} overdue or due today`}
+            className="ml-auto bg-nav-2! text-nav-ink!"
+          >
+            {myTasks.overdueAndTodayCount}
+          </Badge>
+        )}
+      </NavLink>)}
     </nav>
     <nav aria-label="Projects" className="flex flex-col gap-2"><p className="text-cap text-nav-muted">Projects</p>{projects.filter(project => !project.archived).map(project => <Link key={project.id} to={`/projects/${project.id}/board`} aria-label={`Open project ${project.name}`} className="rounded-control px-3 py-2 hover:bg-nav-2">{project.name}</Link>)}</nav>
     {error && <div role="alert"><p>{error}</p><Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Retry</Button></div>}
