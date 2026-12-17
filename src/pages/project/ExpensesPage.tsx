@@ -1,54 +1,55 @@
-import { useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { z } from "zod";
 import {
   FileText,
-  Plus,
   Pencil,
+  Plus,
+  Receipt as ReceiptIcon,
   Trash2,
   X,
-  Receipt as ReceiptIcon,
-} from "lucide-react";
+} from "../../assets/icons";
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import BoardLayout from "../../layout/BoardLayout";
+import type { z } from "zod";
+import { ApiError } from "../../apis/client";
+import {
+  deleteExpense,
+  downloadExpenseReceipt,
+  saveExpense,
+  uploadExpenseReceipt,
+} from "../../apis/expenses/expensesApi";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { IconButton } from "../../components/ui/IconButton";
 import { Input } from "../../components/ui/Input";
-import { Select } from "../../components/ui/Select";
-import { Textarea } from "../../components/ui/Textarea";
 import { Modal } from "../../components/ui/Modal";
-import { EmptyState } from "../../components/ui/EmptyState";
+import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { BudgetProgress } from "../../components/BudgetProgress";
-import { ApiError } from "../../apis/client";
-import { useExpenses } from "../../services/useExpenses";
-import {
-  saveExpense,
-  deleteExpense,
-  uploadExpenseReceipt,
-  downloadExpenseReceipt,
-} from "../../services/expensesApi";
-import type { Expense, ExpenseContext } from "../../services/expensesApi";
-import {
-  centsToInput,
-  formatMoney,
-  expenseCategories,
-  expenseStatuses,
-  expenseFilterKeys,
-  expenseFormSchema,
-} from "../../services/expenseValidation";
+import { BudgetProgress } from "../../components/expenses/BudgetProgress";
+import { Textarea } from "../../components/ui/Textarea";
+import { useExpenses } from "../../hooks/expenses/useExpenses";
+import BoardLayout from "../../layout/BoardLayout";
+import type { BudgetSummaryProps, ExpenseFormProps, ExpensesContentProps, ExpenseDeleteTarget, ReceiptPreviewProps, ReceiptPreviewState, Receipt, Expense } from "../../types/expenses";
+
 import {
   approveExpense,
-  rejectExpense,
-  exportExpensesCsv,
   downloadExpensesCsv,
-} from "../../services/expenseReviewsApi";
-import { expenseRejectSchema } from "../../services/expenseValidation";
-import { readReceipt } from "../../services/expenseReceipts";
-import type { Receipt } from "../../services/expenseReceipts";
+  exportExpensesCsv,
+  rejectExpense,
+} from "../../apis/expenses/expenseReviewsApi";
+import { readReceipt } from "../../services/expenses/expenseReceipts";
+import {
+  centsToInput,
+  expenseCategories,
+  expenseFilterKeys,
+  expenseFormSchema,
+  expenseRejectSchema,
+  expenseStatuses,
+  formatMoney,
+} from "../../services/expenses/expenseValidation";
+
 const label = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 const message = (error: unknown) =>
@@ -59,7 +60,7 @@ export default function ExpensesPage() {
   const { projectId = "" } = useParams();
   return <ExpensesContent key={projectId} projectId={projectId} />;
 }
-function ExpensesContent({ projectId }: { projectId: string }) {
+function ExpensesContent({ projectId }: ExpensesContentProps) {
   const [params, setParams] = useSearchParams();
   const page = useExpenses(projectId, params.toString());
   const { data, loading, error } = page.context;
@@ -72,10 +73,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
-  const [reviewError, setReviewError] = useState<{
-    id: string;
-    text: string;
-  } | null>(null);
+  const [reviewError, setReviewError] = useState<ExpenseDeleteTarget | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const reviewLock = useRef(false);
@@ -362,7 +360,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
             aria-label="Expense list"
             tabIndex={0}
             data-testid="expense-scroll"
-            className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 py-4 sm:px-8"
+            className="ui-scroll-region px-4 py-4 sm:px-8"
           >
             {invalid ? (
               <EmptyState
@@ -405,7 +403,7 @@ function ExpensesContent({ projectId }: { projectId: string }) {
                     <li key={expense.id}>
                       <article
                         aria-label={expense.note}
-                        className="flex flex-wrap items-start gap-3 rounded-card border border-line bg-surface p-4 shadow-card"
+                        className="flex flex-wrap items-start gap-3 ui-panel p-4 shadow-card"
                       >
                         {expense.receipt ? (
                           <ReceiptPreview
@@ -640,12 +638,7 @@ function BudgetSummary({
   summary,
   loading,
   unavailable,
-}: {
-  data: ExpenseContext;
-  summary: { approved: number; pending: number };
-  loading: boolean;
-  unavailable: boolean;
-}) {
+}: BudgetSummaryProps) {
   if (!data.budget)
     return (
       <p
@@ -668,7 +661,7 @@ function BudgetSummary({
   return (
     <section
       aria-label="Budget summary"
-      className="mt-4 rounded-card border border-line bg-surface-2 p-4"
+      className="mt-4 ui-panel-2 p-4"
     >
       <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {values.map(([title, amountCents]) => (
@@ -707,11 +700,7 @@ function ReceiptPreview({
   receipt,
   expenseId,
   file,
-}: {
-  receipt: Receipt;
-  expenseId?: string;
-  file?: File;
-}) {
+}: ReceiptPreviewProps) {
   const node = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(
     () => typeof IntersectionObserver === "undefined",
@@ -719,11 +708,7 @@ function ReceiptPreview({
   const [retry, setRetry] = useState(0);
   const source =
     file ?? `${expenseId}:${receipt.name}:${receipt.size}:${receipt.mimeType}`;
-  const [result, setResult] = useState<{
-    source: File | string;
-    url: string;
-    error: string;
-  } | null>(null);
+  const [result, setResult] = useState<ReceiptPreviewState | null>(null);
   useEffect(() => {
     if (file || visible || !node.current) return;
     const observer = new IntersectionObserver(
@@ -810,12 +795,7 @@ function ExpenseForm({
   expense,
   onClose,
   onSaved,
-}: {
-  context: ExpenseContext;
-  expense: Expense | null;
-  onClose: (changed?: boolean) => void;
-  onSaved: () => void;
-}) {
+}: ExpenseFormProps) {
   const form = useForm<
     z.input<typeof expenseFormSchema>,
     unknown,

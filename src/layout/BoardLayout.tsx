@@ -1,47 +1,35 @@
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import {
+  CalendarDays,
   ChevronRight,
   Columns3,
   LayoutDashboard,
-  ListTodo,
   FolderKanban,
-  Menu,
   List,
-  CalendarDays,
+  ListTodo,
+  Menu,
   Receipt,
-} from "lucide-react";
+} from "../assets/icons";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useParams } from "react-router-dom";
+import logo from "../assets/taskline-logo.svg";
+import GlobalSearchTrigger from "../components/search/GlobalSearchTrigger";
 import { AvatarGroup } from "../components/ui/AvatarGroup";
+import { Badge } from "../components/ui/Badge";
 import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
-import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
-import type { BoardData } from "../types/board";
-import GlobalSearchTrigger from "../components/GlobalSearchTrigger";
-import { Badge } from "../components/ui/Badge";
-import { useMyTasks } from "../services/myTasksContext";
-import type { MyTasksProjectData } from "../services/myTasks";
-import logo from "../assets/taskline-logo.svg";
+import { WorkspaceSwitcher } from "../components/workspaces/WorkspaceSwitcher";
+import { useMyTasks } from "../hooks/tasks/useMyTasks";
+import type { BoardLayoutProps } from "../types/board";
 
 // Shared project shell from the merged board implementation. No unmerged layouts are imported.
-export type ProjectShellData = Pick<
-  BoardData,
-  "project" | "projects" | "workspace" | "canEdit"
->;
-export type WorkspaceShellData = Pick<BoardData, "projects" | "workspace">;
+
 export default function BoardLayout({
   data,
   children,
   view = "Board",
   myTasksProjects,
   myTasksProjectsFailed = false,
-}: {
-  data: ProjectShellData | WorkspaceShellData | null;
-  children: ReactNode;
-  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks" | "Dashboard";
-  myTasksProjects?: MyTasksProjectData;
-  myTasksProjectsFailed?: boolean;
-}) {
+}: BoardLayoutProps) {
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
   const { workspaceId: routeWorkspaceId } = useParams();
@@ -147,7 +135,7 @@ export default function BoardLayout({
   );
   return (
     <div
-      className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[248px_minmax(0,1fr)]"
+      className="grid h-dvh w-full overflow-hidden bg-canvas md:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]"
       data-testid="board-shell"
     >
       <aside aria-label="Main sidebar" className="hidden min-h-0 md:block">
@@ -188,7 +176,7 @@ export default function BoardLayout({
             </span>
           )}
         </header>
-        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1440px] flex-1 flex-col overflow-hidden">
+        <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-content flex-1 flex-col overflow-hidden">
           {projectData && (
             <header className="shrink-0 border-b border-line bg-surface px-4 pt-5 sm:px-8">
               <div className="flex min-w-0 items-center gap-3">
@@ -199,7 +187,7 @@ export default function BoardLayout({
                   {projectData.project.key}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h1 className="m-0! text-title! font-semibold tracking-[-.02em]">
+                  <h1 className="ui-page-title">
                     {projectData.project.name}
                   </h1>
                   <p className="mt-1 line-clamp-1 text-sm text-ink-3">

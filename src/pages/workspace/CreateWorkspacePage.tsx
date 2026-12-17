@@ -1,16 +1,16 @@
-import { useState } from "react";
+import { ArrowLeft, Plus, X } from "../../assets/icons";
 import type { FormEvent } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, X } from "lucide-react";
 import { ApiError } from "../../apis/client";
-import { useWorkspaces } from "../../services/workspaceContext";
-import { createWorkspace, inviteToWorkspace } from "../../services/workspacesApi";
+import { createWorkspace, inviteToWorkspace } from "../../apis/workspaces/workspacesApi";
+import logo from "../../assets/taskline-logo.svg";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
-import logo from "../../assets/taskline-logo.svg";
+import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

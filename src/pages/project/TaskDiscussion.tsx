@@ -1,42 +1,36 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Download,
   FileArchive,
   FileText,
-  Upload,
-  Download,
   Paperclip,
-} from "lucide-react";
-import { Button } from "../../components/ui/Button";
-import { Textarea } from "../../components/ui/Textarea";
+  Upload,
+} from "../../assets/icons";
+import { useEffect, useId, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { downloadTaskAttachment } from "../../apis/task-discussion/taskDiscussionApi";
 import { Avatar } from "../../components/ui/Avatar";
-import { Select } from "../../components/ui/Select";
+import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
+import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { useTaskDiscussion } from "../../services/useTaskDiscussion";
+import { Textarea } from "../../components/ui/Textarea";
+import { useTaskDiscussion } from "../../hooks/task-discussion/useTaskDiscussion";
+import { attachmentAccept } from "../../services/task-discussion/taskAttachments";
 import {
-  commentSchema,
-  parseMentions,
   changeMentionDraft,
-  mentionQuery,
+  commentSchema,
   insertMention,
+  mentionQuery,
+  parseMentions,
   serializeMentions,
-} from "../../services/taskMentions";
-import { attachmentAccept } from "../../services/taskAttachments";
-import { downloadTaskAttachment } from "../../services/taskDiscussionApi";
-import type { TaskAttachment } from "../../services/taskDiscussionApi";
-import type { TaskBoard } from "../../services/useTaskEdits";
-import type { components } from "../../apis/schema";
-type Member = components["schemas"]["Member"];
+} from "../../services/task-discussion/taskMentions";
+import type { AttachmentRowProps, CommentComposerProps, CommentFormValues, Member, MentionTextProps, TaskDiscussionProps } from "../../types/taskDiscussion";
 
 export default function TaskDiscussion({
   taskId,
   board,
-}: {
-  taskId: string;
-  board: TaskBoard;
-}) {
+}: TaskDiscussionProps) {
   const thread = useTaskDiscussion(taskId),
     data = board.data!;
   const [filter, setFilter] = useState("all"),
@@ -376,7 +370,7 @@ export default function TaskDiscussion({
     </div>
   );
 }
-function MentionText({ body }: { body: string }) {
+function MentionText({ body }: MentionTextProps) {
   const draft = parseMentions(body);
   return (
     <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-2">
@@ -406,22 +400,14 @@ function CommentComposer({
   submit,
   onDone,
   onCancel,
-}: {
-  initialBody?: string;
-  members: Member[];
-  label: string;
-  pending: boolean;
-  submit: (body: string) => Promise<boolean>;
-  onDone?: () => void;
-  onCancel?: () => void;
-}) {
+}: CommentComposerProps) {
   const [draft, setDraft] = useState(() => parseMentions(initialBody)),
     [caret, setCaret] = useState(0),
     [dismissed, setDismissed] = useState(false),
     [active, setActive] = useState(0);
   const input = useRef<HTMLTextAreaElement | null>(null),
     listId = useId();
-  const form = useForm<{ body: string }>({
+  const form = useForm<CommentFormValues>({
       resolver: zodResolver(commentSchema),
       defaultValues: { body: draft.text },
     }),
@@ -599,7 +585,7 @@ function CommentComposer({
     </form>
   );
 }
-function AttachmentRow({ attachment }: { attachment: TaskAttachment }) {
+function AttachmentRow({ attachment }: AttachmentRowProps) {
   const [url, setUrl] = useState(""),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0),

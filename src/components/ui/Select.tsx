@@ -1,21 +1,6 @@
+import { ChevronDown } from "../../assets/icons";
 import { useId } from "react";
-import type { SelectHTMLAttributes } from "react";
-import { ChevronDown } from "lucide-react";
-
-interface SelectOption {
-  value: string;
-  label: string;
-  disabled?: boolean;
-}
-
-interface SelectProps
-  extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> {
-  label?: string;
-  options: SelectOption[];
-  placeholder?: string;
-  error?: string;
-  helperText?: string;
-}
+import type { SelectProps } from "../../types/ui";
 
 export function Select({
   label,
@@ -32,11 +17,11 @@ export function Select({
   const descriptionId = `${selectId}-description`;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="ui-field">
       {label && (
         <label
           htmlFor={selectId}
-          className="text-sm font-medium text-ink-2"
+          className="ui-field-label"
         >
           {label}
         </label>
@@ -50,15 +35,7 @@ export function Select({
           aria-describedby={
             error || helperText ? descriptionId : props["aria-describedby"]
           }
-          className={`
-            h-9 w-full appearance-none rounded-control border
-            bg-surface px-3 pr-9 text-body text-ink outline-none
-            transition-[border-color,box-shadow]
-            focus:border-primary focus:ring-[3px] focus:ring-gold/30
-            disabled:cursor-not-allowed disabled:opacity-50
-            ${error ? "border-negative" : "border-line-strong"}
-            ${className}
-          `}
+          className={`ui-select ${className}`}
         >
           {placeholder && (
             <option value="" disabled>
@@ -87,9 +64,7 @@ export function Select({
       {(error || helperText) && (
         <p
           id={descriptionId}
-          className={`text-cap ${
-            error ? "font-medium text-negative" : "text-ink-3"
-          }`}
+          className={error ? "ui-field-error" : "ui-field-help"}
         >
           {error || helperText}
         </p>

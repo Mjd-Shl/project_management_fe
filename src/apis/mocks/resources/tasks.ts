@@ -1,6 +1,6 @@
-import { recordActivity } from "../activity";
 import { HttpResponse } from "msw";
 import { z } from "zod";
+import { recordActivity } from "../activity";
 import { db } from "../db";
 import {
   body,
@@ -12,7 +12,7 @@ import {
   requireProject,
   requireTask,
 } from "../helpers";
-import { taskStatus } from "../../../services/taskTable";
+import { taskStatus } from "../../../services/tasks/taskTable";
 const taskInput = z.object({
   title: z.string().trim().min(1),
   description: z.string(),

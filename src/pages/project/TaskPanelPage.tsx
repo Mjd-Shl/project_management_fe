@@ -1,43 +1,44 @@
-import TaskDiscussion from "./TaskDiscussion";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { MoreHorizontal, Plus, Trash2, X } from "../../assets/icons";
 import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import Markdown from "react-markdown";
 import {
   useLocation,
   useNavigate,
   useOutletContext,
   useParams,
 } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { z } from "zod";
-import Markdown from "react-markdown";
-import { MoreHorizontal, Plus, Trash2, X } from "lucide-react";
-import { Drawer } from "../../components/ui/Drawer";
-import { Button } from "../../components/ui/Button";
-import { IconButton } from "../../components/ui/IconButton";
-import { Input } from "../../components/ui/Input";
-import { Textarea } from "../../components/ui/Textarea";
-import { Select } from "../../components/ui/Select";
-import { Checkbox } from "../../components/ui/Checkbox";
 import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Checkbox } from "../../components/ui/Checkbox";
+import { Drawer } from "../../components/ui/Drawer";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { IconButton } from "../../components/ui/IconButton";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { toast } from "sonner";
-import { useTaskEdits } from "../../services/useTaskEdits";
-import type { TaskBoard } from "../../services/useTaskEdits";
+import { Textarea } from "../../components/ui/Textarea";
+import { useTaskEdits } from "../../hooks/tasks/useTaskEdits";
+import type { WorkspaceLabel, FieldStatusProps, ChecklistItemFormValues, TaskReturnLocationState, TaskEditorProps, TaskBoard } from "../../types/tasks";
+import TaskDiscussion from "./TaskDiscussion";
+
 import {
   archiveTask,
   createWorkspaceLabel,
   loadWorkspaceLabels,
-} from "../../services/taskDetailApi";
-import type { WorkspaceLabel } from "../../services/taskDetailApi";
-import { moveBoardTask } from "../../services/boardApi";
+} from "../../apis/tasks/taskDetailApi";
+
+import { moveBoardTask } from "../../apis/board/boardApi";
 import {
-  titleEditSchema,
-  descriptionEditSchema,
   checklistTextSchema,
+  descriptionEditSchema,
   labelNameSchema,
-} from "../../services/taskDetailValidation";
+  titleEditSchema,
+} from "../../services/tasks/taskDetailValidation";
 import type { BoardTask } from "../../types/board";
 
 export default function TaskPanelPage() {
@@ -47,7 +48,7 @@ export default function TaskPanelPage() {
     navigate = useNavigate();
   const task = board.data?.tasks.find((item) => item.reference === reference);
   const boardPath = `/projects/${encodeURIComponent(projectId)}/board`;
-  const requested = (location.state as { taskReturnTo?: unknown } | null)
+  const requested = (location.state as TaskReturnLocationState | null)
     ?.taskReturnTo;
   const returnPaths = [
     ...["board", "tasks", "calendar"].map(view => `/projects/${encodeURIComponent(projectId)}/${view}`),
@@ -132,16 +133,12 @@ export default function TaskPanelPage() {
     </Drawer>
   );
 }
-type Edits = ReturnType<typeof useTaskEdits>;
+
 function FieldStatus({
   name,
   edits,
   error,
-}: {
-  name: string;
-  edits: Edits;
-  error?: string;
-}) {
+}: FieldStatusProps) {
   const failure = error || edits.errors[name];
   return edits.saving[name] ? (
     <p
@@ -180,11 +177,7 @@ function TaskEditor({
   board,
   task,
   onArchived,
-}: {
-  board: TaskBoard;
-  task: BoardTask;
-  onArchived: () => void;
-}) {
+}: TaskEditorProps) {
   const edits = useTaskEdits(board, task),
     shown = edits.displayed,
     data = board.data!;
@@ -203,7 +196,7 @@ function TaskEditor({
     values: { description: task.description },
     resetOptions: { keepDirtyValues: true },
   });
-  const newItem = useForm<{ text: string }>({
+  const newItem = useForm<ChecklistItemFormValues>({
     resolver: zodResolver(z.object({ text: checklistTextSchema })),
     defaultValues: { text: "" },
   });

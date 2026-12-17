@@ -1,34 +1,27 @@
+import type { Resource, ResourceState, PanelProps, LoadingPanelProps, ErrorPanelProps, StatCardProps, TaskRowProps, WorkspaceHomeContentProps, WorkspaceDashboardTask } from "../../types/workspaces";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "../../assets/icons";
 import BoardLayout from "../../layout/BoardLayout";
-import { ProjectCard } from "../../components/ProjectCard";
+import { ProjectCard } from "../../components/projects/ProjectCard";
 import { Avatar } from "../../components/ui/Avatar";
 import { Badge } from "../../components/ui/Badge";
-import { BudgetProgress } from "../../components/BudgetProgress";
+import { BudgetProgress } from "../../components/expenses/BudgetProgress";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { fetchProjects, fetchWorkspaceMembers } from "../../services/projectsApi";
-import type { WorkspaceMember } from "../../types/apiTypes";
-import { useWorkspaces } from "../../services/workspaceContext";
-import { boardToday, validBoardDate } from "../../services/boardApi";
-import { taskDetailsPath, taskStatus } from "../../services/taskTable";
+import { fetchProjects, fetchWorkspaceMembers } from "../../apis/projects/projectsApi";
+import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
+import { boardToday, validBoardDate } from "../../apis/board/boardApi";
+import { taskDetailsPath, taskStatus } from "../../services/tasks/taskTable";
 import {
   loadWorkspaceBudgetSummaries,
   loadWorkspaceDashboardTasks,
-} from "../../services/workspaceDashboardApi";
-import type { WorkspaceDashboardTask } from "../../services/workspaceDashboardApi";
-import { formatMoney } from "../../services/expenseValidation";
-import type { MyTasksProjectData } from "../../services/myTasks";
+} from "../../apis/workspaces/workspaceDashboardApi";
+import { formatMoney } from "../../services/expenses/expenseValidation";
+import type { MyTasksProjectData } from "../../types/myTasks";
 
-type Resource<T> = {
-  data: T | null;
-  error: string;
-  loading: boolean;
-  retry: () => void;
-};
+
 
 function useResource<T>(
   key: string,
@@ -38,12 +31,7 @@ function useResource<T>(
 ): Resource<T> {
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${key}:${attempt}`;
-  const [state, setState] = useState<{
-    key: string;
-    data: T | null;
-    error: string;
-    loading: boolean;
-  }>({ key: "", data: null, error: "", loading: true });
+  const [state, setState] = useState<ResourceState<T>>({ key: "", data: null, error: "", loading: true });
 
   useEffect(() => {
     if (!enabled) return;
@@ -125,12 +113,7 @@ function Panel({
   children,
   action,
   className = "",
-}: {
-  title: string;
-  children: ReactNode;
-  action?: ReactNode;
-  className?: string;
-}) {
+}: PanelProps) {
   return (
     <section
       aria-label={title}
@@ -145,7 +128,7 @@ function Panel({
   );
 }
 
-function LoadingPanel({ rows = 3 }: { rows?: number }) {
+function LoadingPanel({ rows = 3 }: LoadingPanelProps) {
   return (
     <div role="status" aria-label="Loading section" className="space-y-3">
       {Array.from({ length: rows }, (_, index) => (
@@ -158,10 +141,7 @@ function LoadingPanel({ rows = 3 }: { rows?: number }) {
 function ErrorPanel({
   message,
   onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) {
+}: ErrorPanelProps) {
   return (
     <div role="alert" className="rounded-control bg-negative-soft p-3">
       <p className="m-0 text-sm text-negative">{message}</p>
@@ -178,13 +158,7 @@ function StatCard({
   loading,
   error,
   onRetry,
-}: {
-  label: string;
-  value: number;
-  loading: boolean;
-  error: string;
-  onRetry: () => void;
-}) {
+}: StatCardProps) {
   return (
     <article
       aria-label={label}
@@ -214,12 +188,7 @@ function TaskRow({
   memberById,
   dateLabel,
   dashboardPath,
-}: {
-  item: WorkspaceDashboardTask;
-  memberById: Map<string, WorkspaceMember>;
-  dateLabel: string;
-  dashboardPath: string;
-}) {
+}: TaskRowProps) {
   const assigneeIds = assignedIds(item.task);
   const names = assigneeIds
     .map((id) => memberById.get(id)?.name)
@@ -257,7 +226,7 @@ function TaskRow({
   );
 }
 
-function WorkspaceHomeContent({ workspaceId }: { workspaceId: string }) {
+function WorkspaceHomeContent({ workspaceId }: WorkspaceHomeContentProps) {
   const { workspaces } = useWorkspaces();
   const workspace = workspaces.find((item) => item.id === workspaceId);
   const dashboardPath = `/w/${encodeURIComponent(workspaceId)}`;

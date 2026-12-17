@@ -1,32 +1,25 @@
-import type { ButtonHTMLAttributes } from "react";
-import { LoaderCircle } from "lucide-react";
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "danger" | "ghost";
-  size?: "sm" | "md" | "lg";
-  loading?: boolean;
-  iconOnly?: boolean;
-}
+import { LoaderCircle } from "../../assets/icons";
+import type { ButtonProps } from "../../types/ui";
 
 const variants = {
-  primary: "bg-primary text-primary-ink hover:bg-primary-hover",
-  secondary: "bg-surface border-line-strong text-ink hover:bg-surface-2",
+  primary: "ui-button-primary",
+  secondary: "ui-button-secondary",
   // outline is a visual alias of secondary in the new design
-  outline: "bg-surface border-line-strong text-ink hover:bg-surface-2",
-  danger: "bg-negative text-primary-ink hover:brightness-92",
-  ghost: "text-ink-2 hover:bg-surface-3 hover:text-ink",
+  outline: "ui-button-secondary",
+  danger: "ui-button-danger",
+  ghost: "ui-button-ghost",
 };
 
 const sizes = {
-  sm: "h-8 px-3 text-sm gap-1.5",
-  md: "h-9 px-3.5 text-body gap-2",
-  lg: "h-11 px-5 text-[15px] gap-2 rounded-menu",
+  sm: "ui-button-sm",
+  md: "ui-button-md",
+  lg: "ui-button-lg",
 };
 
 const iconSizes = {
-  sm: "size-8",
-  md: "size-9",
-  lg: "size-11 rounded-menu",
+  sm: "ui-button-icon-sm",
+  md: "ui-button-icon-md",
+  lg: "ui-button-icon-lg",
 };
 
 export function Button({
@@ -46,19 +39,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading}
-      className={`
-        inline-flex shrink-0 items-center justify-center
-        whitespace-nowrap rounded-control border border-transparent
-        font-medium transition-colors
-        focus-visible:outline-2
-        focus-visible:outline-offset-2
-        focus-visible:outline-gold
-        disabled:pointer-events-none disabled:cursor-not-allowed
-        disabled:opacity-40
-        ${variants[variant]}
-        ${iconOnly ? iconSizes[size] : sizes[size]}
-        ${className}
-      `}
+      className={`ui-button ${variants[variant]} ${iconOnly ? iconSizes[size] : sizes[size]} ${className}`}
     >
       {loading ? (
         <>

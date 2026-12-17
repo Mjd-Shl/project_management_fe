@@ -1,20 +1,20 @@
+import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "../../assets/icons";
+import type { FormEvent } from "react";
 import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "lucide-react";
 import { ApiError } from "../../apis/client";
-import { useWorkspaces } from "../../services/workspaceContext";
-import { WorkspaceSwitcher } from "../../components/WorkspaceSwitcher";
-import { deleteWorkspace, renameWorkspace } from "../../services/workspacesApi";
-import { can, roleLabel } from "../../services/workspaceRoles";
+import { deleteWorkspace, renameWorkspace } from "../../apis/workspaces/workspacesApi";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
-import type { Workspace } from "../../types/apiTypes";
+import { WorkspaceSwitcher } from "../../components/workspaces/WorkspaceSwitcher";
+import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
+import { can, roleLabel } from "../../services/workspaces/workspaceRoles";
+import type { DangerSectionProps, NameSectionProps, SettingsShellProps } from "../../types/workspaces";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -26,11 +26,7 @@ function SettingsShell({
   workspaceId,
   workspaceName,
   children,
-}: {
-  workspaceId: string;
-  workspaceName?: string;
-  children: ReactNode;
-}) {
+}: SettingsShellProps) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -66,7 +62,7 @@ function SettingsShell({
   );
 }
 
-function NameSection({ workspace, onRenamed }: { workspace: Workspace; onRenamed: () => Promise<void> }) {
+function NameSection({ workspace, onRenamed }: NameSectionProps) {
   const [name, setName] = useState(workspace.name);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -98,7 +94,7 @@ function NameSection({ workspace, onRenamed }: { workspace: Workspace; onRenamed
   }
 
   return (
-    <section className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+    <section className="ui-panel p-5 shadow-card sm:p-6">
       <h2 className="text-h2 font-semibold">Workspace name</h2>
       {canRename ? (
         <form onSubmit={(event) => void save(event)} noValidate className="mt-3 flex flex-col gap-3">
@@ -130,7 +126,7 @@ function NameSection({ workspace, onRenamed }: { workspace: Workspace; onRenamed
   );
 }
 
-function DangerSection({ workspace }: { workspace: Workspace }) {
+function DangerSection({ workspace }: DangerSectionProps) {
   const { workspaces, reload } = useWorkspaces();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -228,7 +224,7 @@ export default function WorkspaceSettingsPage() {
       )}
 
       {!loaded && !loading && error && (
-        <div role="alert" className="mt-6 rounded-card border border-line bg-surface p-6 text-center shadow-card">
+        <div role="alert" className="mt-6 ui-panel p-6 text-center shadow-card">
           <p className="text-body font-semibold">We couldn’t load this workspace.</p>
           <p className="mt-1 text-sm text-ink-3">{error}</p>
           <Button variant="secondary" className="mt-4" onClick={() => void reload()}>
@@ -238,7 +234,7 @@ export default function WorkspaceSettingsPage() {
       )}
 
       {loaded && !workspace && (
-        <div className="mt-6 rounded-card border border-line bg-surface shadow-card">
+        <div className="mt-6 ui-panel-raised">
           <EmptyState
             icon={<Compass size={22} />}
             title="Workspace not found"

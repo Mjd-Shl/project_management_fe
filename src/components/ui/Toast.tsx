@@ -1,5 +1,5 @@
-import { Toaster } from "sonner";
 import type { CSSProperties } from "react";
+import { Toaster } from "sonner";
 
 // Navy toast with a gold icon, per the design file. All colours come
 // from design tokens through the sonner overrides in index.css.

@@ -1,20 +1,5 @@
 import { DropdownMenu } from "radix-ui";
-import type { ReactNode, ReactElement } from "react";
-
-interface DropdownItem {
-  id: string;
-  label: string;
-  icon?: ReactNode;
-  onSelect: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-}
-
-interface DropdownProps {
-  trigger: ReactElement;
-  items: DropdownItem[];
-  align?: "start" | "center" | "end";
-}
+import type { DropdownProps } from "../../types/ui";
 
 export function Dropdown({
   trigger,
@@ -43,7 +28,7 @@ export function Dropdown({
               onSelect={item.onSelect}
               className={`
                 flex h-8 cursor-pointer select-none items-center gap-2.5
-                rounded-sm px-2.5 text-[13.5px] outline-none
+                rounded-sm px-2.5 text-control outline-none
                 data-highlighted:bg-surface-2
                 data-disabled:pointer-events-none
                 data-disabled:opacity-40
