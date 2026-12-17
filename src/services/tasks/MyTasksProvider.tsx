@@ -3,6 +3,7 @@ import { moveBoardTask } from "../../apis/board/boardApi";
 import { loadMyTasks } from "../../apis/tasks/myTasksApi";
 import type { MyTasksProviderProps, Request, TaskChangeEventDetail } from "../../types/services/tasks/MyTasksProvider";
 import type { MyTasksContextValue, MyTasksState } from "../../types/services/tasks/myTasksContext";
+import type { MyTasksProjectData } from "../../types/services/tasks/myTasks";
 import { sortMyTasks } from "./myTasks";
 import {
   initialMyTasksState,
@@ -35,7 +36,11 @@ export function MyTasksProvider({ children }: MyTasksProviderProps) {
   );
 
   const load = useCallback(
-    (workspaceId: string, force = false) => {
+    (
+      workspaceId: string,
+      force = false,
+      projectData?: MyTasksProjectData,
+    ) => {
       const current = statesRef.current[workspaceId];
       if (!force && current?.data) return Promise.resolve();
       const pending = requests.current.get(workspaceId);
@@ -50,7 +55,7 @@ export function MyTasksProvider({ children }: MyTasksProviderProps) {
         loading: true,
         error: "",
       }));
-      const promise = loadMyTasks(workspaceId, controller.signal)
+      const promise = loadMyTasks(workspaceId, controller.signal, projectData)
         .then((data) => {
           if (
             generations.current.get(workspaceId) === version &&

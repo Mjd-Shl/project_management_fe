@@ -19,7 +19,7 @@ import {
   taskChangeAffectsMyTasks,
   taskMoveAffectsMyTasks,
 } from "../../services/tasks/myTasks";
-import { notifyTaskDataChanged } from "../../services/tasks/taskTable";
+import { taskStatus, notifyTaskDataChanged } from "../../services/tasks/taskTable";
 import { useMyTasks } from "../tasks/useMyTasks";
 
 const empty: State = {
@@ -104,6 +104,11 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
       description: "",
       assigneeId: null,
       dueDate: null,
+      completedAt:
+        taskStatus(data.columns.find((column) => column.id === columnId))
+          .variant === "done"
+          ? new Date().toISOString()
+          : null,
       reference: `${data.project.key}-…`,
       priority: "MEDIUM",
       labels: [],

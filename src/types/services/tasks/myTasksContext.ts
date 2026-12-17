@@ -1,4 +1,4 @@
-import type { MyTasksData } from "./myTasks";
+import type { MyTasksData, MyTasksProjectData } from "./myTasks";
 
 export type MyTasksState = {
   data: MyTasksData | null;
@@ -9,6 +9,6 @@ export type MyTasksState = {
 
 export type MyTasksContextValue = {
   states: Record<string, MyTasksState>;
-  load: (workspaceId: string, force?: boolean) => Promise<void>;
+  load: (workspaceId: string, force?: boolean, projectData?: MyTasksProjectData) => Promise<void>;
   completeTask: (workspaceId: string, taskId: string) => Promise<void>;
 };

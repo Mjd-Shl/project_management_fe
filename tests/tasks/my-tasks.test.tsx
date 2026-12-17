@@ -108,6 +108,7 @@ function addTask({
     columnId,
     assigneeId,
     dueDate,
+    completedAt: null,
     reference,
     priority: "HIGH",
     labels: [],

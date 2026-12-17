@@ -95,6 +95,23 @@ describe("TL-112 board adapter and mock API", () => {
       "column-0",
     );
   });
+  it("sets and clears completion timestamps when tasks enter and leave Done", async () => {
+    const created = await createBoardTask(
+      "website-redesign",
+      "column-3",
+      "Already done",
+      "WEB",
+    );
+    expect(created.completedAt).toEqual(expect.any(String));
+    expect(Number.isFinite(Date.parse(created.completedAt!))).toBe(true);
+
+    await moveBoardTask("task-1", "column-3");
+    const completed = db.tasks.find((task) => task.id === "task-1");
+    expect(completed?.completedAt).toEqual(expect.any(String));
+
+    await moveBoardTask("task-1", "column-0");
+    expect(db.tasks.find((task) => task.id === "task-1")?.completedAt).toBeNull();
+  });
   it("adds, renames and deletes an empty column using the current contract", async () => {
     const added = await createBoardColumn(
       "website-redesign",
@@ -182,6 +199,7 @@ describe("TL-112 board adapter and mock API", () => {
       description: "",
       assigneeId: "ali",
       dueDate: null,
+      completedAt: null,
     };
     expect(boardTask(minimal, "WEB")).toMatchObject({
       reference: "WEB-1",

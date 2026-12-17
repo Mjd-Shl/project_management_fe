@@ -4,7 +4,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
 import type { FullPageErrorProps, FullPageProps } from "../../types/pages/workspaces/WorkspaceGate";
-import ProjectsPage from "../ProjectsPage";
+import WorkspaceHomePage from "./WorkspaceHomePage";
 
 function FullPage({ children }: FullPageProps) {
   return (
@@ -72,5 +72,5 @@ export function WorkspaceDashboard() {
       </FullPage>
     );
   }
-  return <ProjectsPage />;
+  return <WorkspaceHomePage />;
 }

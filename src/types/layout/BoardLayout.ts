@@ -1,3 +1,4 @@
+import type { MyTasksProjectData } from "../services/tasks/myTasks";
 import type { ReactNode } from "react";
 import type { BoardData } from "../shared/board";
 
@@ -11,5 +12,7 @@ export type WorkspaceShellData = Pick<BoardData, "projects" | "workspace">;
 export type BoardLayoutProps = {
   data: ProjectShellData | WorkspaceShellData | null;
   children: ReactNode;
-  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks";
+  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks" | "Dashboard";
+  myTasksProjects?: MyTasksProjectData;
+  myTasksProjectsFailed?: boolean;
 };

@@ -1,6 +1,6 @@
 import { api } from "..";
 import { isAssignedTo, sortMyTasks } from "../../services/tasks/myTasks";
-import type { MyTasksData } from "../../types/services/tasks/myTasks";
+import type { MyTasksData, MyTasksProjectData } from "../../types/services/tasks/myTasks";
 import type { TaskTableQuery } from "../../types/services/tasks/taskTable";
 import { loadBoardColumns, loadBoardTasks, loadWorkspaceProjects } from "../board/boardApi";
 
@@ -19,10 +19,11 @@ const assignedTasksQuery: TaskTableQuery = {
 export async function loadMyTasks(
   workspaceId: string,
   signal?: AbortSignal,
+  projectData?: MyTasksProjectData,
 ): Promise<MyTasksData> {
   const [userResult, projectResult, workspaceResult] = await Promise.all([
     api.request("/api/v1/me", "get", { signal }),
-    loadWorkspaceProjects(workspaceId, signal),
+    projectData ?? loadWorkspaceProjects(workspaceId, signal),
     api.request("/api/v1/workspaces/{workspaceId}", "get", {
       params: { workspaceId },
       signal,

@@ -6,6 +6,7 @@ import { TooltipProvider } from "./components/ui/Tooltip";
 import WorkspaceSearch from "./components/search/WorkspaceSearch";
 import { WorkspacesProvider } from "./components/workspaces/WorkspacesProvider";
 import MyTasksPage from "./pages/MyTasksPage";
+import ProjectsPage from "./pages/ProjectsPage";
 import BoardPage from "./pages/project/BoardPage";
 import CalendarPage from "./pages/project/CalendarPage";
 import ExpensesPage from "./pages/project/ExpensesPage";
@@ -33,6 +34,10 @@ function App() {
               <Route path="/" element={<WorkspaceGate />} />
               <Route path="/welcome" element={<CreateWorkspacePage />} />
               <Route path="/w/:workspaceId" element={<WorkspaceDashboard />} />
+              <Route
+                path="/w/:workspaceId/projects"
+                element={<ProjectsPage />}
+              />
               <Route
                 path="/w/:workspaceId/settings"
                 element={<WorkspaceSettingsPage />}

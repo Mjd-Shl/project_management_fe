@@ -2,11 +2,22 @@ import { api } from "..";
 import { validateAttachment } from "../../services/task-discussion/taskAttachments";
 import type { TaskActivity, TaskAttachment, TaskComment } from "../../types/api/task-discussion/taskDiscussionApi";
 
+export async function loadTaskActivity(taskId: string, signal?: AbortSignal) {
+  const activity: TaskActivity[] = [];
+  for (let page = 1; ; page++) {
+    const result = await api.request(
+      "/api/v1/tasks/{taskId}/activity",
+      "get",
+      { params: { taskId }, query: { page, perPage: 100 }, signal },
+    );
+    activity.push(...result.data);
+    if (page >= result.meta.totalPages) return activity;
+  }
+}
 export async function loadTaskDiscussion(taskId: string, signal?: AbortSignal) {
   const comments: TaskComment[] = [],
-    attachments: TaskAttachment[] = [],
-    activity: TaskActivity[] = [];
-  await Promise.all([
+    attachments: TaskAttachment[] = [];
+  const [, , activity] = await Promise.all([
     (async () => {
       for (let page = 1; ; page++) {
         const result = await api.request(
@@ -29,17 +40,7 @@ export async function loadTaskDiscussion(taskId: string, signal?: AbortSignal) {
         if (page >= result.meta.totalPages) break;
       }
     })(),
-    (async () => {
-      for (let page = 1; ; page++) {
-        const result = await api.request(
-          "/api/v1/tasks/{taskId}/activity",
-          "get",
-          { params: { taskId }, query: { page, perPage: 100 }, signal },
-        );
-        activity.push(...result.data);
-        if (page >= result.meta.totalPages) break;
-      }
-    })(),
+    loadTaskActivity(taskId, signal),
   ]);
   return { comments, attachments, activity };
 }

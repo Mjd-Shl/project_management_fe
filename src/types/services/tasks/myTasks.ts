@@ -22,3 +22,5 @@ export type MyTaskGroups = {
   today: MyTask[];
   upcoming: MyTask[];
 };
+
+export type MyTasksProjectData = { projects: Project[]; canEdit: boolean };

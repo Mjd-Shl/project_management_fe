@@ -31,6 +31,7 @@ export {
   Inbox,
   List,
   ListTodo,
+  LayoutDashboard,
   LoaderCircle,
   Menu,
   MoreHorizontal,

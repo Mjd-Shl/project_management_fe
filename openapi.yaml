@@ -5199,6 +5199,13 @@
               "null"
             ]
           },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "reference": {
             "type": "string"
           },
@@ -5241,7 +5248,8 @@
           "description",
           "columnId",
           "assigneeId",
-          "dueDate"
+          "dueDate",
+          "completedAt"
         ]
       },
       "BudgetInput": {

@@ -52,7 +52,12 @@ export default function TaskPanelPage() {
   const boardPath = `/projects/${encodeURIComponent(projectId)}/board`;
   const requested = (location.state as TaskReturnLocationState | null)
     ?.taskReturnTo;
-  const returnPaths = ["board", "tasks", "calendar"].map(view => `/projects/${encodeURIComponent(projectId)}/${view}`);
+  const returnPaths = [
+    ...["board", "tasks", "calendar"].map(view => `/projects/${encodeURIComponent(projectId)}/${view}`),
+    ...(board.data
+      ? [`/w/${encodeURIComponent(board.data.workspace.id)}`]
+      : []),
+  ];
   const returnTo = typeof requested === "string" && returnPaths.some(path =>
     requested === path || requested.startsWith(path + "?") || requested.startsWith(path + "#"),
   ) ? requested : boardPath;
