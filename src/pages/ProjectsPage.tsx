@@ -2,7 +2,7 @@ import { AppShellContext } from '../layout/AppShellContext'
 import { useContext, useState } from 'react'
 import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
 import { Link, useParams } from 'react-router-dom'
-import { Check, FolderKanban, Plus, Settings } from 'lucide-react'
+import { Check, FolderKanban, LayoutDashboard, Plus, Settings } from 'lucide-react'
 import { ProjectCard } from '../components/ProjectCard'
 import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
 import { useWorkspaces } from '../services/workspaceContext'
@@ -59,6 +59,9 @@ export default function ProjectsPage() {
         <WorkspaceSwitcher currentId={workspaceId} />
         <div className="nav-caption">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Workspace navigation">
+          <Link className="nav-item" to={`/w/${encodeURIComponent(workspaceId)}`}>
+            <LayoutDashboard size={18} /> Dashboard
+          </Link>
           <a className="nav-item" href="#projects"><FolderKanban size={18} /> Projects</a>
           <Link className="nav-item" to={`/w/${encodeURIComponent(workspaceId)}/settings`}>
             <Settings size={18} /> Settings

@@ -49,7 +49,9 @@ type Result<O> = O extends { responses: infer R }
           ? D
           : R[S] extends { content: { "application/octet-stream": unknown } }
             ? Blob
-            : void
+            : R[S] extends { content: { "text/csv": unknown } }
+              ? Blob
+              : void
         : never;
     }[keyof R]
   : never;

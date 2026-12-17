@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { api } from '../apis'
@@ -10,7 +10,7 @@ import { Badge } from '../components/ui/Badge'
 import { useMyTasks } from '../services/myTasksContext'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
-import { AppShellContext } from './AppShellContext'
+import { AppShellContext, AppShellProjectsContext } from './AppShellContext'
 import { useWorkspaces } from '../services/workspaceContext'
 import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
 import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
@@ -22,12 +22,17 @@ export default function AppLayout() {
   const { workspaces } = useWorkspaces()
   const [projectWorkspaceId, setProjectWorkspaceId] = useState('')
   const workspaceId = routeWorkspaceId ?? (projectId ? projectWorkspaceId : workspaces[0]?.id) ?? ''
-  const myTasks = useMyTasks(workspaceId || undefined)
   const location = useLocation()
+  const isDashboard = !!routeWorkspaceId && location.pathname.replace(/\/$/, '') === `/w/${encodeURIComponent(routeWorkspaceId)}`
+  const myTasks = useMyTasks(workspaceId || undefined, isDashboard)
   const [menuPath, setMenuPath] = useState<string | null>(null)
   const menu = menuPath === location.pathname
   const setMenu = (open: boolean) => setMenuPath(open ? location.pathname : null)
-  const [projects, setProjects] = useState<components['schemas']['Project'][]>([])
+  const [navigationProjects, setNavigationProjects] = useState<{ workspaceId: string; projects: components['schemas']['Project'][] }>({ workspaceId: '', projects: [] })
+  const updateProjects = useCallback((id: string, projects: components['schemas']['Project'][]) => {
+    setNavigationProjects({ workspaceId: id, projects })
+  }, [])
+  const projects = navigationProjects.workspaceId === workspaceId ? navigationProjects.projects : []
   const [workspace, setWorkspace] = useState('Workspace')
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -36,13 +41,16 @@ export default function AppLayout() {
     async function load() {
       const currentId = routeWorkspaceId ?? (projectId ? (await api.request('/api/v1/projects/{projectId}', 'get', { params: { projectId } })).data.workspaceId : workspaces[0]?.id)
       if (!currentId) return
-      const [result, list] = await Promise.all([api.request('/api/v1/workspaces/{workspaceId}', 'get', { params: { workspaceId: currentId } }), fetchProjects(currentId)])
-      if (active) { setProjectWorkspaceId(currentId); setWorkspace(result.data.name); setProjects(list.projects); setError('') }
+      const [result, list] = await Promise.all([api.request('/api/v1/workspaces/{workspaceId}', 'get', { params: { workspaceId: currentId } }), isDashboard ? undefined : fetchProjects(currentId)])
+      if (active) {
+        setProjectWorkspaceId(currentId); setWorkspace(result.data.name); setError('')
+        if (list) updateProjects(currentId, list.projects)
+      }
     }
     void load()
       .catch(() => { if (active) setError('Could not load workspace navigation.') })
     return () => { active = false }
-  }, [attempt, routeWorkspaceId, projectId, workspaces])
+  }, [attempt, routeWorkspaceId, projectId, workspaces, isDashboard, updateProjects])
   const base = `/w/${encodeURIComponent(workspaceId)}`
   const navigation = <div onClick={event => { if ((event.target as HTMLElement).closest('a')) setMenu(false) }} className="flex h-full flex-col gap-5 bg-nav p-4 text-nav-ink">
     <Link to="/" className="flex items-center gap-3 font-bold tracking-widest"><img src={logo} width={28} height={28} alt="" />TASKLINE</Link>
@@ -65,7 +73,7 @@ export default function AppLayout() {
     <nav aria-label="Projects" className="flex flex-col gap-2"><p className="text-cap text-nav-muted">Projects</p>{projects.filter(project => !project.archived).map(project => <Link key={project.id} to={`/projects/${project.id}/board`} aria-label={`Open project ${project.name}`} className="rounded-control px-3 py-2 hover:bg-nav-2">{project.name}</Link>)}</nav>
     {error && <div role="alert"><p>{error}</p><Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Retry</Button></div>}
   </div>
-  return <AppShellContext.Provider value={true}><div className="flex h-dvh bg-canvas text-ink">
+  return <AppShellContext.Provider value={true}><AppShellProjectsContext.Provider value={updateProjects}><div className="flex h-dvh bg-canvas text-ink">
     <aside className="hidden w-60 shrink-0 overflow-y-auto bg-nav md:block">{navigation}</aside>
     <Drawer key={location.pathname} open={menu} onOpenChange={setMenu} title="Navigation" side="left">{navigation}</Drawer>
     <div className="flex min-w-0 flex-1 flex-col">
@@ -76,5 +84,5 @@ export default function AppLayout() {
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto"><Outlet /></main>
     </div>
-  </div></AppShellContext.Provider>
+  </div></AppShellProjectsContext.Provider></AppShellContext.Provider>
 }

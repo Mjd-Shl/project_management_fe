@@ -1,9 +1,10 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import {
   ChevronRight,
   Columns3,
+  LayoutDashboard,
   ListTodo,
   FolderKanban,
   Menu,
@@ -16,10 +17,11 @@ import { Drawer } from "../components/ui/Drawer";
 import { IconButton } from "../components/ui/IconButton";
 import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import type { BoardData } from "../types/board";
-import { AppShellContext } from "./AppShellContext";
+import { AppShellContext, AppShellProjectsContext } from "./AppShellContext";
 import GlobalSearchTrigger from "../components/GlobalSearchTrigger";
 import { Badge } from "../components/ui/Badge";
 import { useMyTasks } from "../services/myTasksContext";
+import type { MyTasksProjectData } from "../services/myTasks";
 import logo from "../assets/taskline-logo.svg";
 
 // Shared project shell from the merged board implementation. No unmerged layouts are imported.
@@ -32,12 +34,17 @@ export default function BoardLayout({
   data,
   children,
   view = "Board",
+  myTasksProjects,
+  myTasksProjectsFailed = false,
 }: {
   data: ProjectShellData | WorkspaceShellData | null;
   children: ReactNode;
-  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks";
+  view?: "Board" | "List" | "Calendar" | "Expenses" | "My Tasks" | "Dashboard";
+  myTasksProjects?: MyTasksProjectData;
+  myTasksProjectsFailed?: boolean;
 }) {
   const embedded = useContext(AppShellContext);
+  const updateShellProjects = useContext(AppShellProjectsContext);
   const Content = embedded ? "section" : "main";
   const [menu, setMenu] = useState(false);
   const { search } = useLocation();
@@ -45,7 +52,17 @@ export default function BoardLayout({
   const projectData = data && "project" in data ? data : null;
   const workspaceId =
     projectData?.workspace.id ?? data?.workspace.id ?? routeWorkspaceId;
-  const myTasks = useMyTasks(workspaceId);
+  const myTasks = useMyTasks(
+    workspaceId,
+    view === "Dashboard" && !myTasksProjectsFailed,
+  );
+  const loadMyTasks = myTasks.load;
+  useEffect(() => {
+    if (view === "Dashboard" && myTasksProjects) {
+      void loadMyTasks(false, myTasksProjects);
+      if (workspaceId) updateShellProjects?.(workspaceId, myTasksProjects.projects);
+    }
+  }, [loadMyTasks, myTasksProjects, view, workspaceId, updateShellProjects]);
   const workspacePath = workspaceId
     ? `/w/${encodeURIComponent(workspaceId)}`
     : "/";
@@ -65,6 +82,17 @@ export default function BoardLayout({
         />
       </div>
       <nav aria-label="Workspace navigation" className="px-3">
+        <NavLink
+          to={workspacePath}
+          end
+          onClick={() => setMenu(false)}
+          className={({ isActive }) =>
+            `flex h-9 items-center gap-2 rounded-control px-3 text-sm ${isActive ? "bg-nav-2 text-primary-ink" : "text-nav-muted hover:bg-nav-2"}`
+          }
+        >
+          <LayoutDashboard size={16} />
+          <span>Dashboard</span>
+        </NavLink>
         <NavLink
           to={workspaceId ? `${workspacePath}/my-tasks` : "/"}
           onClick={() => setMenu(false)}
@@ -88,7 +116,7 @@ export default function BoardLayout({
           )}
         </NavLink>
         <Link
-          to={workspacePath}
+          to={`${workspacePath}/projects`}
           onClick={() => setMenu(false)}
           className="flex h-9 items-center gap-2 rounded-control px-3 text-sm hover:bg-nav-2"
         >
@@ -148,12 +176,12 @@ export default function BoardLayout({
             aria-label="Breadcrumbs"
             className="flex min-w-0 items-center gap-2 text-sm text-ink-3"
           >
-            <Link to={workspacePath}>Projects</Link>
-            {view !== "My Tasks" && (
+            <Link to={workspacePath}>{data?.workspace.name ?? "Workspace"}</Link>
+            {projectData && (
               <>
                 <ChevronRight size={14} />
                 <span className="truncate">
-                  {projectData?.project.name ?? "Project"}
+                  {projectData.project.name}
                 </span>
               </>
             )}

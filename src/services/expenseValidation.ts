@@ -83,3 +83,7 @@ export function readExpenseFilters(params: URLSearchParams) {
     ),
   );
 }
+
+export const expenseRejectSchema = z.object({
+  reason: z.string().trim().min(1, "Enter a reason for rejecting this expense.").max(2000, "Use 2,000 characters or fewer."),
+}).strict();

@@ -53,6 +53,10 @@ export function createSeed() {
     columnId: columns[Math.floor(i / 3)].id,
     assigneeId: members[i % 3].id,
     dueDate: `2026-12-${String(i + 1).padStart(2, "0")}`,
+    completedAt:
+      i >= 9
+        ? new Date(Date.now() - (i - 8) * 24 * 60 * 60 * 1000).toISOString()
+        : null,
     reference: `WEB-${18 + i}`,
     priority: (["HIGH", "MEDIUM", "LOW", "HIGHEST", "LOWEST"] as const)[
       i % 5
@@ -105,9 +109,8 @@ export function createSeed() {
     session: {
       active: true,
       userId: "ali",
-      role: (import.meta.env.VITE_MOCK_ROLE === "Viewer"
-        ? "Viewer"
-        : "Member") as "Member" | "Viewer",
+      role: (["Owner", "Admin", "Member", "Viewer"].includes(import.meta.env.VITE_MOCK_ROLE)
+        ? import.meta.env.VITE_MOCK_ROLE : "Member") as "Owner" | "Admin" | "Member" | "Viewer",
     },
     comments: [
       {
@@ -142,6 +145,8 @@ export function createSeed() {
       },
     ] as S["Budget"][],
     receiptFiles: new Map<string, { bytes: Uint8Array; mimeType: string }>(),
+    // Mock-only audit data for CSV; seeded approvals have no known reviewer.
+    expenseApprovers: {} as Record<string, string>,
     expenses: [
       {
         id: "expense-1",

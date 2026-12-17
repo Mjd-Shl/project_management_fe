@@ -4,7 +4,7 @@ import { LoaderCircle, Compass } from "lucide-react";
 import { useWorkspaces } from "../../services/workspaceContext";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
-import ProjectsPage from "../ProjectsPage";
+import WorkspaceHomePage from "./WorkspaceHomePage";
 
 function FullPage({ children }: { children: ReactNode }) {
   return (
@@ -72,5 +72,5 @@ export function WorkspaceDashboard() {
       </FullPage>
     );
   }
-  return <ProjectsPage />;
+  return <WorkspaceHomePage />;
 }

@@ -1,7 +1,7 @@
 import { placeTask } from "./boardOrdering";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardColumn, BoardData, BoardTask } from "../types/board";
-import type { TaskTableQuery } from "./taskTable";
+import { taskStatus, type TaskTableQuery } from "./taskTable";
 import { notifyTaskDataChanged } from "./taskTable";
 import {
   taskChangeAffectsMyTasks,
@@ -111,6 +111,11 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
       description: "",
       assigneeId: null,
       dueDate: null,
+      completedAt:
+        taskStatus(data.columns.find((column) => column.id === columnId))
+          .variant === "done"
+          ? new Date().toISOString()
+          : null,
       reference: `${data.project.key}-…`,
       priority: "MEDIUM",
       labels: [],
