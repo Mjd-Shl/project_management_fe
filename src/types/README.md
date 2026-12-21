@@ -7,6 +7,7 @@ a mirror file for every component, hook, page, or service.
 
 | Module | Responsibility |
 | --- | --- |
+| `auth.ts` | Session state, authentication forms, and layout props |
 | `ui.ts` | Shared UI props, badge variants, and showcase props |
 | `projects.ts` | Project lists, cards, dialogs, forms, and responses |
 | `workspaces.ts` | Workspace state, switcher, dashboard, and settings |

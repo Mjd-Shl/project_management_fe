@@ -1,6 +1,8 @@
 import type { components, paths } from "./schema";
 
-export type ErrorPayload = components["schemas"]["ApiError"]["error"];
+export type ErrorPayload = Omit<components["schemas"]["ApiError"]["error"], "fields"> & {
+  fields?: Record<string, string | string[]>;
+};
 
 export type Method<P extends keyof paths> = Extract<
   keyof paths[P],

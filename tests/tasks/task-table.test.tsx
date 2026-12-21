@@ -254,12 +254,7 @@ describe("task table query and filtering", () => {
   it("keeps the table horizontally scrollable inside its constrained viewport", async () => {
     show();
     await tableReady();
-    expect(screen.getByTestId("task-table-scroll").className).toContain(
-      "min-w-0",
-    );
-    expect(screen.getByTestId("task-table-scroll").className).toContain(
-      "overflow-auto",
-    );
+    expect(screen.getByTestId("task-table-scroll").className).toContain("ui-scroll-region");
     expect(screen.getByRole("table").className).toContain("min-w-[820px]");
     expect(screen.getByRole("table").parentElement?.className).toContain(
       "overflow-x-auto",

@@ -1,4 +1,10 @@
 // @vitest-environment jsdom
+// These feature tests exercise authenticated screens; session behavior has dedicated coverage.
+vi.mock('../../src/services/auth/authSession', () => ({
+  useSession: () => ({ status: 'authenticated', user: { id: 'ali', name: 'Ali' } }),
+  restoreSession: vi.fn().mockResolvedValue(undefined),
+  logout: vi.fn().mockResolvedValue(undefined),
+}))
 import {
   cleanup,
   fireEvent,
@@ -371,10 +377,7 @@ describe("TL-141 expenses page", () => {
   });
   it("keeps the phone list in its own bounded scrolling container", async () => {
     await show();
-    expect(screen.getByTestId("expense-scroll").className).toContain(
-      "overflow-auto",
-    );
-    expect(screen.getByTestId("expense-scroll").className).toContain("min-h-0");
+    expect(screen.getByTestId("expense-scroll").className).toContain("ui-scroll-region");
     expect(screen.getByTestId("board-shell").className).toContain(
       "overflow-hidden",
     );

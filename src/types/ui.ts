@@ -15,6 +15,8 @@ export interface AvatarGroupProps {
   size?: "sm" | "md" | "lg";
 }
 
+export type PlaceholderPageProps = { title: string };
+
 export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
 
 export type TaskPriority =

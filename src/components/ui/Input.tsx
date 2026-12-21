@@ -5,6 +5,7 @@ export function Input({
   label,
   error,
   helperText,
+  "aria-describedby": describedBy,
   disabled = false,
   type = "text",
   className = "",
@@ -32,15 +33,14 @@ export function Input({
         type={type}
         disabled={disabled}
         aria-invalid={!!error}
-        aria-describedby={
-          error || helperText ? descriptionId : undefined
-        }
+        aria-describedby={[describedBy, error || helperText ? descriptionId : undefined].filter(Boolean).join(' ') || undefined}
         className={`ui-control ui-input ${className}`}
       />
 
       {(error || helperText) && (
         <p
           id={descriptionId}
+          role={error ? "alert" : undefined}
           className={error ? "ui-field-error" : "ui-field-help"}
         >
           {error || helperText}

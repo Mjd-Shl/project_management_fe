@@ -128,6 +128,9 @@ describe('workspace dashboard', () => {
 
     const budget = await screen.findByRole('region', { name: 'Budgets' })
     expect(within(budget).queryByText('Archived project')).toBeNull()
+    expect(await screen.findByRole('link', { name: 'Open project Website redesign' })).toBeTruthy()
+    expect(await screen.findByTestId('my-tasks-overdue-count')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Open project Archived project' })).toBeNull()
     expect(requests.filter((request) =>
       new URL(request.url).pathname === '/api/v1/workspaces/atlas-studio/projects',
     )).toHaveLength(1)

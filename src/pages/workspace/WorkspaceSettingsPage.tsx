@@ -1,6 +1,7 @@
 import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "../../assets/icons";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { AppShellContext } from '../../layout/AppShellContext'
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ApiError } from "../../apis/client";
@@ -27,9 +28,11 @@ function SettingsShell({
   workspaceName,
   children,
 }: SettingsShellProps) {
+  const embedded = useContext(AppShellContext)
+  const Content = embedded ? 'section' : 'main'
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={embedded ? 'min-h-full' : 'app-shell'}>
+      {!embedded && <aside className="sidebar">
         <a className="brand" href="#" aria-label="Aforium home">
           <span className="brand-mark">a</span>
           <span>aforium</span>
@@ -44,9 +47,9 @@ function SettingsShell({
             <SettingsIcon size={18} /> Settings
           </span>
         </nav>
-      </aside>
+      </aside>}
 
-      <main className="main-content">
+      <Content className={embedded ? 'min-w-0' : 'main-content'}>
         <header className="topbar">
           <div className="breadcrumb">
             <span>{workspaceName ?? "Workspace"}</span>
@@ -57,7 +60,7 @@ function SettingsShell({
         <section className="page-content">
           <div className="mx-auto w-full max-w-xl">{children}</div>
         </section>
-      </main>
+      </Content>
     </div>
   );
 }

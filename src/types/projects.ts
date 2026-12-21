@@ -2,6 +2,8 @@ import type { projectSchema } from "../schemas/projects/projectSchema";
 import type { Project, ProjectValues, WorkspaceMember, WorkspacePermissions } from "./api/apiTypes";
 import type { z } from "zod";
 
+export type NavigationProjects = { workspaceId: string; projects: Project[] };
+
 export type ProjectsResponse = { projects: Project[]; permissions: WorkspacePermissions };
 
 export type ArchiveUndoToastProps = {

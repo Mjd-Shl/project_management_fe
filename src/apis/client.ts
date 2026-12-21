@@ -5,13 +5,15 @@ import { uploadTransport } from "./uploadTransport";
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly fields?: ErrorPayload["fields"];
+  readonly fields?: Record<string, string[]>;
   constructor(status: number, payload: ErrorPayload) {
     super(payload.message);
     this.name = "ApiError";
     this.status = status;
     this.code = payload.code;
-    this.fields = payload.fields;
+    this.fields = payload.fields && Object.fromEntries(
+      Object.entries(payload.fields).map(([field, messages]) => [field, typeof messages === "string" ? [messages] : messages]),
+    );
   }
 }
 
