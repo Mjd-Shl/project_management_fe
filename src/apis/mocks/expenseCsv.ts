@@ -1,6 +1,6 @@
-import type { components } from "../schema";
+import { centsToInput } from "../../services/expenses/expenseValidation";
+import type { components } from "../../types/api/schema";
 import { db } from "./db";
-import { centsToInput } from "../../services/expenseValidation";
 
 // Quote every cell and neutralize spreadsheet formulas in user-supplied text.
 const cell = (value: string) => {

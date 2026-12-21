@@ -1,9 +1,7 @@
+import type { ApiClientConfig, ErrorPayload, Method, Operation, Options, Result, SessionResponse } from "../types/api/client";
+import type { components, paths } from "../types/api/schema";
 import { uploadTransport } from "./uploadTransport";
-import type { paths, components } from "./schema";
 
-export type ErrorPayload = Omit<components["schemas"]["ApiError"]["error"], "fields"> & {
-  fields?: Record<string, string | string[]>;
-};
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -18,50 +16,9 @@ export class ApiError extends Error {
     );
   }
 }
-type Method<P extends keyof paths> = Extract<
-  keyof paths[P],
-  "get" | "post" | "put" | "patch" | "delete"
->;
-type Operation<P extends keyof paths, M extends Method<P>> = paths[P][M];
-type Body<O> = O extends {
-  requestBody: { content: { "application/json": infer B } };
-}
-  ? B
-  : O extends { requestBody: { content: { "multipart/form-data": unknown } } }
-    ? FormData
-    : never;
-type PathParams<O> = O extends { parameters: { path: infer P } }
-  ? { params: P }
-  : { params?: never };
-type Query<O> = O extends { parameters: { query?: infer Q } } ? Q : never;
-type Options<O> = PathParams<O> &
-  ([Body<O>] extends [never] ? { body?: never } : { body: Body<O> }) & {
-    query?: Query<O>;
-    signal?: AbortSignal;
-    onUploadProgress?: (loaded: number, total: number) => void;
-  } & (Result<O> extends Blob
-    ? { responseType: "blob" }
-    : { responseType?: never });
-type Result<O> = O extends { responses: infer R }
-  ? {
-      [S in keyof R]: S extends 200 | 201 | 204
-        ? R[S] extends { content: { "application/json": infer D } }
-          ? D
-          : R[S] extends { content: { "application/octet-stream": unknown } }
-            ? Blob
-            : R[S] extends { content: { "text/csv": unknown } }
-              ? Blob
-              : void
-        : never;
-    }[keyof R]
-  : never;
 
 export function createApiClient(
-  config: {
-    baseUrl?: string;
-    fetch?: typeof fetch;
-    onSignOut?: () => void;
-  } = {},
+  config: ApiClientConfig = {},
 ) {
   let accessToken: string | null = null;
   let refreshPromise: Promise<void> | undefined;
@@ -119,9 +76,7 @@ export function createApiClient(
           version === sessionVersion
         )
           signOut();
-        const session = (await read(response)) as {
-          data: components["schemas"]["Session"];
-        };
+        const session = (await read(response)) as SessionResponse;
         if (
           typeof session?.data?.accessToken !== "string" ||
           !session.data.accessToken

@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { Project } from '../types/apiTypes'
+import type { Project } from '../types/api/apiTypes'
 
 export const AppShellContext = createContext(false)
 

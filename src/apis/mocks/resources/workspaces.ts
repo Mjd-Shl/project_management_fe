@@ -1,4 +1,4 @@
-﻿import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { z } from 'zod'
 import { db } from '../db'
 import { body, created, endpoint, noContent, ok, paginate, refuse, requireWorkspace } from '../helpers'

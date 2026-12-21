@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/components/buttons.css";
+@import "./styles/components/forms.css";
+@import "./styles/components/patterns.css";
 
 body {
   @apply bg-canvas text-ink font-sans text-body;
@@ -20,7 +23,7 @@ body {
 [data-sonner-toaster] [data-sonner-toast][data-styled] {
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-raised);
-  font-size: 13.5px;
+  font-size: var(--text-control);
 }
 
 [data-sonner-toaster] [data-sonner-toast] [data-icon] {

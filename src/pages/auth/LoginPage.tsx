@@ -2,18 +2,18 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from '../../assets/icons'
 import AuthLayout from '../../layout/AuthLayout'
 import { Input } from '../../components/ui/Input'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
-import { loginSchema } from '../../services/authSchema'
-import type { LoginValues } from '../../services/authSchema'
-import { login, useSession } from '../../services/authSession'
-import { applyAuthError } from '../../services/authErrors'
-import { useAuthPage } from './useAuthPage'
+import { loginSchema } from '../../schemas/auth/authSchema'
+import type { LoginPageProps, LoginValues } from '../../types/auth'
+import { login, useSession } from '../../services/auth/authSession'
+import { applyAuthError } from '../../services/auth/authErrors'
+import { useAuthPage } from '../../hooks/auth/useAuthPage'
 
-export default function LoginPage({ preview = false }: { preview?: boolean }) {
+export default function LoginPage({ preview = false }: LoginPageProps) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const session = useSession()

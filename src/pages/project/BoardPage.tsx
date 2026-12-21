@@ -2,22 +2,10 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
-  verticalListSortingStrategy,
   useSortable,
+  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { createPortal } from "react-dom";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
-import {
-  Link,
-  Outlet,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
-import { useForm } from "react-hook-form";
-import type { UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
@@ -25,8 +13,24 @@ import {
   GripVertical,
   MoreHorizontal,
   Plus,
-} from "lucide-react";
+} from "../../assets/icons";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useForm } from "react-hook-form";
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { toast } from "sonner";
+import {
+  columnSchema,
+  dueState,
+  taskTitleSchema,
+  validBoardDate,
+} from "../../apis/board/boardApi";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -37,16 +41,10 @@ import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
 import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { useBoard } from "../../hooks/board/useBoard";
+import { useBoardDrag } from "../../hooks/board/useBoardDrag";
 import BoardLayout from "../../layout/BoardLayout";
-import {
-  columnSchema,
-  dueState,
-  taskTitleSchema,
-  validBoardDate,
-} from "../../services/boardApi";
-import { useBoardDrag } from "../../services/useBoardDrag";
-import { useBoard } from "../../services/useBoard";
-import type { BoardColumn, BoardData, BoardTask } from "../../types/board";
+import type { BoardColumn, ColumnDialogProps, ColumnFormValues, ColumnProps, DeleteColumnDialogProps, QuickTaskFormValues, ColumnNameValues, TaskCardContentProps, TaskCardProps } from "../../types/board";
 
 const message = (error: unknown) =>
   error instanceof Error
@@ -70,11 +68,11 @@ export default function BoardPage() {
   const [deleting, setDeleting] = useState<BoardColumn | null>(null);
   const [destination, setDestination] = useState("");
   const [deleteError, setDeleteError] = useState("");
-  const quick = useForm<{ titles: Record<string, string> }>({
+  const quick = useForm<QuickTaskFormValues>({
     defaultValues: { titles: {} },
     mode: "onChange",
   });
-  const columnForm = useForm<{ name: string }>({
+  const columnForm = useForm<ColumnFormValues>({
     resolver: zodResolver(columnSchema),
     defaultValues: { name: "" },
   });
@@ -89,7 +87,7 @@ export default function BoardPage() {
     columnForm.reset({ name: column === "new" ? "" : column.name });
     setEditing(column);
   }
-  async function saveColumn(values: { name: string }) {
+  async function saveColumn(values: ColumnNameValues) {
     try {
       await board.changeColumn(editing === "new" ? null : editing, values.name);
       setEditing(null);
@@ -246,7 +244,7 @@ export default function BoardPage() {
               ) : (
                 <section
                   style={{ height: dragging.height }}
-                  className="overflow-hidden rounded-card border border-line bg-surface-2"
+                  className="overflow-hidden ui-panel-2"
                 >
                   <header className="flex h-11 items-center px-3 text-sm font-semibold">
                     {
@@ -280,8 +278,6 @@ export default function BoardPage() {
   );
 }
 
-type BoardState = ReturnType<typeof useBoard>;
-type QuickForm = UseFormReturn<{ titles: Record<string, string> }>;
 function TaskCardContent({
   task,
   column,
@@ -289,14 +285,7 @@ function TaskCardContent({
   board,
   handle,
   overlay = false,
-}: {
-  overlay?: boolean;
-  handle?: ReactNode;
-  task: BoardTask;
-  column: BoardColumn;
-  data: BoardData;
-  board: BoardState;
-}) {
+}: TaskCardContentProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const taskUrl = `/projects/${encodeURIComponent(task.projectId)}/tasks/${encodeURIComponent(task.reference)}`;
@@ -341,7 +330,7 @@ function TaskCardContent({
           {task.priority[0]}{task.priority.slice(1).toLowerCase()}
         </Badge>
       </div>
-      <h3 className="mt-2! mb-0! text-[13.5px]! leading-5! font-medium">
+      <h3 className="mt-2! mb-0! text-control! leading-5! font-medium">
         {overlay ? (
           task.title
         ) : (
@@ -458,12 +447,7 @@ function TaskCardContent({
     </article>
   );
 }
-function TaskCard(props: {
-  task: BoardTask;
-  column: BoardColumn;
-  data: BoardData;
-  board: BoardState;
-}) {
+function TaskCard(props: TaskCardProps) {
   const { task, data, board } = props;
   const disabled =
     !data.canEdit || board.columnBusy || board.pendingTasks.length > 0;
@@ -522,16 +506,7 @@ function Column({
   editColumn,
   addTask,
   onDelete,
-}: {
-  column: BoardColumn;
-  index: number;
-  data: BoardData;
-  board: BoardState;
-  quick: QuickForm;
-  editColumn: (column: BoardColumn | "new") => void;
-  addTask: (columnId: string) => Promise<void>;
-  onDelete: (column: BoardColumn) => void;
-}) {
+}: ColumnProps) {
   const disabled =
     !data.canEdit || board.columnBusy || board.pendingTasks.length > 0;
   const {
@@ -559,7 +534,7 @@ function Column({
         opacity: isDragging ? 0 : undefined,
       }}
       aria-label={column.name}
-      className="flex w-[272px] shrink-0 flex-col rounded-card border border-line bg-surface-2"
+      className="flex w-[272px] shrink-0 flex-col ui-panel-2"
     >
       <header className="flex h-11 items-center gap-2 pr-1.5 pl-3">
         {data.canEdit && (
@@ -682,16 +657,7 @@ function ColumnDialog({
   setEditing,
   columnForm,
   saveColumn,
-}: {
-  editing: BoardColumn | "new" | null;
-  dialogProject: string;
-  projectId: string;
-  data: BoardData;
-  board: BoardState;
-  setEditing: (value: BoardColumn | "new" | null) => void;
-  columnForm: UseFormReturn<{ name: string }>;
-  saveColumn: (values: { name: string }) => Promise<void>;
-}) {
+}: ColumnDialogProps) {
   return (
     <Modal
       open={editing !== null && dialogProject === projectId && data.canEdit}
@@ -747,18 +713,7 @@ function DeleteColumnDialog({
   setDestination,
   deleteError,
   setDeleteError,
-}: {
-  deleting: BoardColumn | null;
-  dialogProject: string;
-  projectId: string;
-  data: BoardData;
-  board: BoardState;
-  setDeleting: (value: BoardColumn | null) => void;
-  destination: string;
-  setDestination: (value: string) => void;
-  deleteError: string;
-  setDeleteError: (value: string) => void;
-}) {
+}: DeleteColumnDialogProps) {
   const deletionTasks = data.tasks.filter(
     (task) => task.columnId === deleting?.id,
   );

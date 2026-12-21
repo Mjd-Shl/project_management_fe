@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { db } from '../../src/apis/mocks/db'
-import { passwordSchema } from '../../src/services/authSchema'
+import { passwordSchema } from '../../src/schemas/auth/authSchema'
 
 // Test-only fixtures for auth endpoints not yet in main's generated contract.
 const usedTokens = new Set<string>()

@@ -1,11 +1,5 @@
+import type { AvatarGroupProps } from "../../types/ui";
 import { Avatar } from "./Avatar";
-import type { AvatarProps } from "./Avatar";
-
-interface AvatarGroupProps {
-  users: (AvatarProps & { id: string })[];
-  max?: number;
-  size?: "sm" | "md" | "lg";
-}
 
 const sizes = {
   sm: "size-6 text-[10px]",

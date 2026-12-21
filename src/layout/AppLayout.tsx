@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
-import { Menu } from 'lucide-react'
+import { Menu } from '../assets/icons'
 import { api } from '../apis'
-import type { components } from '../apis/schema'
-import { fetchProjects } from '../services/projectsApi'
-import { logout, useSession } from '../services/authSession'
+import type { Project } from '../types/api/apiTypes'
+import type { NavigationProjects } from '../types/projects'
+import { fetchProjects } from '../apis/projects/projectsApi'
+import { logout, useSession } from '../services/auth/authSession'
 import { Drawer } from '../components/ui/Drawer'
 import { Badge } from '../components/ui/Badge'
-import { useMyTasks } from '../services/myTasksContext'
+import { useMyTasks } from '../hooks/tasks/useMyTasks'
 import { Button } from '../components/ui/Button'
 import { IconButton } from '../components/ui/IconButton'
 import { AppShellContext, AppShellProjectsContext } from './AppShellContext'
-import { useWorkspaces } from '../services/workspaceContext'
-import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
-import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
+import { useWorkspaces } from '../hooks/workspaces/useWorkspaces'
+import { WorkspaceSwitcher } from '../components/workspaces/WorkspaceSwitcher'
+import GlobalSearchTrigger from '../components/search/GlobalSearchTrigger'
 import logo from '../assets/taskline-logo.svg'
 
 export default function AppLayout() {
@@ -28,8 +29,8 @@ export default function AppLayout() {
   const [menuPath, setMenuPath] = useState<string | null>(null)
   const menu = menuPath === location.pathname
   const setMenu = (open: boolean) => setMenuPath(open ? location.pathname : null)
-  const [navigationProjects, setNavigationProjects] = useState<{ workspaceId: string; projects: components['schemas']['Project'][] }>({ workspaceId: '', projects: [] })
-  const updateProjects = useCallback((id: string, projects: components['schemas']['Project'][]) => {
+  const [navigationProjects, setNavigationProjects] = useState<NavigationProjects>({ workspaceId: '', projects: [] })
+  const updateProjects = useCallback((id: string, projects: Project[]) => {
     setNavigationProjects({ workspaceId: id, projects })
   }, [])
   const projects = navigationProjects.workspaceId === workspaceId ? navigationProjects.projects : []

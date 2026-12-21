@@ -1,6 +1,6 @@
-import type { components } from "../schema";
 import type { BoardTask } from "../../types/board";
-type S = components["schemas"];
+import type { MockSerializedAttachment, MockWorkspaceInvitation, MockBinaryAttachment, S } from "../../types/api/mocks";
+
 export function createSeed() {
   const members: S["Member"][] = [
     { id: "ali", name: "Ali Hammoud", avatarUrl: null },
@@ -83,7 +83,7 @@ export function createSeed() {
         createdAt: "2026-11-27T10:00:00Z",
       },
     ] as S["TaskAttachment"][],
-    attachmentFiles: new Map<string, { bytes: number[]; mimeType: string }>([
+    attachmentFiles: new Map<string, MockSerializedAttachment>([
       [
         "attachment-seed",
         {
@@ -127,11 +127,7 @@ export function createSeed() {
       { id: "atlas-studio", name: "Atlas Studio", role: "OWNER" },
       { id: "nimbus-field", name: "Nimbus Field", role: "MEMBER" },
     ] as S["Workspace"][],
-    invitations: [] as {
-      workspaceId: string;
-      email: string;
-      role: S["WorkspaceRole"];
-    }[],
+    invitations: [] as MockWorkspaceInvitation[],
     members,
     projects,
     columns,
@@ -144,7 +140,7 @@ export function createSeed() {
         currency: "USD",
       },
     ] as S["Budget"][],
-    receiptFiles: new Map<string, { bytes: Uint8Array; mimeType: string }>(),
+    receiptFiles: new Map<string, MockBinaryAttachment>(),
     // Mock-only audit data for CSV; seeded approvals have no known reviewer.
     expenseApprovers: {} as Record<string, string>,
     expenses: [

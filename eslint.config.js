@@ -19,4 +19,30 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/types/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSTypeAliasDeclaration, TSInterfaceDeclaration, TSTypeLiteral',
+          message: 'Define application types in src/types/<feature> and import them here.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/assets/icons/**', 'src/types/icons.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: 'lucide-react',
+          message: 'Import icons from src/assets/icons and icon types from src/types/icons.',
+        }],
+        patterns: ['lucide-react/*'],
+      }],
+    },
+  },
 ])

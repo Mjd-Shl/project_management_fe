@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
+import { Compass, LoaderCircle } from "../../assets/icons";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { LoaderCircle, Compass } from "lucide-react";
-import { useWorkspaces } from "../../services/workspaceContext";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
+import type { FullPageErrorProps, FullPageProps } from "../../types/workspaces";
 import WorkspaceHomePage from "./WorkspaceHomePage";
 
-function FullPage({ children }: { children: ReactNode }) {
+function FullPage({ children }: FullPageProps) {
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas p-4">
       {children}
@@ -25,10 +25,10 @@ function FullPageLoading() {
   );
 }
 
-function FullPageError({ message, onRetry, retrying }: { message: string; onRetry: () => void; retrying: boolean }) {
+function FullPageError({ message, onRetry, retrying }: FullPageErrorProps) {
   return (
     <FullPage>
-      <div role="alert" className="w-full max-w-sm rounded-card border border-line bg-surface p-6 text-center shadow-card">
+      <div role="alert" className="w-full max-w-sm ui-panel p-6 text-center shadow-card">
         <h1 className="text-h2 font-semibold">We couldn’t load your workspaces</h1>
         <p className="mt-1.5 text-sm text-ink-3">{message}</p>
         <Button className="mt-4" variant="secondary" loading={retrying} onClick={onRetry}>
@@ -57,7 +57,7 @@ export function WorkspaceDashboard() {
   if (loaded && !workspaces.some((workspace) => workspace.id === workspaceId)) {
     return (
       <FullPage>
-        <div className="w-full max-w-sm rounded-card border border-line bg-surface shadow-card">
+        <div className="w-full max-w-sm ui-panel-raised">
           <EmptyState
             icon={<Compass size={22} />}
             title="Workspace not found"

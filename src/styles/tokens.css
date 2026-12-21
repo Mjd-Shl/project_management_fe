@@ -20,6 +20,9 @@
   /* Brand */
   --c-primary: #102b38;
   --c-primary-hover: #173d49;
+  --c-secondary: var(--c-surface);
+  --c-secondary-hover: var(--c-surface-2);
+  --c-secondary-ink: var(--c-ink);
   --c-gold: #d7a34a;
   --c-gold-ink: #87601a;
   --c-gold-soft: #f8efdc;
@@ -48,7 +51,8 @@
   --c-warning-soft: #fbf0df;
 
   /* Support (from the design file's ui.css) */
-  --c-primary-ink: #ffffff;
+  --c-primary-ink: var(--c-surface);
+  --c-focus-ring: color-mix(in srgb, var(--c-gold) 30%, transparent);
   --c-scrim: rgb(7 24 32 / 0.45);
 }
 
@@ -65,6 +69,10 @@
   --color-primary: var(--c-primary);
   --color-primary-hover: var(--c-primary-hover);
   --color-primary-ink: var(--c-primary-ink);
+  --color-secondary: var(--c-secondary);
+  --color-secondary-hover: var(--c-secondary-hover);
+  --color-secondary-ink: var(--c-secondary-ink);
+  --color-focus-ring: var(--c-focus-ring);
   --color-gold: var(--c-gold);
   --color-gold-ink: var(--c-gold-ink);
   --color-gold-soft: var(--c-gold-soft);
@@ -89,6 +97,8 @@
 }
 
 @theme {
+  --spacing-sidebar: 248px;
+  --container-content: 1440px;
   /* Typography: Inter for everything */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
@@ -118,4 +128,7 @@
   --text-sm--line-height: 18px;
   --text-cap: 12px;
   --text-cap--line-height: 16px;
+  --text-control: 13.5px;
+  --text-control--line-height: 20px;
+  --text-button-lg: 15px;
 }

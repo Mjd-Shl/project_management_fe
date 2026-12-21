@@ -1,7 +1,7 @@
-import { http, HttpResponse } from "msw";
 import type { HttpResponseResolver } from "msw";
+import { http, HttpResponse } from "msw";
 import { z } from "zod";
-import type { paths, components } from "../schema";
+import type { components, paths } from "../../types/api/schema";
 import { db } from "./db";
 
 export class MockError extends Error {

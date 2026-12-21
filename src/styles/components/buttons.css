@@ -1,0 +1,19 @@
+@layer components {
+  .ui-button {
+    @apply inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-control border border-transparent font-medium transition-colors;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold;
+    @apply disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .ui-button-primary { @apply bg-primary text-primary-ink hover:bg-primary-hover; }
+  .ui-button-secondary { @apply border-line-strong bg-secondary text-secondary-ink hover:bg-secondary-hover; }
+  .ui-button-danger { @apply bg-negative text-primary-ink hover:brightness-92; }
+  .ui-button-ghost { @apply text-ink-2 hover:bg-surface-3 hover:text-ink; }
+
+  .ui-button-sm { @apply h-8 gap-1.5 px-3 text-sm; }
+  .ui-button-md { @apply h-9 gap-2 px-3.5 text-body; }
+  .ui-button-lg { @apply h-11 gap-2 rounded-menu px-5 text-button-lg; }
+  .ui-button-icon-sm { @apply size-8; }
+  .ui-button-icon-md { @apply size-9; }
+  .ui-button-icon-lg { @apply size-11 rounded-menu; }
+}

@@ -1,17 +1,17 @@
-import { AppShellContext } from '../layout/AppShellContext'
+import { Check, FolderKanban, LayoutDashboard, Plus, Settings } from '../assets/icons';
 import { useContext, useState } from 'react'
-import GlobalSearchTrigger from '../components/GlobalSearchTrigger'
+import { AppShellContext } from '../layout/AppShellContext'
 import { Link, useParams } from 'react-router-dom'
-import { Check, FolderKanban, LayoutDashboard, Plus, Settings } from 'lucide-react'
-import { ProjectCard } from '../components/ProjectCard'
-import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher'
-import { useWorkspaces } from '../services/workspaceContext'
-import { ProjectDialog } from '../components/ProjectDialog'
-import { ProjectsListState } from '../components/ProjectsListState'
-import { ProjectsToolbar } from '../components/ProjectsToolbar'
+import GlobalSearchTrigger from '../components/search/GlobalSearchTrigger'
+import { ProjectCard } from '../components/projects/ProjectCard'
+import { ProjectDialog } from '../components/projects/ProjectDialog'
+import { ProjectsListState } from '../components/projects/ProjectsListState'
+import { ProjectsToolbar } from '../components/projects/ProjectsToolbar'
 import { Button } from '../components/ui/Button'
-import { useProjects } from '../hooks/useProjects'
-import type { Project } from '../types/apiTypes'
+import { WorkspaceSwitcher } from '../components/workspaces/WorkspaceSwitcher'
+import { useProjects } from '../hooks/projects/useProjects'
+import { useWorkspaces } from '../hooks/workspaces/useWorkspaces'
+import type { Project } from "../types/api/apiTypes"
 
 export default function ProjectsPage() {
   const embedded = useContext(AppShellContext)

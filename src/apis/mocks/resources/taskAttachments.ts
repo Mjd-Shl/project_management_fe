@@ -1,18 +1,18 @@
 import { HttpResponse } from "msw";
+import {
+  blobBytes,
+  validateAttachment,
+} from "../../../services/task-discussion/taskAttachments";
+import { recordActivity } from "../activity";
 import { db } from "../db";
 import {
   endpoint,
   ok,
   paginate,
-  requireTask,
-  requireProject,
   refuse,
+  requireProject,
+  requireTask,
 } from "../helpers";
-import {
-  validateAttachment,
-  blobBytes,
-} from "../../../services/taskAttachments";
-import { recordActivity } from "../activity";
 export const taskAttachmentHandlers = [
   endpoint(
     "get",

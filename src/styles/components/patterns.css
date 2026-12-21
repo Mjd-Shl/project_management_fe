@@ -1,0 +1,10 @@
+/* Shared visual patterns. Keep feature-specific positioning in the page. */
+@layer components {
+  .ui-panel { @apply rounded-card border border-line bg-surface; }
+  .ui-panel-raised { @apply rounded-card border border-line bg-surface shadow-card; }
+  .ui-field-caption { @apply mb-1 text-cap font-semibold text-ink-3; }
+  .ui-page-title { @apply m-0! text-title! font-semibold tracking-[-.02em]; }
+  .ui-page-section { @apply flex flex-col gap-3 p-5 sm:p-8; }
+  .ui-empty-container { @apply grid min-h-0 flex-1 place-items-center; }
+  .ui-scroll-region { @apply min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain; }
+}

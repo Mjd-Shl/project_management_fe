@@ -1,11 +1,7 @@
-import type { ReactNode } from "react";
+import type { AuthLayoutProps } from "../types/auth";
 import { Outlet } from "react-router-dom";
 import authBoard from "../assets/auth-board.svg";
 import tasklineLogo from "../assets/taskline-logo.svg";
-
-interface AuthLayoutProps {
-  children?: ReactNode;
-}
 
 /** Shared visual shell for auth screens; forms and session handling live outside it. */
 export default function AuthLayout({ children }: AuthLayoutProps) {

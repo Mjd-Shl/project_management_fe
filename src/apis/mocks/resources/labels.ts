@@ -1,8 +1,8 @@
 import { HttpResponse } from "msw";
 import { z } from "zod";
+import { labelNameSchema } from "../../../services/tasks/taskDetailValidation";
 import { db } from "../db";
 import { body, endpoint, ok, paginate, requireWorkspace } from "../helpers";
-import { labelNameSchema } from "../../../services/taskDetailValidation";
 export const labelHandlers = [
   endpoint(
     "get",
