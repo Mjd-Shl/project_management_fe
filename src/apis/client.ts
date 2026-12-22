@@ -1,11 +1,12 @@
-import type { ApiClientConfig, ErrorPayload, Method, Operation, Options, Result, SessionResponse } from "../types/api/client";
-import type { components, paths } from "../types/api/schema";
+import type { ApiClientConfig, ApiErrorFields, ApiErrorResponse, ErrorPayload, Method, Operation, Options, Result, SessionResponse } from "../types/api/client";
+import type { paths } from "../types/api/schema";
 import { uploadTransport } from "./uploadTransport";
+import { accessTokenSchema } from "../schemas/auth/authSchema";
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
-  readonly fields?: Record<string, string[]>;
+  readonly fields?: ApiErrorFields;
   constructor(status: number, payload: ErrorPayload) {
     super(payload.message);
     this.name = "ApiError";
@@ -44,7 +45,7 @@ export function createApiClient(
       value = undefined;
     }
     if (!response.ok) {
-      const error = (value as components["schemas"]["ApiError"] | undefined)
+      const error = (value as ApiErrorResponse | undefined)
         ?.error;
       throw new ApiError(response.status, {
         code: typeof error?.code === "string" ? error.code : "HTTP_ERROR",
@@ -77,10 +78,8 @@ export function createApiClient(
         )
           signOut();
         const session = (await read(response)) as SessionResponse;
-        if (
-          typeof session?.data?.accessToken !== "string" ||
-          !session.data.accessToken
-        ) {
+        const token = accessTokenSchema.safeParse(session?.data?.accessToken);
+        if (!token.success) {
           throw new ApiError(502, {
             code: "INVALID_SESSION",
             message: "The refresh response is missing an access token.",
@@ -88,7 +87,7 @@ export function createApiClient(
         }
         // Ignore a refresh belonging to a session that has since signed out or changed.
         if (version === sessionVersion) {
-          accessToken = session.data.accessToken;
+          accessToken = token.data;
           sessionVersion++;
         }
       })().finally(() => {

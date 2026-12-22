@@ -1,9 +1,10 @@
 import { HttpResponse } from 'msw'
 import { projectEditSchema, projectSchema } from '../../../schemas/projects/projectSchema'
-import type { components } from "../../../types/api/schema"
+import type { ProjectValues } from "../../../types/api/apiTypes"
+import { booleanQuerySchema } from "../../../schemas/common/querySchema"
 import { db, projectView } from '../db'
 import { body, endpoint, noContent, ok, paginate, permissions, refuse, requireProject, requireWorkspace } from '../helpers'
-function values(input: components['schemas']['ProjectInput'], excludeId?: string) {
+function values(input: ProjectValues, excludeId?: string) {
   if (input.memberIds.some(id => !db.members.some(member => member.id === id))) refuse(400, 'VALIDATION', 'Unknown project member.')
   if (db.projects.some(project => project.key === input.key && project.id !== excludeId)) refuse(409, 'CONFLICT', 'Project key already exists.')
   const { memberIds, ...rest } = input
@@ -12,9 +13,10 @@ function values(input: components['schemas']['ProjectInput'], excludeId?: string
 export const projectHandlers = [
   endpoint('get', '/api/v1/workspaces/{workspaceId}/projects', ({ params, request }) => {
     const workspace = requireWorkspace(String(params.workspaceId))
-    const archived = new URL(request.url).searchParams.get('archived')
-    if (archived !== null && archived !== 'true' && archived !== 'false') refuse(400, 'VALIDATION', 'Invalid archived filter.')
-    const result = paginate(request, db.projects.filter(project => project.workspaceId === workspace.id && (archived === null || project.archived === (archived === 'true'))).map(projectView))
+    const filter = booleanQuerySchema.nullable().safeParse(new URL(request.url).searchParams.get('archived'))
+    if (!filter.success) refuse(400, 'VALIDATION', 'Invalid archived filter.')
+    const archived = filter.data
+    const result = paginate(request, db.projects.filter(project => project.workspaceId === workspace.id && (archived === null || project.archived === archived)).map(projectView))
     return HttpResponse.json({ ...result, meta: { ...result.meta, permissions } })
   }),
   endpoint('post', '/api/v1/workspaces/{workspaceId}/projects', async ({ params, request }) => {

@@ -2,10 +2,19 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ApiError } from '../../apis/client';
-import { projectEditSchema, projectSchema, suggestProjectKey } from '../../schemas/projects/projectSchema';
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_KEY_MAX_LENGTH,
+  PROJECT_NAME_MAX_LENGTH,
+  projectEditSchema,
+  projectSchema,
+  suggestProjectKey,
+} from '../../schemas/projects/projectSchema';
 import type { ProjectFormProps, ProjectFormValues } from "../../types/projects";
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+
+const projectFields = projectSchema.keyof().options
 
 const defaultValues: ProjectFormValues = {
   name: '',
@@ -58,7 +67,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel, onSubmitting
       succeeded = true
     } catch (error) {
       if (error instanceof ApiError && error.fields) {
-        for (const name of ['name', 'key', 'color', 'description', 'memberIds'] as const) {
+        for (const name of projectFields) {
           const messages = error.fields[name]
           if (messages?.length) setError(name, { message: messages.join(' ') })
         }
@@ -82,7 +91,7 @@ export function ProjectForm({ project, members, onSubmit, onCancel, onSubmitting
         <input
           autoFocus
           placeholder="e.g. Product launch"
-          maxLength={100}
+          maxLength={PROJECT_NAME_MAX_LENGTH}
           {...register('name')}
           aria-invalid={Boolean(errors.name)}
         />
@@ -94,14 +103,14 @@ export function ProjectForm({ project, members, onSubmit, onCancel, onSubmitting
           <span>Project key <span className="required">*</span></span>
           <input
             placeholder="e.g. LAUNCH"
-            maxLength={5}
+            maxLength={PROJECT_KEY_MAX_LENGTH}
             readOnly={Boolean(project)}
             {...keyRegistration}
             onChange={(event) => {
               manuallyEditedKey.current = true
               setValue(
                 'key',
-                event.currentTarget.value.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 5),
+                suggestProjectKey(event.currentTarget.value),
                 { shouldDirty: true, shouldValidate: true },
               )
             }}
@@ -127,13 +136,13 @@ export function ProjectForm({ project, members, onSubmit, onCancel, onSubmitting
         <span>Description</span>
         <textarea
           rows={3}
-          maxLength={300}
+          maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
           placeholder="What is this project about?"
           {...register('description')}
           aria-invalid={Boolean(errors.description)}
         />
         <span className="field-hint align-right">
-          {description?.length ?? 0}/300
+          {description?.length ?? 0}/{PROJECT_DESCRIPTION_MAX_LENGTH}
         </span>
         {errors.description && (
           <span className="field-error">{errors.description.message}</span>
@@ -162,7 +171,6 @@ export function ProjectForm({ project, members, onSubmit, onCancel, onSubmitting
 
       <div className="dialog-actions">
         <Button
-          className="button button-quiet"
           variant="secondary"
           type="button"
           onClick={onCancel}
@@ -170,12 +178,8 @@ export function ProjectForm({ project, members, onSubmit, onCancel, onSubmitting
         >
           Cancel
         </Button>
-        <Button
-          className="button button-primary"
-          type="submit"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? <><span className="button-spinner" /> Saving…</> : project ? 'Save changes' : 'Create project'}
+        <Button type="submit" loading={isSubmitting} loadingLabel="Saving…">
+          {project ? 'Save changes' : 'Create project'}
         </Button>
       </div>
     </form>

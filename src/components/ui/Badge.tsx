@@ -6,9 +6,10 @@ import {
   ChevronUp,
   Equal,
 } from "../../assets/icons";
-import type { BadgeProps, TaskStatus } from "../../types/ui";
+import type { TaskPriority } from "../../types/tasks";
+import { TASK_STATUSES, type BadgeProps, type BadgeVariant } from "../../types/ui";
 
-const variants: Record<string, string> = {
+const variants: Record<BadgeVariant, string> = {
   neutral: "bg-surface-3 text-ink-2",
   primary: "bg-gold-soft text-gold-ink",
   success: "bg-positive-soft text-positive",
@@ -30,15 +31,15 @@ const variants: Record<string, string> = {
   LOWEST: "bg-surface-3 text-ink-3",
 };
 
-const statusDot: TaskStatus[] = ["todo", "in-progress", "in-review", "done"];
+const statusDots: ReadonlySet<BadgeVariant> = new Set(TASK_STATUSES);
 
-const priorityIcons: Partial<Record<string, LucideIcon>> = {
+const priorityIcons: Partial<Record<BadgeVariant, LucideIcon>> = {
   HIGHEST: ChevronsUp,
   HIGH: ChevronUp,
   MEDIUM: Equal,
   LOW: ChevronDown,
   LOWEST: ChevronsDown,
-};
+} satisfies Record<TaskPriority, LucideIcon>;
 
 export function Badge({
   variant = "neutral",
@@ -47,7 +48,7 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const PriorityIcon = priorityIcons[variant];
-  const hasDot = statusDot.includes(variant as TaskStatus);
+  const hasDot = statusDots.has(variant);
 
   return (
     <span

@@ -1,7 +1,10 @@
+import type { z } from "zod";
+import type { columnSchema } from "../schemas/board/columnSchema";
+import type { Project, Task, Workspace } from "./api/apiTypes";
 import type { useBoard } from "../hooks/board/useBoard";
 import type { components } from "./api/schema";
 import type { MyTasksProjectData } from "./myTasks";
-import type { TaskPriority } from "./ui";
+import type { ChecklistItem, TaskPriority } from "./tasks";
 import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 
@@ -45,13 +48,11 @@ export type BoardLayoutProps = {
 
 export type BoardState = ReturnType<typeof useBoard>;
 
-export type QuickForm = UseFormReturn<{ titles: Record<string, string> }>;
+export type QuickForm = UseFormReturn<QuickTaskFormValues>;
 
 export type QuickTaskFormValues = { titles: Record<string, string> };
 
-export type ColumnFormValues = { name: string };
-
-export type ColumnNameValues = { name: string };
+export type ColumnFormValues = z.infer<typeof columnSchema>;
 
 export type TaskCardContentProps = {
   overlay?: boolean;
@@ -75,20 +76,22 @@ export type ColumnProps = {
   data: BoardData;
   board: BoardState;
   quick: QuickForm;
-  editColumn: (column: BoardColumn | "new") => void;
+  editColumn: (column: ColumnEditTarget) => void;
   addTask: (columnId: string) => Promise<void>;
   onDelete: (column: BoardColumn) => void;
 };
 
+export type ColumnEditTarget = BoardColumn | "new";
+
 export type ColumnDialogProps = {
-  editing: BoardColumn | "new" | null;
+  editing: ColumnEditTarget | null;
   dialogProject: string;
   projectId: string;
   data: BoardData;
   board: BoardState;
-  setEditing: (value: BoardColumn | "new" | null) => void;
-  columnForm: UseFormReturn<{ name: string }>;
-  saveColumn: (values: { name: string }) => Promise<void>;
+  setEditing: (value: ColumnEditTarget | null) => void;
+  columnForm: UseFormReturn<ColumnFormValues>;
+  saveColumn: (values: ColumnFormValues) => Promise<void>;
 };
 
 export type DeleteColumnDialogProps = {
@@ -110,17 +113,19 @@ export type CalendarTaskProps = {
 };
 
 export type BoardColumn = components['schemas']['Column']
-export type BoardTask = components['schemas']['Task'] & {
+export type BoardTask = Task & {
   reference: string
   priority: TaskPriority
   labels: string[]
   assigneeIds: string[]
-  checklist: { id: string; text: string; done: boolean }[]
+  checklist: ChecklistItem[]
 }
+export type BoardTaskChanges = Partial<BoardTask>;
+
 export type BoardData = {
-  project: components['schemas']['Project']
-  projects: components['schemas']['Project'][]
-  workspace: components['schemas']['Workspace']
+  project: Project
+  projects: Project[]
+  workspace: Workspace
   columns: BoardColumn[]
   tasks: BoardTask[]
   canEdit: boolean

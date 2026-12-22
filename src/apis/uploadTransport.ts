@@ -1,8 +1,10 @@
+import type { UploadProgressCallback } from "../types/api/client";
+
 // XHR supplies actual upload byte progress; authentication and refresh stay in the shared client.
 export function uploadTransport(
   url: string,
   init: RequestInit,
-  onProgress: (loaded: number, total: number) => void,
+  onProgress: UploadProgressCallback,
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();

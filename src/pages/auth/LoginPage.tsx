@@ -27,7 +27,7 @@ export default function LoginPage({ preview = false }: LoginPageProps) {
     try {
       await login(values.email, values.password)
       navigate(returnTo, { replace: true })
-    } catch (error) { applyAuthError(error, setError, ['email', 'password']) }
+    } catch (error) { applyAuthError(error, setError, loginSchema.keyof().options) }
   })
 
   if (!preview && session.status === 'authenticated') return <Navigate to={returnTo} replace />

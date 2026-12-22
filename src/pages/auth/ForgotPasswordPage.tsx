@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       setSent(true)
     } catch (error) {
       if (isUnknownAccount(error)) setSent(true)
-      else applyAuthError(error, setError, ['email'])
+      else applyAuthError(error, setError, forgotPasswordSchema.keyof().options)
     }
   })
 

@@ -1,8 +1,6 @@
 import { HttpResponse } from "msw";
-import {
-  blobBytes,
-  validateAttachment,
-} from "../../../services/task-discussion/taskAttachments";
+import { blobBytes } from "../../../services/common/fileReader";
+import { validateAttachment } from "../../../services/task-discussion/taskAttachments";
 import { recordActivity } from "../activity";
 import { db } from "../db";
 import {
@@ -10,7 +8,8 @@ import {
   ok,
   paginate,
   refuse,
-  requireProject,
+  requireWritableDiscussion,
+  uploadedFile,
   requireTask,
 } from "../helpers";
 export const taskAttachmentHandlers = [
@@ -31,15 +30,8 @@ export const taskAttachmentHandlers = [
     "post",
     "/api/v1/tasks/{taskId}/attachments",
     async ({ params, request }) => {
-      const task = requireTask(String(params.taskId));
-      if (task.archived || requireProject(task.projectId).archived)
-        refuse(403, "FORBIDDEN", "Archived tasks and projects are read-only.");
-      const form = await request
-        .formData()
-        .catch(() => refuse(400, "VALIDATION", "Choose a file."));
-      const file = form.get("file");
-      if (!file || typeof file === "string")
-        refuse(400, "VALIDATION", "Choose a file.");
+      const task = requireWritableDiscussion(String(params.taskId));
+      const file = await uploadedFile(request, "attachment");
       let mimeType: string;
       try {
         mimeType = (await validateAttachment(file)).mimeType;

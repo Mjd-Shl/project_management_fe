@@ -7,6 +7,7 @@ import {
   updateProject,
 } from '../../apis/projects/projectsApi'
 import { ArchiveUndoToast } from '../../components/projects/ArchiveUndoToast'
+import type { ProjectDialogTarget } from "../../types/projects"
 import type { Project, ProjectValues } from "../../types/api/apiTypes"
 import { useWorkspaceData } from '../workspaces/useWorkspaceData'
 
@@ -66,7 +67,7 @@ export function useProjects(workspaceId: string) {
     })
   }, [])
 
-  const saveProject = useCallback(async (project: Project | null, values: ProjectValues) => {
+  const saveProject = useCallback(async (project: ProjectDialogTarget, values: ProjectValues) => {
     if (project) {
       const saved = await updateProject(project.id, values)
       if (!mounted.current) return

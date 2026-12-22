@@ -1,9 +1,9 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
-import type { TooltipProps, TooltipProviderProps } from "../../types/ui";
+import type { ChildrenProps, TooltipProps } from "../../types/ui";
 
 // Mount once at the app root so all tooltips share one provider
 // (skip timers, delay behaviour) instead of one provider each.
-export function TooltipProvider({ children }: TooltipProviderProps) {
+export function TooltipProvider({ children }: ChildrenProps) {
   return (
     <TooltipPrimitive.Provider delayDuration={300}>
       {children}

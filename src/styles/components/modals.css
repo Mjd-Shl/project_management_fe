@@ -1,0 +1,5 @@
+@layer components {
+  .ui-modal-sm { @apply max-w-sm; }
+  .ui-modal-md { @apply max-w-140; }
+  .ui-modal-lg { @apply max-w-2xl; }
+}

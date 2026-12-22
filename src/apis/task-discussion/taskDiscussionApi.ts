@@ -1,3 +1,4 @@
+import type { UploadProgressCallback } from "../../types/api/client";
 import { api } from "..";
 import { validateAttachment } from "../../services/task-discussion/taskAttachments";
 import type { TaskActivity, TaskAttachment, TaskComment } from "../../types/taskDiscussion";
@@ -67,7 +68,7 @@ export const deleteComment = (commentId: string) =>
 export async function uploadTaskAttachment(
   taskId: string,
   file: File,
-  onUploadProgress: (loaded: number, total: number) => void,
+  onUploadProgress: UploadProgressCallback,
   signal?: AbortSignal,
 ) {
   await validateAttachment(file);

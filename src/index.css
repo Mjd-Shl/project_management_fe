@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/components/avatars.css";
 @import "./styles/components/buttons.css";
 @import "./styles/components/forms.css";
+@import "./styles/components/modals.css";
 @import "./styles/components/patterns.css";
 
 body {

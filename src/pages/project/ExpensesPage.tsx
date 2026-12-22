@@ -11,7 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import type { z } from "zod";
 import { ApiError } from "../../apis/client";
 import {
   deleteExpense,
@@ -31,7 +30,7 @@ import { BudgetProgress } from "../../components/expenses/BudgetProgress";
 import { Textarea } from "../../components/ui/Textarea";
 import { useExpenses } from "../../hooks/expenses/useExpenses";
 import BoardLayout from "../../layout/BoardLayout";
-import type { BudgetSummaryProps, ExpenseFormProps, ExpensesContentProps, ExpenseDeleteTarget, ReceiptPreviewProps, ReceiptPreviewState, Receipt, Expense } from "../../types/expenses";
+import type { BudgetSummaryProps, ExpenseFormInput, ExpenseFormValues, ExpenseFormProps, ExpensesContentProps, ExpenseDeleteTarget, ReceiptPreviewProps, ReceiptPreviewState, Receipt, Expense, ExpenseEditTarget } from "../../types/expenses";
 
 import {
   approveExpense,
@@ -39,17 +38,20 @@ import {
   exportExpensesCsv,
   rejectExpense,
 } from "../../apis/expenses/expenseReviewsApi";
+import { receiptAccept, receiptHint } from "../../schemas/expenses/receiptSchema";
 import { readReceipt } from "../../services/expenses/expenseReceipts";
 import {
   centsToInput,
+  EXPENSE_TEXT_MAX_LENGTH,
   expenseCategories,
   expenseFilterKeys,
   expenseFormSchema,
   expenseRejectSchema,
   expenseStatuses,
   formatMoney,
-} from "../../services/expenses/expenseValidation";
+} from "../../schemas/expenses/expenseValidation";
 
+const expenseFormFields = expenseFormSchema.keyof().options;
 const label = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 const message = (error: unknown) =>
@@ -65,7 +67,7 @@ function ExpensesContent({ projectId }: ExpensesContentProps) {
   const page = useExpenses(projectId, params.toString());
   const { data, loading, error } = page.context;
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [editing, setEditing] = useState<Expense | "new" | null>(null);
+  const [editing, setEditing] = useState<ExpenseEditTarget>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deletingBusy, setDeletingBusy] = useState(false);
@@ -505,7 +507,7 @@ function ExpensesContent({ projectId }: ExpensesContentProps) {
                               <Textarea
                                 label="Rejection reason"
                                 autoFocus
-                                maxLength={2000}
+                                maxLength={EXPENSE_TEXT_MAX_LENGTH}
                                 value={reason}
                                 disabled={!!reviewing}
                                 onChange={(event) => {
@@ -797,9 +799,9 @@ function ExpenseForm({
   onSaved,
 }: ExpenseFormProps) {
   const form = useForm<
-    z.input<typeof expenseFormSchema>,
+    ExpenseFormInput,
     unknown,
-    z.output<typeof expenseFormSchema>
+    ExpenseFormValues
   >({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: {
@@ -849,7 +851,7 @@ function ExpenseForm({
       if (mounted.current && readVersion.current === version) setReading(false);
     }
   }
-  async function submit(values: z.output<typeof expenseFormSchema>) {
+  async function submit(values: ExpenseFormValues) {
     if (reading || receiptError || saving.current) return;
     saving.current = true;
     let fieldsSaved = false;
@@ -877,9 +879,10 @@ function ExpenseForm({
       }
       let assigned = false;
       if (error instanceof ApiError && error.fields) {
-        for (const [key, messages] of Object.entries(error.fields)) {
-          if (["amountCents", "category", "spentOn", "note"].includes(key)) {
-            form.setError(key as keyof z.input<typeof expenseFormSchema>, {
+        for (const key of expenseFormFields) {
+          const messages = error.fields[key];
+          if (messages !== undefined) {
+            form.setError(key, {
               message: Array.isArray(messages) ? messages[0] : messages,
             });
             assigned = true;
@@ -954,7 +957,7 @@ function ExpenseForm({
         />
         <Textarea
           label="Note"
-          maxLength={2000}
+          maxLength={EXPENSE_TEXT_MAX_LENGTH}
           disabled={busy}
           {...form.register("note")}
           error={form.formState.errors.note?.message}
@@ -962,9 +965,9 @@ function ExpenseForm({
         <Input
           label="Receipt (optional)"
           type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+          accept={receiptAccept}
           disabled={busy}
-          helperText="JPEG, PNG, WebP or PDF, up to 10 MB."
+          helperText={receiptHint}
           error={receiptError}
           onChange={(event) => {
             const file = event.target.files?.[0];

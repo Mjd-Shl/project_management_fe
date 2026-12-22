@@ -1,5 +1,6 @@
+import { parseMentions } from "../../../services/task-discussion/taskMentions";
 import { HttpResponse } from "msw";
-import { commentSchema } from "../../../services/task-discussion/taskMentions";
+import { commentSchema } from "../../../schemas/task-discussion/commentSchema";
 import { recordActivity } from "../activity";
 import { db } from "../db";
 import {
@@ -9,22 +10,15 @@ import {
   ok,
   paginate,
   refuse,
+  hasProjectMember,
   requireProject,
+  requireWritableDiscussion,
   requireTask,
 } from "../helpers";
-function writable(taskId: string) {
-  const task = requireTask(taskId);
-  if (task.archived || requireProject(task.projectId).archived)
-    refuse(403, "FORBIDDEN", "Archived tasks and projects are read-only.");
-  return task;
-}
 function validateMentions(text: string, projectId: string) {
-  for (const match of text.matchAll(/@\[([^\]\n]+)\]\(([^()\s]+)\)/g)) {
-    if (
-      !requireProject(projectId).members.some(
-        (member) => member.id === match[2],
-      )
-    )
+  const project = requireProject(projectId);
+  for (const mention of parseMentions(text).mentions) {
+    if (!hasProjectMember(project, mention.id))
       refuse(400, "VALIDATION", "Mention a member of this project.");
   }
 }
@@ -32,7 +26,7 @@ function own(id: string) {
   const comment =
     db.comments.find((item) => item.id === id) ??
     refuse(404, "NOT_FOUND", "Comment not found.");
-  writable(comment.taskId);
+  requireWritableDiscussion(comment.taskId);
   if (comment.authorId !== db.session.userId)
     refuse(403, "FORBIDDEN", "You can only change your own comments.");
   return comment;
@@ -51,7 +45,7 @@ export const commentHandlers = [
     "post",
     "/api/v1/tasks/{taskId}/comments",
     async ({ params, request }) => {
-      const task = writable(String(params.taskId));
+      const task = requireWritableDiscussion(String(params.taskId));
       const input = await body(request, commentSchema);
       validateMentions(input.body, task.projectId);
       const created = {

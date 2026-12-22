@@ -1,7 +1,9 @@
+import { options, users, sample } from "../../assets/data/componentShowcaseDummyData";
+import { priorityOptions } from "../../services/tasks/taskPriority";
 import { Copy, Ellipsis, Pencil, Plus, Trash2, X } from "../../assets/icons";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { SectionProps } from "../../types/ui";
+import type { SectionProps, TokenGroup } from "../../types/ui";
 
 import { Avatar } from "../../components/ui/Avatar";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
@@ -31,7 +33,7 @@ function Section({ title, children }: SectionProps) {
   );
 }
 
-const tokenGroups: [string, [string, string, string][]][] = [
+const tokenGroups: TokenGroup[] = [
   ["Surfaces", [
     ["Canvas", "bg-canvas", "var(--color-canvas)"],
     ["Surface", "bg-surface", "var(--color-surface)"],
@@ -81,22 +83,6 @@ export default function ComponentShowcase() {
   const [modalOpen, setModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [checked, setChecked] = useState(false);
-
-  const options = [
-    { value: "todo", label: "To do" },
-    { value: "progress", label: "In progress" },
-    { value: "review", label: "In review" },
-    { value: "done", label: "Done" },
-  ];
-
-  const users = [
-    { id: "1", name: "Ali Ahmad" },
-    { id: "2", name: "Habib Khalil" },
-    { id: "3", name: "Sara Hassan" },
-    { id: "4", name: "Omar Ibrahim" },
-    { id: "5", name: "Nour Ahmad" },
-    { id: "6", name: "Adam Khalil" },
-  ];
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
@@ -209,7 +195,7 @@ export default function ComponentShowcase() {
           <Input
             label="Email"
             type="email"
-            defaultValue="invalid-email"
+            defaultValue={sample.invalidEmail}
             error="Please enter a valid email address."
           />
 
@@ -221,7 +207,7 @@ export default function ComponentShowcase() {
 
           <Input
             label="Project ID"
-            defaultValue="TL-106"
+            defaultValue={sample.taskId}
             disabled
           />
 
@@ -233,7 +219,7 @@ export default function ComponentShowcase() {
 
           <Input
             label="Read only"
-            defaultValue="Taskline"
+            defaultValue={sample.workspace}
             readOnly
           />
         </div>
@@ -260,7 +246,7 @@ export default function ComponentShowcase() {
 
           <Textarea
             label="Disabled"
-            defaultValue="This description cannot be edited."
+            defaultValue={sample.readOnlyDescription}
             disabled
           />
         </div>
@@ -280,7 +266,7 @@ export default function ComponentShowcase() {
           <Select
             label="Selected status"
             options={options}
-            defaultValue="progress"
+            defaultValue={sample.status}
           />
 
           <Select
@@ -294,7 +280,7 @@ export default function ComponentShowcase() {
           <Select
             label="Disabled"
             options={options}
-            defaultValue="done"
+            defaultValue={sample.completedStatus}
             disabled
           />
         </div>
@@ -326,13 +312,13 @@ export default function ComponentShowcase() {
 
       <Section title="07 — Avatar">
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name="Ali Ahmad" size="sm" />
-          <Avatar name="Habib Khalil" size="md" />
-          <Avatar name="Sara Hassan" size="lg" />
+          <Avatar name={users[0].name} size="sm" />
+          <Avatar name={users[1].name} size="md" />
+          <Avatar name={users[2].name} size="lg" />
 
           <Avatar
-            name="Image fallback"
-            src="/missing-avatar.png"
+            name={sample.fallbackName}
+            src={sample.missingAvatar}
           />
         </div>
       </Section>
@@ -373,11 +359,9 @@ export default function ComponentShowcase() {
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <Badge variant="HIGHEST">Highest</Badge>
-          <Badge variant="HIGH">High</Badge>
-          <Badge variant="MEDIUM">Medium</Badge>
-          <Badge variant="LOW">Low</Badge>
-          <Badge variant="LOWEST">Lowest</Badge>
+          {[...priorityOptions].reverse().map(({ value, label }) => (
+            <Badge key={value} variant={value}>{label}</Badge>
+          ))}
         </div>
       </Section>
 
@@ -446,18 +430,18 @@ export default function ComponentShowcase() {
           <div className="space-y-4">
             <Input
               label="Task title"
-              defaultValue="Design system"
+              defaultValue={sample.title}
             />
 
             <Textarea
               label="Description"
-              defaultValue="Build reusable UI components."
+              defaultValue={sample.description}
             />
 
             <Select
               label="Status"
               options={options}
-              defaultValue="progress"
+              defaultValue={sample.status}
             />
           </div>
         </Drawer>

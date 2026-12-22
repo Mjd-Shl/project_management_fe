@@ -1,6 +1,5 @@
 import { HttpResponse } from "msw";
-import { z } from "zod";
-import { labelNameSchema } from "../../../services/tasks/taskDetailValidation";
+import { labelInputSchema } from "../../../schemas/tasks/labelSchema";
 import { db } from "../db";
 import { body, endpoint, ok, paginate, requireWorkspace } from "../helpers";
 export const labelHandlers = [
@@ -17,10 +16,7 @@ export const labelHandlers = [
     "/api/v1/workspaces/{workspaceId}/labels",
     async ({ params, request }) => {
       requireWorkspace(String(params.workspaceId));
-      const { name } = await body(
-        request,
-        z.object({ name: labelNameSchema }).strict(),
-      );
+      const { name } = await body(request, labelInputSchema);
       const existing = db.labels.find(
         (label) => label.name.toLowerCase() === name.toLowerCase(),
       );

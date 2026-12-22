@@ -2,7 +2,8 @@ import { Check } from "../assets/icons";
 import { useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { boardToday, validBoardDate } from "../apis/board/boardApi";
+import { boardToday } from "../apis/board/boardApi";
+import { validBoardDate } from "../schemas/tasks/taskSchema";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -15,8 +16,7 @@ import type { TaskGroupProps, TaskRowProps } from "../types/myTasks";
 import { useMyTasks } from "../hooks/tasks/useMyTasks";
 import { taskDetailsPath } from "../services/tasks/taskTable";
 
-function formatDueDate(date: string | null) {
-  if (!validBoardDate(date)) return "No due date";
+function formatDueDate(date: string) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -30,7 +30,7 @@ function TaskRow({
   onComplete,
 }: TaskRowProps) {
   const { task, project } = item;
-  const hasDueDate = validBoardDate(task.dueDate);
+  const { dueDate } = task;
 
   return (
     <li
@@ -61,12 +61,12 @@ function TaskRow({
         {task.priority[0]}
         {task.priority.slice(1).toLowerCase()}
       </Badge>
-      {hasDueDate ? (
+      {validBoardDate(dueDate) ? (
         <time
-          dateTime={task.dueDate ?? undefined}
+          dateTime={dueDate}
           className="whitespace-nowrap text-sm text-ink-2"
         >
-          {formatDueDate(task.dueDate)}
+          {formatDueDate(dueDate)}
         </time>
       ) : (
         <span className="whitespace-nowrap text-sm text-ink-3">

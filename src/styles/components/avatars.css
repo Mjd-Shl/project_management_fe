@@ -1,0 +1,5 @@
+@layer components {
+  .ui-avatar-sm { @apply size-6 text-[10px]; }
+  .ui-avatar-md { @apply size-8 text-cap; }
+  .ui-avatar-lg { @apply size-10 text-body; }
+}

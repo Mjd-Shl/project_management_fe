@@ -3,7 +3,7 @@ import type { ProjectsToolbarProps } from "../../types/projects";
 
 export function ProjectsToolbar({
   loading,
-  pageError,
+  error,
   projectCount,
   showArchived,
   canViewArchived,
@@ -16,7 +16,7 @@ export function ProjectsToolbar({
       <div className="result-count">
         {loading
           ? 'Loading projects…'
-          : pageError
+          : error
             ? 'Project count unavailable'
             : `${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`}
       </div>

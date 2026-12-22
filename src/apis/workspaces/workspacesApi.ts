@@ -1,4 +1,5 @@
 import { api } from '..'
+import type { WorkspaceInvitationResult } from "../../types/workspaces"
 import type { Workspace } from "../../types/api/apiTypes"
 
 export async function fetchWorkspaces(): Promise<Workspace[]> {
@@ -20,7 +21,7 @@ export const deleteWorkspace = (workspaceId: string) =>
 /** Invites each address as a MEMBER, one request per person (the backend
  *  contract has no bulk invitation). Failures never reject: the caller gets
  *  how many worked and which addresses failed. */
-export async function inviteToWorkspace(workspaceId: string, emails: string[]) {
+export async function inviteToWorkspace(workspaceId: string, emails: string[]): Promise<WorkspaceInvitationResult> {
   const results = await Promise.allSettled(
     emails.map((email) =>
       api.request('/api/v1/workspaces/{workspaceId}/invitations', 'post', {

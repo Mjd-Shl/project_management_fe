@@ -4,6 +4,7 @@ Shared colors, typography, radii, shadows, and layout dimensions live in
 
 Reusable visual patterns live in `components/`:
 
+- `avatars.css` defines sizes for avatars and avatar group overflow counts.
 - `buttons.css`: button variants and sizes, used through the Button component.
 - `forms.css`: field labels, controls, focus, validation, and helper messages.
 - `patterns.css`: shared panels, headings, page sections, and scroll regions.

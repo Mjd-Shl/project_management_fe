@@ -4,6 +4,11 @@ import type { z } from "zod";
 
 export type NavigationProjects = { workspaceId: string; projects: Project[] };
 
+export type UpdateNavigationProjects = (
+  workspaceId: string,
+  projects: Project[],
+) => void;
+
 export type ProjectsResponse = { projects: Project[]; permissions: WorkspacePermissions };
 
 export type ArchiveUndoToastProps = {
@@ -21,8 +26,10 @@ export type ProjectCardProps = {
   onArchive: (project: Project) => void
 }
 
+export type ProjectDialogTarget = Project | null;
+
 export type ProjectDialogProps = {
-  project: Project | null
+  project: ProjectDialogTarget
   members: WorkspaceMember[]
   opener: HTMLElement | null
   onClose: () => void
@@ -30,30 +37,29 @@ export type ProjectDialogProps = {
 }
 
 export type ProjectFormProps = {
-  project: Project | null
+  project: ProjectDialogTarget
   members: WorkspaceMember[]
   onSubmit: (values: ProjectValues) => Promise<void>
   onCancel: () => void
   onSubmittingChange: (isSubmitting: boolean) => void
 }
 
-export type ProjectsListStateProps = {
+type ProjectListSharedProps = {
   loading: boolean
   error: string
   showArchived: boolean
   search: string
+}
+
+export type ProjectsListStateProps = ProjectListSharedProps & {
   canCreate: boolean
   onRetry: () => void
   onCreate: (opener: HTMLElement) => void
 }
 
-export type ProjectsToolbarProps = {
-  loading: boolean
-  pageError: string
+export type ProjectsToolbarProps = ProjectListSharedProps & {
   projectCount: number
-  showArchived: boolean
   canViewArchived: boolean
-  search: string
   onShowArchivedChange: (show: boolean) => void
   onSearchChange: (search: string) => void
 }

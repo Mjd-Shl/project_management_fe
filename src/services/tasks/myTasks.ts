@@ -1,4 +1,5 @@
-import { boardToday, validBoardDate } from "../../apis/board/boardApi";
+import { boardToday } from "../../apis/board/boardApi";
+import { validBoardDate } from "../../schemas/tasks/taskSchema";
 import type { BoardColumn, BoardTask } from "../../types/board";
 import type { MyTask, MyTaskGroups } from "../../types/myTasks";
 import { taskStatus } from "./taskTable";

@@ -287,6 +287,24 @@ describe("contract operation coverage", () => {
 });
 
 describe("real refusals and validation", () => {
+  it("prevents task and column writes in archived projects", async () => {
+    db.projects[0].archived = true;
+    expect((await request(projectPath + "/tasks", "POST", task)).status).toBe(403);
+    expect((await request("/tasks/task-1", "DELETE")).status).toBe(403);
+    expect((await request(projectPath + "/columns", "POST", column)).status).toBe(403);
+    expect((await request("/columns/column-0", "PATCH", column)).status).toBe(403);
+    expect((await request("/columns/column-0", "DELETE")).status).toBe(403);
+  });
+
+  it("requires project membership for both single and multiple assignees", async () => {
+    db.projects[0].members = db.members.filter((member) => member.id !== "omar");
+    const input = { ...task, assigneeId: "omar" };
+    expect((await request(projectPath + "/tasks", "POST", input)).status).toBe(400);
+    for (const patch of [{ assigneeId: "omar" }, { assigneeIds: ["omar"] }]) {
+      expect((await request("/tasks/task-1", "PATCH", patch)).status).toBe(400);
+    }
+  });
+
   it("returns a loud typed 500 for an unimplemented API call", async () => {
     const response = await request("/tasks/task-1/missing-operation");
     expect(response.status).toBe(500);

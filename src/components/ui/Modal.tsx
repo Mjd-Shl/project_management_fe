@@ -4,12 +4,6 @@ import { useLayoutEffect, useRef } from "react";
 import type { ModalProps } from "../../types/ui";
 import { IconButton } from "./IconButton";
 
-const sizes = {
-  sm: "max-w-sm",
-  md: "max-w-140",
-  lg: "max-w-2xl",
-};
-
 export function Modal({
   open,
   onOpenChange,
@@ -59,7 +53,7 @@ export function Modal({
             flex max-h-[calc(100dvh-96px)] w-[calc(100%-2rem)]
             -translate-x-1/2 flex-col
             rounded-dialog bg-surface shadow-overlay
-            ${sizes[size]} ${className}
+            ui-modal-${size} ${className}
           `}
         >
           <div

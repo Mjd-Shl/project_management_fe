@@ -16,16 +16,18 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Textarea } from "../../components/ui/Textarea";
 import { useTaskDiscussion } from "../../hooks/task-discussion/useTaskDiscussion";
-import { attachmentAccept } from "../../services/task-discussion/taskAttachments";
+import { FILE_LIMIT_MB } from "../../schemas/common/fileSchema";
+import { attachmentAccept } from "../../schemas/task-discussion/attachmentSchema";
+import { COMMENT_MAX_LENGTH, commentSchema } from "../../schemas/task-discussion/commentSchema";
 import {
   changeMentionDraft,
-  commentSchema,
   insertMention,
   mentionQuery,
   parseMentions,
   serializeMentions,
 } from "../../services/task-discussion/taskMentions";
-import type { AttachmentRowProps, CommentComposerProps, CommentFormValues, Member, MentionTextProps, TaskDiscussionProps } from "../../types/taskDiscussion";
+import type { WorkspaceMember } from "../../types/api/apiTypes";
+import type { AttachmentRowProps, CommentComposerProps, CommentFormValues, MentionTextProps, TaskDiscussionProps } from "../../types/taskDiscussion";
 
 export default function TaskDiscussion({
   taskId,
@@ -131,7 +133,7 @@ export default function TaskDiscussion({
             />
             <p className="mt-2 text-cap text-ink-3">
               Drop files here or use Upload files. Images, PDF, Office documents
-              and ZIP, up to 10 MB each.
+              and ZIP, up to {FILE_LIMIT_MB} MB each.
             </p>
           </>
         )}
@@ -425,7 +427,7 @@ function CommentComposer({
           )
         : [],
     open = !!query && !dismissed;
-  function select(member: Member) {
+  function select(member: WorkspaceMember) {
     if (!query) return;
     const next = insertMention(draft, query, member);
     setDraft(next.draft);
@@ -437,9 +439,12 @@ function CommentComposer({
       input.current?.setSelectionRange(next.caret, next.caret);
     });
   }
-  const send = form.handleSubmit(async () => {
+  const send = form.handleSubmit(async (values) => {
     try {
-      const body = commentSchema.parse({ body: serializeMentions(draft) }).body;
+      const serialized = serializeMentions(draft);
+      const body = serialized === draft.text
+        ? values.body
+        : commentSchema.parse({ body: serialized }).body;
       if (await submit(body)) {
         if (onDone) onDone();
         else {
@@ -475,7 +480,7 @@ function CommentComposer({
         label={label}
         value={draft.text}
         disabled={pending}
-        maxLength={10000}
+        maxLength={COMMENT_MAX_LENGTH}
         rows={3}
         helperText="Type @ to mention a project member."
         error={form.formState.errors.body?.message}

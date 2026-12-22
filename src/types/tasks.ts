@@ -1,20 +1,29 @@
-import type { useBoard } from "../hooks/board/useBoard";
+import type { taskTableQuerySchema } from "../schemas/tasks/taskQuerySchema";
+import type { z } from "zod";
+import type { checklistFormSchema } from "../schemas/tasks/checklistSchema";
+import type { descriptionEditSchema, titleEditSchema } from "../schemas/tasks/taskSchema";
+import type { WorkspaceMember } from "./api/apiTypes";
 import type { useTaskEdits } from "../hooks/tasks/useTaskEdits";
 import type { components } from "./api/schema";
-import type { BoardColumn, BoardTask } from "./board";
-import type { TaskPriority, TaskStatus } from "./ui";
+import type { BoardColumn, BoardState, BoardTask, BoardTaskChanges } from "./board";
+import type { TaskStatus } from "./ui";
+
+export const TASK_PRIORITIES = ["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 export type TaskPatch = components["schemas"]["TaskPatchInput"];
 
+export type TaskEditField = keyof TaskPatch;
+
 export type WorkspaceLabel = components["schemas"]["WorkspaceLabel"];
 
-export type TaskBoard = ReturnType<typeof useBoard>;
+export type ChecklistItem = components["schemas"]["ChecklistItem"];
 
 export type TaskEditsState = {
   saving: Record<string, boolean>;
   errors: Record<string, string>;
   saved: Record<string, boolean>;
-  drafts: Partial<BoardTask>;
+  drafts: BoardTaskChanges;
 };
 
 export type Edits = ReturnType<typeof useTaskEdits>;
@@ -22,39 +31,38 @@ export type Edits = ReturnType<typeof useTaskEdits>;
 export type TaskReturnLocationState = { taskReturnTo?: unknown };
 
 export type FieldStatusProps = {
-  name: string;
+  name: TaskEditField;
   edits: Edits;
   error?: string;
 };
 
 export type TaskEditorProps = {
-  board: TaskBoard;
+  board: BoardState;
   task: BoardTask;
   onArchived: () => void;
 };
 
-export type ChecklistItemFormValues = { text: string };
+export type ChecklistItemFormValues = z.infer<typeof checklistFormSchema>;
+export type TitleEditValues = z.infer<typeof titleEditSchema>;
+export type DescriptionEditValues = z.infer<typeof descriptionEditSchema>;
 
 export type TaskRowProps = {
   task: BoardTask;
   columns: BoardColumn[];
-  members: { id: string; name: string; avatarUrl: string | null }[];
+  members: WorkspaceMember[];
   onOpen: () => void;
 };
 
-export type TaskSort = "title" | "status" | "assignee" | "priority" | "dueDate";
+export const TASK_SORT_FIELDS = ["title", "status", "assignee", "priority", "dueDate"] as const;
+export type TaskSort = (typeof TASK_SORT_FIELDS)[number];
 
-export type TaskOrder = "asc" | "desc";
+export const TASK_ORDERS = ["asc", "desc"] as const;
+export type TaskOrder = (typeof TASK_ORDERS)[number];
 
-export type TaskTableQuery = {
-  assignee: string;
-  label: string;
-  priority: TaskPriority | "";
-  due: "" | "overdue" | "this-week" | "no-date";
-  q: string;
-  sort: TaskSort;
-  order: TaskOrder;
-};
+export const TASK_DUE_FILTERS = ["overdue", "this-week", "no-date"] as const;
+export type TaskDueFilter = (typeof TASK_DUE_FILTERS)[number];
+
+export type TaskTableQuery = z.infer<typeof taskTableQuerySchema>;
 
 export type TaskStatusDisplay = {
   label: string;

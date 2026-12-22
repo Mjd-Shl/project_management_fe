@@ -1,12 +1,6 @@
 import type { AvatarGroupProps } from "../../types/ui";
 import { Avatar } from "./Avatar";
 
-const sizes = {
-  sm: "size-6 text-[10px]",
-  md: "size-8 text-cap",
-  lg: "size-10 text-body",
-};
-
 export function AvatarGroup({
   users,
   max = 4,
@@ -39,7 +33,7 @@ export function AvatarGroup({
             inline-flex items-center justify-center
             rounded-full bg-surface-3 font-semibold
             text-ink-2 ring-2 ring-surface
-            ${sizes[size]}
+            ui-avatar-${size}
           `}
         >
           +{remaining}

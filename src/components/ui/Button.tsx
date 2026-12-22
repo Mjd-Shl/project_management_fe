@@ -1,31 +1,11 @@
 import { LoaderCircle } from "../../assets/icons";
 import type { ButtonProps } from "../../types/ui";
 
-const variants = {
-  primary: "ui-button-primary",
-  secondary: "ui-button-secondary",
-  // outline is a visual alias of secondary in the new design
-  outline: "ui-button-secondary",
-  danger: "ui-button-danger",
-  ghost: "ui-button-ghost",
-};
-
-const sizes = {
-  sm: "ui-button-sm",
-  md: "ui-button-md",
-  lg: "ui-button-lg",
-};
-
-const iconSizes = {
-  sm: "ui-button-icon-sm",
-  md: "ui-button-icon-md",
-  lg: "ui-button-icon-lg",
-};
-
 export function Button({
   variant = "primary",
   size = "md",
   loading = false,
+  loadingLabel = "Loading...",
   iconOnly = false,
   disabled = false,
   type = "button",
@@ -39,7 +19,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading}
-      className={`ui-button ${variants[variant]} ${iconOnly ? iconSizes[size] : sizes[size]} ${className}`}
+      className={`ui-button ui-button-${variant} ui-button-${iconOnly ? "icon-" : ""}${size} ${className}`}
     >
       {loading ? (
         <>
@@ -48,7 +28,7 @@ export function Button({
             className="motion-safe:animate-spin"
             aria-hidden="true"
           />
-          {!iconOnly && "Loading..."}
+          {!iconOnly && loadingLabel}
         </>
       ) : (
         children

@@ -10,7 +10,7 @@ import {
   useParams,
 } from "react-router-dom";
 import { toast } from "sonner";
-import { z } from "zod";
+import type { BoardState } from "../../types/board";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
@@ -23,7 +23,8 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Textarea } from "../../components/ui/Textarea";
 import { useTaskEdits } from "../../hooks/tasks/useTaskEdits";
-import type { WorkspaceLabel, FieldStatusProps, ChecklistItemFormValues, TaskReturnLocationState, TaskEditorProps, TaskBoard } from "../../types/tasks";
+import type { WorkspaceLabel, FieldStatusProps, ChecklistItemFormValues, TaskReturnLocationState, TaskEditorProps, TitleEditValues, DescriptionEditValues } from "../../types/tasks";
+import { taskReturnPath } from "../../schemas/tasks/taskQuerySchema";
 import TaskDiscussion from "./TaskDiscussion";
 
 import {
@@ -34,31 +35,30 @@ import {
 
 import { moveBoardTask } from "../../apis/board/boardApi";
 import {
+  CHECKLIST_MAX_ITEMS,
+  CHECKLIST_TEXT_MAX_LENGTH,
   checklistTextSchema,
+  checklistFormSchema,
+} from "../../schemas/tasks/checklistSchema";
+import { LABEL_NAME_MAX_LENGTH, labelNameSchema, normalizeLabelName } from "../../schemas/tasks/labelSchema";
+import {
+  TASK_DESCRIPTION_MAX_LENGTH,
+  TASK_TITLE_MAX_LENGTH,
   descriptionEditSchema,
-  labelNameSchema,
+  taskPrioritySchema,
   titleEditSchema,
-} from "../../services/tasks/taskDetailValidation";
-import type { BoardTask } from "../../types/board";
+} from "../../schemas/tasks/taskSchema";
+import { priorityOptions } from "../../services/tasks/taskPriority";
 
 export default function TaskPanelPage() {
-  const board = useOutletContext<TaskBoard>(),
+  const board = useOutletContext<BoardState>(),
     { reference = "", projectId = "" } = useParams();
   const location = useLocation(),
     navigate = useNavigate();
   const task = board.data?.tasks.find((item) => item.reference === reference);
-  const boardPath = `/projects/${encodeURIComponent(projectId)}/board`;
   const requested = (location.state as TaskReturnLocationState | null)
     ?.taskReturnTo;
-  const returnPaths = [
-    ...["board", "tasks", "calendar"].map(view => `/projects/${encodeURIComponent(projectId)}/${view}`),
-    ...(board.data
-      ? [`/w/${encodeURIComponent(board.data.workspace.id)}`]
-      : []),
-  ];
-  const returnTo = typeof requested === "string" && returnPaths.some(path =>
-    requested === path || requested.startsWith(path + "?") || requested.startsWith(path + "#"),
-  ) ? requested : boardPath;
+  const returnTo = taskReturnPath(requested, projectId, board.data?.workspace.id);
   function close() {
     navigate(returnTo, { replace: true });
   }
@@ -184,20 +184,20 @@ function TaskEditor({
   const [archiving, setArchiving] = useState(false),
     [archiveError, setArchiveError] = useState("");
   const canEdit = data.canEdit && !archiving;
-  const title = useForm<z.infer<typeof titleEditSchema>>({
+  const title = useForm<TitleEditValues>({
     resolver: zodResolver(titleEditSchema),
     defaultValues: { title: task.title },
     values: { title: task.title },
     resetOptions: { keepDirtyValues: true },
   });
-  const description = useForm<z.infer<typeof descriptionEditSchema>>({
+  const description = useForm<DescriptionEditValues>({
     resolver: zodResolver(descriptionEditSchema),
     defaultValues: { description: task.description },
     values: { description: task.description },
     resetOptions: { keepDirtyValues: true },
   });
   const newItem = useForm<ChecklistItemFormValues>({
-    resolver: zodResolver(z.object({ text: checklistTextSchema })),
+    resolver: zodResolver(checklistFormSchema),
     defaultValues: { text: "" },
   });
   const [checklistError, setChecklistError] = useState("");
@@ -315,10 +315,9 @@ function TaskEditor({
       if (mounted.current) setCreating(false);
     }
   }
+  const normalizedLabel = normalizeLabelName(labelQuery);
   const matchingLabel = labels.some(
-    (item) =>
-      item.name.toLowerCase() ===
-      labelQuery.trim().replace(/\s+/g, " ").toLowerCase(),
+    (item) => item.name.toLowerCase() === normalizedLabel.toLowerCase(),
   );
   return (
     <div className="space-y-5 pb-4">
@@ -371,7 +370,7 @@ function TaskEditor({
             if (canEdit) void saveTitle();
           }}
           error={title.formState.errors.title?.message}
-          maxLength={250}
+          maxLength={TASK_TITLE_MAX_LENGTH}
         />
         {canEdit && (
           <Button
@@ -425,7 +424,7 @@ function TaskEditor({
               label="Markdown description"
               disabled={!canEdit || edits.saving.description}
               rows={5}
-              maxLength={20000}
+              maxLength={TASK_DESCRIPTION_MAX_LENGTH}
               {...description.register("description")}
               onBlur={() => {
                 if (canEdit) void saveDescription();
@@ -461,15 +460,10 @@ function TaskEditor({
             label="Priority"
             value={shown.priority}
             disabled={!canEdit || edits.saving.priority}
-            options={["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"].map(
-              (value) => ({
-                value,
-                label: value.charAt(0).toUpperCase() + value.slice(1).toLowerCase(),
-              }),
-            )}
+            options={priorityOptions}
             onChange={(event) =>
               void edits.save("priority", {
-                priority: event.target.value as BoardTask["priority"],
+                priority: taskPrioritySchema.parse(event.target.value),
               })
             }
           />
@@ -540,7 +534,7 @@ function TaskEditor({
             aria-label="Find or create a label"
             placeholder="Find or create a label"
             value={labelQuery}
-            maxLength={32}
+            maxLength={LABEL_NAME_MAX_LENGTH}
             disabled={!canEdit || creating || edits.saving.labels}
             className="h-8! text-sm"
             onChange={(event) => {
@@ -559,7 +553,7 @@ function TaskEditor({
               .filter((item) =>
                 item.name
                   .toLowerCase()
-                  .includes(labelQuery.trim().toLowerCase()),
+                  .includes(normalizedLabel.toLowerCase()),
               )
               .map((item) => (
                 <Checkbox
@@ -578,7 +572,7 @@ function TaskEditor({
               ))}
           </div>
         )}
-        {canEdit && labelQuery.trim() && !matchingLabel && (
+        {canEdit && normalizedLabel && !matchingLabel && (
           <Button
             size="sm"
             variant="secondary"
@@ -587,7 +581,7 @@ function TaskEditor({
             onClick={() => void createLabel()}
           >
             <Plus size={13} />
-            Create label "{labelQuery.trim()}"
+            Create label "{normalizedLabel}"
           </Button>
         )}
         {creating && (
@@ -643,7 +637,7 @@ function TaskEditor({
                   aria-label={`Checklist item ${index + 1}`}
                   defaultValue={item.text}
                   disabled={!canEdit || edits.saving.checklist}
-                  maxLength={250}
+                  maxLength={CHECKLIST_TEXT_MAX_LENGTH}
                   className="h-8! text-sm"
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -708,8 +702,8 @@ function TaskEditor({
               aria-label="Add checklist item"
               placeholder="Add checklist item"
               className="h-8! text-sm"
-              maxLength={250}
-              disabled={edits.saving.checklist || task.checklist.length >= 100}
+              maxLength={CHECKLIST_TEXT_MAX_LENGTH}
+              disabled={edits.saving.checklist || task.checklist.length >= CHECKLIST_MAX_ITEMS}
               {...newItem.register("text")}
               error={newItem.formState.errors.text?.message}
             />
@@ -717,7 +711,7 @@ function TaskEditor({
               type="submit"
               size="sm"
               variant="ghost"
-              disabled={edits.saving.checklist || task.checklist.length >= 100}
+              disabled={edits.saving.checklist || task.checklist.length >= CHECKLIST_MAX_ITEMS}
             >
               <Plus size={13} />
               Add

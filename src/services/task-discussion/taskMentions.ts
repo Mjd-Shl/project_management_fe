@@ -1,12 +1,12 @@
-import { z } from "zod";
-import type { MentionRange, MentionCandidate, Mention, MentionDraft } from "../../types/taskDiscussion";
-export const commentSchema = z.object({
-  body: z
-    .string()
-    .trim()
-    .min(1, "Write a comment.")
-    .max(10000, "Use 10,000 characters or fewer."),
-});
+import { mentionQueryText } from "../../schemas/task-discussion/commentSchema";
+import type {
+  Mention,
+  MentionCandidate,
+  MentionDraft,
+  MentionInsertResult,
+  MentionQuery,
+  MentionRange,
+} from "../../types/taskDiscussion";
 
 export function parseMentions(body: string): MentionDraft {
   const mentions: Mention[] = [];
@@ -60,17 +60,18 @@ export function changeMentionDraft(
     ),
   };
 }
-export function mentionQuery(text: string, caret: number) {
-  const match = text.slice(0, caret).match(/(?:^|\s)@([^@\n]{0,64})$/);
-  return match
-    ? { start: caret - match[1].length - 1, end: caret, query: match[1] }
-    : null;
+
+export function mentionQuery(text: string, caret: number): MentionQuery | null {
+  const query = mentionQueryText(text.slice(0, caret));
+  if (query === null) return null;
+  return { start: caret - query.length - 1, end: caret, query };
 }
+
 export function insertMention(
   draft: MentionDraft,
   range: MentionRange,
   member: MentionCandidate,
-) {
+): MentionInsertResult {
   const name = member.name.replace(/[[\]\n]/g, " ");
   const text =
     draft.text.slice(0, range.start) +

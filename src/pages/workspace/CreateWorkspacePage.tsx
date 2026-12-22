@@ -1,3 +1,9 @@
+import {
+  WORKSPACE_INVITATION_MAX_COUNT,
+  WORKSPACE_NAME_MAX_LENGTH,
+  invitationListSchema,
+  workspaceNameSchema,
+} from "../../schemas/workspaces/workspaceSchema";
 import { ArrowLeft, Plus, X } from "../../assets/icons";
 import type { FormEvent } from "react";
 import { useState } from "react";
@@ -12,7 +18,6 @@ import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -39,19 +44,18 @@ export default function CreateWorkspacePage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const trimmedName = name.trim();
-    const inviteList = emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
-    const invalid = inviteList.filter((email) => !EMAIL_PATTERN.test(email));
-    setNameError(trimmedName ? "" : "Give your workspace a name.");
-    setInviteError(invalid.length ? `Check ${invalid.length === 1 ? "this address" : "these addresses"}: ${invalid.join(", ")}` : "");
+    const parsedName = workspaceNameSchema.safeParse(name);
+    const invitations = invitationListSchema.safeParse(emails);
+    setNameError(parsedName.success ? "" : parsedName.error.issues[0].message);
+    setInviteError(invitations.success ? "" : invitations.error.issues[0].message);
     setFormError("");
-    if (!trimmedName || invalid.length) return;
+    if (!parsedName.success || !invitations.success) return;
 
     setSubmitting(true);
     try {
-      const created = await createWorkspace(trimmedName);
-      if (inviteList.length) {
-        const result = await inviteToWorkspace(created.id, [...new Set(inviteList)]);
+      const created = await createWorkspace(parsedName.data);
+      if (invitations.data.length) {
+        const result = await inviteToWorkspace(created.id, invitations.data);
         if (result.invited > 0) {
           toast.success(
             result.invited === 1
@@ -111,7 +115,7 @@ export default function CreateWorkspacePage() {
               value={name}
               onChange={(event) => setName(event.target.value)}
               error={nameError}
-              maxLength={80}
+              maxLength={WORKSPACE_NAME_MAX_LENGTH}
               autoFocus
             />
 
@@ -143,7 +147,7 @@ export default function CreateWorkspacePage() {
               {inviteError && (
                 <p className="text-cap font-medium text-negative" role="alert">{inviteError}</p>
               )}
-              {emails.length < 20 && (
+              {emails.length < WORKSPACE_INVITATION_MAX_COUNT && (
                 <Button
                   variant="ghost"
                   size="sm"

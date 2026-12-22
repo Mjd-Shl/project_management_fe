@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { placeTask } from "../../services/board/boardOrdering";
-import type { BoardColumn, BoardTask, State } from "../../types/board";
+import type { BoardColumn, BoardTask, BoardTaskChanges, State } from "../../types/board";
 import type { TaskTableQuery } from "../../types/tasks";
 
 import {
@@ -12,8 +12,9 @@ import {
   moveBoardTask,
   orderBoardColumns,
   renameBoardColumn,
-  taskTitleSchema,
 } from "../../apis/board/boardApi";
+import { taskTitleSchema } from "../../schemas/tasks/taskSchema";
+import { hasProjectColumn, isValidColumnOrder } from "../../schemas/board/columnSchema";
 import {
   taskChangeAffectsMyTasks,
   taskMoveAffectsMyTasks,
@@ -90,7 +91,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
   }
   async function addTask(columnId: string, input: string) {
     const data = writable();
-    if (!data.columns.some((column) => column.id === columnId))
+    if (!hasProjectColumn(data.columns, projectId, columnId))
       throw new Error("Column not found.");
     const title = taskTitleSchema.parse(input);
     const version = generation.current;
@@ -163,7 +164,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
     const data = writable();
     const original = data.tasks.find((task) => task.id === taskId);
     if (!original || current.current.pendingTasks.length) return;
-    if (!data.columns.some((column) => column.id === columnId))
+    if (!hasProjectColumn(data.columns, projectId, columnId))
       throw new Error("Column not found.");
     const siblings = data.tasks.filter(
       (task) => task.columnId === columnId && task.id !== taskId,
@@ -226,11 +227,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
     const data = writable();
     if (current.current.pendingTasks.length)
       throw new Error("Wait for task changes to finish.");
-    if (
-      columnIds.length !== data.columns.length ||
-      new Set(columnIds).size !== columnIds.length ||
-      columnIds.some((id) => !data.columns.some((column) => column.id === id))
-    )
+    if (!isValidColumnOrder(data.columns, projectId, columnIds))
       throw new Error("Invalid column order.");
     if (columnIds.every((id, index) => id === data.columns[index].id)) return;
     const version = generation.current;
@@ -259,12 +256,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
   }
   async function changeColumn(column: BoardColumn | null, name: string) {
     const data = writable();
-    if (
-      column &&
-      !data.columns.some(
-        (item) => item.id === column.id && item.projectId === projectId,
-      )
-    )
+    if (column && !hasProjectColumn(data.columns, projectId, column.id))
       throw new Error("Column not found.");
     const version = generation.current;
     update((value) => ({ ...value, columnBusy: true }));
@@ -295,11 +287,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
   }
   async function removeColumn(columnId: string, destinationId?: string) {
     const data = writable();
-    if (
-      !data.columns.some(
-        (column) => column.id === columnId && column.projectId === projectId,
-      )
-    )
+    if (!hasProjectColumn(data.columns, projectId, columnId))
       throw new Error("Column not found.");
     if (current.current.pendingTasks.length)
       throw new Error("Wait for task changes to finish.");
@@ -307,9 +295,8 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
     if (
       tasks.length &&
       (!destinationId ||
-        !data.columns.some(
-          (column) => column.id === destinationId && column.id !== columnId,
-        ))
+        destinationId === columnId ||
+        !hasProjectColumn(data.columns, projectId, destinationId))
     )
       throw new Error("Choose where to move the tasks.");
     const version = generation.current;
@@ -359,7 +346,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
         const refreshed = await loadBoard(projectId);
         if (generation.current === version)
           update((value) => ({ ...value, data: refreshed }));
-        if (!refreshed.columns.some((column) => column.id === columnId)) return;
+        if (!hasProjectColumn(refreshed.columns, projectId, columnId)) return;
       } catch {
         /* Keep confirmed moves visible; do not report a rollback we cannot verify. */
       }
@@ -370,7 +357,7 @@ export function useBoard(projectId: string, taskQuery?: TaskTableQuery) {
         update((value) => ({ ...value, columnBusy: false }));
     }
   }
-  function applyTaskChange(taskId: string, patch: Partial<BoardTask>) {
+  function applyTaskChange(taskId: string, patch: BoardTaskChanges) {
     if (
       generation.current !== renderVersion ||
       current.current.owner !== projectId

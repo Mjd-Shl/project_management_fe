@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { searchUser } from "../../apis/search/globalSearchApi";
+import type { SearchHistoryState } from "../../types/search";
 import {
   clearRecentSearches,
   readRecentSearches,
@@ -7,10 +8,10 @@ import {
 } from "../../services/search/recentSearches";
 
 export function useSearchHistory(open: boolean, cycle: number, workspaceId: string) {
-  const [state, setState] = useState({
+  const [state, setState] = useState<SearchHistoryState>({
     cycle: -1,
     userId: "",
-    terms: [] as string[],
+    terms: [],
   });
   const owner = useRef<Promise<string | null> | null>(null);
   const user = useRef<string | null>(null);

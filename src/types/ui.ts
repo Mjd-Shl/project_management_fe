@@ -1,33 +1,29 @@
-import type { Button } from "../components/ui/Button";
+import type { TaskPriority } from "./tasks";
 import type { Dialog } from "radix-ui";
 import type { ButtonHTMLAttributes, ComponentProps, ComponentPropsWithRef, HTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+
+export type ComponentSize = "sm" | "md" | "lg";
+export type ChildrenProps = { children: ReactNode };
 
 export interface AvatarProps {
   name: string;
   src?: string;
-  size?: "sm" | "md" | "lg";
+  size?: ComponentSize;
   className?: string;
 }
 
 export interface AvatarGroupProps {
   users: (AvatarProps & { id: string })[];
   max?: number;
-  size?: "sm" | "md" | "lg";
+  size?: ComponentSize;
 }
 
 export type PlaceholderPageProps = { title: string };
 
-export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
+export const TASK_STATUSES = ["todo", "in-progress", "in-review", "done"] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-export type TaskPriority =
-  | "LOWEST"
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH"
-  | "HIGHEST";
-
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant?:
+export type BadgeVariant =
   | "neutral"
   | "primary"
   | "success"
@@ -36,12 +32,16 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   | "info"
   | TaskStatus
   | TaskPriority;
+
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "danger" | "ghost";
-  size?: "sm" | "md" | "lg";
+  size?: ComponentSize;
   loading?: boolean;
+  loadingLabel?: string;
   iconOnly?: boolean;
 }
 
@@ -50,13 +50,15 @@ export interface CheckboxProps
   label: string;
 }
 
-export interface DrawerProps {
+export interface DialogBaseProps extends ChildrenProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
-  children: ReactNode;
   footer?: ReactNode;
+}
+
+export interface DrawerProps extends DialogBaseProps {
   side?: "left" | "right";
   onEscapeKeyDown?: ComponentProps<typeof Dialog.Content>["onEscapeKeyDown"];
   onCloseAutoFocus?: ComponentProps<typeof Dialog.Content>["onCloseAutoFocus"];
@@ -87,26 +89,22 @@ export interface EmptyStateProps {
 }
 
 export interface IconButtonProps
-  extends Omit<ComponentProps<typeof Button>, "children" | "iconOnly"> {
+  extends Omit<ButtonProps, "children" | "iconOnly" | "loadingLabel"> {
   icon: ReactNode;
   label: string;
 }
 
-export interface InputProps extends ComponentPropsWithRef<"input"> {
+export interface FormFieldProps {
   label?: string;
   error?: string;
   helperText?: string;
 }
 
-export interface ModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
+export type InputProps = ComponentPropsWithRef<"input"> & FormFieldProps;
+
+export interface ModalProps extends DialogBaseProps {
   eyebrow?: string;
-  description?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: ComponentSize;
   closeLabel?: string;
   closeDisabled?: boolean;
   restoreFocusTo?: HTMLElement | null;
@@ -123,23 +121,17 @@ export interface SelectOption {
 }
 
 export interface SelectProps
-  extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> {
-  label?: string;
+  extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children">, FormFieldProps {
   options: SelectOption[];
   placeholder?: string;
-  error?: string;
-  helperText?: string;
 }
 
 export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   variant?: "text" | "rectangle" | "circle";
 }
 
-export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement>, FormFieldProps {
   ref?: Ref<HTMLTextAreaElement>;
-  label?: string;
-  error?: string;
-  helperText?: string;
 }
 
 export interface TooltipProps {
@@ -148,9 +140,8 @@ export interface TooltipProps {
   side?: "top" | "bottom" | "left" | "right";
 }
 
-export type TooltipProviderProps = { children: ReactNode };
+export type TokenGroup = [string, [string, string, string][]];
 
-export interface SectionProps {
+export interface SectionProps extends ChildrenProps {
   title: string;
-  children: ReactNode;
 }

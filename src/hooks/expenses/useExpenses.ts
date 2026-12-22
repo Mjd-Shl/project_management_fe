@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { listExpenses, loadExpenseContext } from "../../apis/expenses/expensesApi";
 import type { ExpenseContextState, ExpenseListState } from "../../types/expenses";
 
-import { readExpenseFilters } from "../../services/expenses/expenseValidation";
+import { readExpenseFilters } from "../../schemas/expenses/expenseValidation";
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Could not load expenses.";
 export function useExpenses(projectId: string, query: string) {

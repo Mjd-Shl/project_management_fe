@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { currencySchema } from "../common/currencySchema";
+import { receiptSchema } from "./receiptSchema";
+import { expenseAmountSchema, expenseSummarySchema } from "./budgetSchema";
 
 export const expenseStatuses = ["PENDING", "APPROVED", "REJECTED"] as const;
 export const expenseCategories = [
@@ -9,6 +12,50 @@ export const expenseCategories = [
   "MARKETING",
   "OTHER",
 ] as const;
+const statusSchema = z.enum(expenseStatuses);
+const categorySchema = z.enum(expenseCategories, { error: "Choose a category." });
+const spentOnSchema = z.iso.date({ error: "Enter a valid date." });
+export const EXPENSE_TEXT_MAX_LENGTH = 2000;
+const requiredText = (message: string) => z.string().trim().min(1, message)
+  .max(EXPENSE_TEXT_MAX_LENGTH, `Use ${EXPENSE_TEXT_MAX_LENGTH.toLocaleString("en-US")} characters or fewer.`);
+
+export const expenseInputSchema = z.strictObject({
+  note: requiredText("Enter a note."),
+  amountCents: expenseAmountSchema,
+  spentOn: spentOnSchema,
+  category: categorySchema.default("OTHER"),
+});
+
+export const expenseSchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  note: z.string(),
+  amountCents: expenseAmountSchema,
+  spentOn: spentOnSchema,
+  category: categorySchema,
+  status: statusSchema,
+  createdById: z.string(),
+  currency: currencySchema,
+  receipt: receiptSchema.nullable(),
+  rejectReason: z.string().nullable().optional(),
+});
+
+export const expenseCsvMimeSchema = z.string().regex(/^text\/csv(?:;|$)/i);
+
+const expensePermissionsSchema = z.object({
+  canReview: z.boolean().catch(false),
+  canExport: z.boolean().catch(false),
+}).catch({ canReview: false, canExport: false });
+
+export const expenseListSchema = z.object({
+  data: z.array(expenseSchema),
+  meta: z.object({
+    totalPages: z.int().nonnegative(),
+    permissions: expensePermissionsSchema,
+    summary: expenseSummarySchema,
+  }),
+});
+
 export function amountToCents(value: string): number {
   if (value.trim().length > 24)
     throw new Error("Use an amount within the supported range.");
@@ -16,7 +63,7 @@ export function amountToCents(value: string): number {
     throw new Error("Enter a positive amount with up to 2 decimal places.");
   const [whole, fraction = ""] = value.trim().split(".");
   const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
-  if (cents <= 0n || cents > BigInt(Number.MAX_SAFE_INTEGER))
+  if (!expenseAmountSchema.safeParse(Number(cents)).success)
     throw new Error(
       "Enter an amount greater than zero within the supported range.",
     );
@@ -43,18 +90,14 @@ export const expenseFormSchema = z.object({
       return z.NEVER;
     }
   }),
-  category: z.enum(expenseCategories, { error: "Choose a category." }),
-  spentOn: z.iso.date({ error: "Enter a valid date." }),
-  note: z
-    .string()
-    .trim()
-    .min(1, "Enter a note.")
-    .max(2000, "Use 2,000 characters or fewer."),
+  category: categorySchema,
+  spentOn: spentOnSchema,
+  note: expenseInputSchema.shape.note,
 });
 export const expenseFilterSchema = z
   .object({
-    status: z.enum(expenseStatuses).optional(),
-    category: z.enum(expenseCategories).optional(),
+    status: statusSchema.optional(),
+    category: categorySchema.optional(),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
     loggedBy: z.string().trim().min(1).optional(),
@@ -64,13 +107,7 @@ export const expenseFilterSchema = z
     path: ["to"],
   });
 
-export const expenseFilterKeys = [
-  "status",
-  "category",
-  "from",
-  "to",
-  "loggedBy",
-] as const;
+export const expenseFilterKeys = expenseFilterSchema.keyof().options;
 export function readExpenseFilters(params: URLSearchParams) {
   return expenseFilterSchema.safeParse(
     Object.fromEntries(
@@ -85,5 +122,5 @@ export function readExpenseFilters(params: URLSearchParams) {
 }
 
 export const expenseRejectSchema = z.object({
-  reason: z.string().trim().min(1, "Enter a reason for rejecting this expense.").max(2000, "Use 2,000 characters or fewer."),
+  reason: requiredText("Enter a reason for rejecting this expense."),
 }).strict();

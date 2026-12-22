@@ -1,9 +1,8 @@
-import type { Workspace, WorkspaceMember } from "./api/apiTypes";
-import type { components } from "./api/schema";
+import type { Budget, Project, Workspace, WorkspaceMember } from "./api/apiTypes";
 import type { BoardColumn, BoardTask } from "./board";
 import type { ReactNode } from "react";
 
-export type Project = components["schemas"]["Project"];
+export type WorkspaceInvitationResult = { invited: number; failed: string[] };
 
 export type WorkspaceDashboardTask = {
   task: BoardTask;
@@ -13,32 +12,26 @@ export type WorkspaceDashboardTask = {
 
 export type WorkspaceBudgetSummary = {
   project: Project;
-  budget: components["schemas"]["Budget"];
+  budget: Budget;
   approved: number;
   pendingCount: number;
 };
 
-export type WorkspacesProviderProps = { children: ReactNode };
-
 export type WorkspaceSwitcherProps = { currentId: string; currentName?: string };
 
-export type FullPageProps = { children: ReactNode };
-
-export type FullPageErrorProps = { message: string; onRetry: () => void; retrying: boolean };
-
-export type Resource<T> = {
+export type ResourceBase<T> = {
   data: T | null;
   error: string;
   loading: boolean;
+};
+
+export type Resource<T> = ResourceBase<T> & {
   retry: () => void;
 };
 
-export type ResourceState<T> = {
-    key: string;
-    data: T | null;
-    error: string;
-    loading: boolean;
-  };
+export type ResourceState<T> = ResourceBase<T> & {
+  key: string;
+};
 
 export type PanelProps = {
   title: string;
@@ -52,6 +45,10 @@ export type LoadingPanelProps = { rows?: number };
 export type ErrorPanelProps = {
   message: string;
   onRetry: () => void;
+};
+
+export type FullPageErrorProps = ErrorPanelProps & {
+  retrying: boolean;
 };
 
 export type StatCardProps = {

@@ -1,23 +1,7 @@
-import { z } from "zod";
 import { api } from "..";
+import { searchQuerySchema, searchResultsSchema } from "../../schemas/search/globalSearchSchema";
 import type { SearchResults } from "../../types/search";
 
-export const searchQuerySchema = z.string().trim().min(1).max(100);
-
-const resultsSchema = z.object({
-  projects: z.array(
-    z.object({ id: z.string(), name: z.string(), key: z.string() }),
-  ),
-  tasks: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      reference: z.string(),
-      projectId: z.string(),
-      projectName: z.string(),
-    }),
-  ),
-});
 export async function searchWorkspace(
   query: string,
   signal: AbortSignal | undefined,
@@ -32,7 +16,7 @@ export async function searchWorkspace(
       signal,
     },
   );
-  const parsed = resultsSchema.safeParse(response.data);
+  const parsed = searchResultsSchema.safeParse(response.data);
   if (!parsed.success)
     throw new Error("The search response is invalid. Try again.");
   return parsed.data;

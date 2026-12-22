@@ -12,7 +12,6 @@ import {
 import {
   boardTask,
   boardToday,
-  columnSchema,
   createBoardColumn,
   createBoardTask,
   deleteBoardColumn,
@@ -21,8 +20,9 @@ import {
   moveBoardTask,
   orderBoardColumns,
   renameBoardColumn,
-  taskTitleSchema,
 } from "../../src/apis/board/boardApi";
+import { columnSchema, hasProjectColumn, isValidColumnOrder } from "../../src/schemas/board/columnSchema";
+import { taskTitleSchema } from "../../src/schemas/tasks/taskSchema";
 import { createApiClient } from "../../src/apis/client";
 import { db, resetDb } from "../../src/apis/mocks/db";
 import { handlers } from "../../src/apis/mocks/handlers";
@@ -175,6 +175,20 @@ describe("TL-112 board adapter and mock API", () => {
       expect(columnSchema.safeParse({ name }).success).toBe(false);
     },
   );
+  it("accepts only complete, unique column orders for the current project", () => {
+    const columns = db.columns.slice(0, 2);
+    const [first, second] = columns;
+    const projectId = first.projectId;
+    const reversed = [second.id, first.id];
+    expect(isValidColumnOrder(columns, projectId, reversed)).toBe(true);
+    expect(isValidColumnOrder(columns, projectId, [first.id])).toBe(false);
+    expect(isValidColumnOrder(columns, projectId, [first.id, first.id])).toBe(false);
+    expect(isValidColumnOrder(columns, projectId, [first.id, "missing"])).toBe(false);
+    const mixed = [first, { ...second, projectId: "other" }];
+    expect(hasProjectColumn(mixed, projectId, second.id)).toBe(false);
+    expect(isValidColumnOrder(mixed, projectId, reversed)).toBe(false);
+  });
+
   it("distinguishes overdue, today, future and completed tasks", () => {
     const task = boardTask(db.tasks[0], "WEB");
     expect(

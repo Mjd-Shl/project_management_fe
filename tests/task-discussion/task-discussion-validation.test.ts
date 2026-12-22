@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import {
-  attachmentLimit,
-  validateAttachment,
-} from "../../src/services/task-discussion/taskAttachments";
+import { FILE_SIZE_LIMIT } from "../../src/schemas/common/fileSchema";
+import { commentSchema } from "../../src/schemas/task-discussion/commentSchema";
+import { validateAttachment } from "../../src/services/task-discussion/taskAttachments";
 import {
   changeMentionDraft,
-  commentSchema,
   insertMention,
   mentionQuery,
   parseMentions,
   serializeMentions,
 } from "../../src/services/task-discussion/taskMentions";
 describe("TL-130 mentions", () => {
+  it("accepts a 64-character mention query and rejects a longer one", () => {
+    const query = "a".repeat(64);
+    const text = "Hi @" + query;
+    expect(mentionQuery(text, text.length)).toEqual({ start: 3, end: text.length, query });
+    expect(mentionQuery(text + "b", text.length + 1)).toBeNull();
+  });
   it("inserts a readable name and serializes the selected identity", () => {
     const next = insertMention(
       { text: "Hello @ma", mentions: [] },
@@ -97,7 +101,7 @@ describe("TL-130 attachment validation", () => {
     ).rejects.toThrow("nonempty");
     await expect(
       validateAttachment(
-        new File([new Uint8Array(attachmentLimit + 1)], "brief.pdf", {
+        new File([new Uint8Array(FILE_SIZE_LIMIT + 1)], "brief.pdf", {
           type: "application/pdf",
         }),
       ),
