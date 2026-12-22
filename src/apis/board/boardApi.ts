@@ -1,59 +1,24 @@
+import { boardToday } from "../../services/tasks/taskDates";
 import { api } from "..";
-import type { components } from "../../types/api/schema";
+import type { Task } from "../../types/api/apiTypes";
 import type { BoardColumn, BoardData, BoardTask } from "../../types/board";
 import type { TaskTableQuery } from "../../types/tasks";
 
-import { z } from "zod";
-
-export const taskTitleSchema = z
-  .string()
-  .trim()
-  .min(1, "Enter a task title.")
-  .max(250, "Use 250 characters or fewer.");
-export const columnSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Enter a column name.")
-    .max(60, "Use 60 characters or fewer."),
-});
-const priorities = ["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"] as const;
+import { columnSchema } from "../../schemas/board/columnSchema";
+import { boardTaskMetadataSchema, taskTitleSchema, validBoardDate } from "../../schemas/tasks/taskSchema";
 
 // TL-116 will supply the full task contract. Keep the card adapter here until
 // those endpoints merge; absent optional metadata has explicit safe defaults.
 export function boardTask(
-  task: components["schemas"]["Task"],
+  task: Task,
   key: string,
 ): BoardTask {
-  const extra = task as Partial<BoardTask>;
+  const metadata = boardTaskMetadataSchema.parse(task);
   return {
     ...task,
-    dueDate: validBoardDate(task.dueDate) ? task.dueDate : null,
-    reference:
-      typeof extra.reference === "string"
-        ? extra.reference
-        : `${key}-${task.id.match(/\d+$/)?.[0] ?? "…"}`,
-    priority:
-      extra.priority && priorities.includes(extra.priority)
-        ? extra.priority
-        : "MEDIUM",
-    labels: Array.isArray(extra.labels)
-      ? extra.labels.filter((label) => typeof label === "string")
-      : [],
-    assigneeIds: Array.isArray(extra.assigneeIds)
-      ? extra.assigneeIds.filter((id) => typeof id === "string")
-      : task.assigneeId
-        ? [task.assigneeId]
-        : [],
-    checklist: Array.isArray(extra.checklist)
-      ? extra.checklist.filter(
-          (item) =>
-            item &&
-            typeof item.id === "string" &&
-            typeof item.text === "string" &&
-            typeof item.done === "boolean",
-        )
-      : [],
+    ...metadata,
+    reference: metadata.reference ?? `${key}-${task.id.match(/\d+$/)?.[0] ?? "…"}`,
+    assigneeIds: metadata.assigneeIds ?? (task.assigneeId ? [task.assigneeId] : []),
   };
 }
 export async function loadBoardTasks(
@@ -212,12 +177,8 @@ export const orderBoardColumns = (projectId: string, columnIds: string[]) =>
     params: { projectId },
     body: { columnIds },
   });
-export const validBoardDate = (date: unknown): date is string =>
-  typeof date === "string" && z.iso.date().safeParse(date).success;
-export function boardToday() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
+export { boardToday };
+
 export function dueState(
   task: BoardTask,
   column: BoardColumn,

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
 import { Menu } from '../assets/icons'
 import { api } from '../apis'
-import type { Project } from '../types/api/apiTypes'
-import type { NavigationProjects } from '../types/projects'
+import type { NavigationProjects, UpdateNavigationProjects } from '../types/projects'
 import { fetchProjects } from '../apis/projects/projectsApi'
 import { logout, useSession } from '../services/auth/authSession'
 import { Drawer } from '../components/ui/Drawer'
@@ -30,8 +29,8 @@ export default function AppLayout() {
   const menu = menuPath === location.pathname
   const setMenu = (open: boolean) => setMenuPath(open ? location.pathname : null)
   const [navigationProjects, setNavigationProjects] = useState<NavigationProjects>({ workspaceId: '', projects: [] })
-  const updateProjects = useCallback((id: string, projects: Project[]) => {
-    setNavigationProjects({ workspaceId: id, projects })
+  const updateProjects = useCallback<UpdateNavigationProjects>((workspaceId, projects) => {
+    setNavigationProjects({ workspaceId, projects })
   }, [])
   const projects = navigationProjects.workspaceId === workspaceId ? navigationProjects.projects : []
   const [workspace, setWorkspace] = useState('Workspace')

@@ -24,7 +24,6 @@ export function ProjectCard({
             {canEdit && (
               <IconButton
                 type="button"
-                className="icon-button"
                 size="sm"
                 variant="ghost"
                 icon={<Pencil size={16} />}
@@ -36,7 +35,6 @@ export function ProjectCard({
             {canArchive && (
               <IconButton
                 type="button"
-                className="icon-button"
                 size="sm"
                 variant="ghost"
                 icon={<Archive size={16} />}

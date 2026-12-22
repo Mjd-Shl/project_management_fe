@@ -1,4 +1,13 @@
+import { emailSchema } from '../common/emailSchema'
+import type { AuthMode } from '../../types/auth'
 import { z } from 'zod'
+
+export const accessTokenSchema = z.string().min(1)
+export const logoutIntentSchema = z.enum(['pending', 'signed-out'])
+export const sessionSchema = z.looseObject({
+  accessToken: accessTokenSchema,
+  user: z.looseObject({ id: z.string().min(1) }),
+})
 
 export const passwordRules = [
   { message: 'At least 8 characters', test: (value: string) => Array.from(value).length >= 8 },
@@ -12,7 +21,6 @@ export const passwordSchema = z.string().superRefine((value, context) => {
   }
 })
 
-const emailSchema = z.string().trim().pipe(z.email('Enter a valid email address.'))
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
 export const signupSchema = z.object({
   name: z.string().trim().min(1, 'Enter your full name.').max(100, 'Use 100 characters or fewer.'),
@@ -20,16 +28,22 @@ export const signupSchema = z.object({
   password: passwordSchema,
 })
 export const forgotPasswordSchema = z.object({ email: emailSchema })
+
+export function passwordsMatch(password: string, confirmation: string): boolean {
+  return password === confirmation
+}
+
+export const resetTokenSchema = z.string().trim().min(1)
 export const resetPasswordSchema = z.object({
   password: passwordSchema,
   confirmPassword: z.string(),
 }).superRefine((values, context) => {
-  if (values.password !== values.confirmPassword) {
+  if (!passwordsMatch(values.password, values.confirmPassword)) {
     context.addIssue({ code: 'custom', path: ['confirmPassword'], message: 'Passwords must match.' })
   }
 })
 
-export const authSchema = (mode: 'login' | 'signup' | 'forgot-password' | 'reset-password') => ({
+export const authSchema = (mode: AuthMode) => ({
   login: loginSchema, signup: signupSchema, 'forgot-password': forgotPasswordSchema, 'reset-password': resetPasswordSchema,
 })[mode]
 

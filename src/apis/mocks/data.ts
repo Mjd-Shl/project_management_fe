@@ -1,13 +1,20 @@
-import type { BoardTask } from "../../types/board";
-import type { MockSerializedAttachment, MockWorkspaceInvitation, MockBinaryAttachment, S } from "../../types/api/mocks";
+import type { Budget, Workspace, WorkspaceMember } from "../../types/api/apiTypes";
+import type { MockBinaryAttachment, MockProject, MockSerializedAttachment, MockTask, MockWorkspaceInvitation } from "../../types/api/mocks";
+import type { BoardColumn } from "../../types/board";
+import type { Expense } from "../../types/expenses";
+import type { TaskActivity, TaskAttachment, TaskComment } from "../../types/taskDiscussion";
+import type { TaskPriority, WorkspaceLabel } from "../../types/tasks";
+import { mockRoleSchema } from "../../schemas/api/mockRoleSchema";
+
+const seedPriorities: TaskPriority[] = ["HIGH", "MEDIUM", "LOW", "HIGHEST", "LOWEST"];
 
 export function createSeed() {
-  const members: S["Member"][] = [
+  const members: WorkspaceMember[] = [
     { id: "ali", name: "Ali Hammoud", avatarUrl: null },
     { id: "maya", name: "Maya Khoury", avatarUrl: null },
     { id: "omar", name: "Omar Haddad", avatarUrl: null },
   ];
-  const projects: Omit<S["Project"], "openTaskCount" | "progress">[] = [
+  const projects: MockProject[] = [
     {
       id: "website-redesign",
       workspaceId: "atlas-studio",
@@ -20,7 +27,7 @@ export function createSeed() {
       archived: false,
     },
   ];
-  const columns: S["Column"][] = [
+  const columns: BoardColumn[] = [
     "Backlog",
     "In progress",
     "Review",
@@ -32,7 +39,7 @@ export function createSeed() {
     position,
     isDone: position === 3,
   }));
-  const tasks: (S["Task"] & Partial<BoardTask>)[] = [
+  const tasks: MockTask[] = [
     "Audit existing pages",
     "Interview clients",
     "Map navigation",
@@ -58,9 +65,7 @@ export function createSeed() {
         ? new Date(Date.now() - (i - 8) * 24 * 60 * 60 * 1000).toISOString()
         : null,
     reference: `WEB-${18 + i}`,
-    priority: (["HIGH", "MEDIUM", "LOW", "HIGHEST", "LOWEST"] as const)[
-      i % 5
-    ],
+    priority: seedPriorities[i % seedPriorities.length],
     labels: [i % 2 ? "Frontend" : "Design"],
     assigneeIds: [members[i % 3].id],
     checklist:
@@ -82,7 +87,7 @@ export function createSeed() {
         createdById: "maya",
         createdAt: "2026-11-27T10:00:00Z",
       },
-    ] as S["TaskAttachment"][],
+    ] as TaskAttachment[],
     attachmentFiles: new Map<string, MockSerializedAttachment>([
       [
         "attachment-seed",
@@ -100,17 +105,16 @@ export function createSeed() {
         message: "Created the task.",
         createdAt: "2026-11-26T09:00:00Z",
       },
-    ] as S["TaskActivity"][],
+    ] as TaskActivity[],
     labels: [
       { id: "label-design", name: "Design" },
       { id: "label-frontend", name: "Frontend" },
       { id: "label-bug", name: "Bug" },
-    ] as S["WorkspaceLabel"][],
+    ] as WorkspaceLabel[],
     session: {
       active: true,
       userId: "ali",
-      role: (["Owner", "Admin", "Member", "Viewer"].includes(import.meta.env.VITE_MOCK_ROLE)
-        ? import.meta.env.VITE_MOCK_ROLE : "Member") as "Owner" | "Admin" | "Member" | "Viewer",
+      role: mockRoleSchema.parse(import.meta.env.VITE_MOCK_ROLE),
     },
     comments: [
       {
@@ -120,13 +124,13 @@ export function createSeed() {
         body: "The page inventory is ready for review.",
         createdAt: "2026-11-27T09:00:00Z",
       },
-    ] as S["Comment"][],
+    ] as TaskComment[],
     // The signed-in user is OWNER of Atlas Studio and a plain MEMBER of
     // Nimbus Field, so both sides of the role-gated settings UI are reachable.
     workspaces: [
       { id: "atlas-studio", name: "Atlas Studio", role: "OWNER" },
       { id: "nimbus-field", name: "Nimbus Field", role: "MEMBER" },
-    ] as S["Workspace"][],
+    ] as Workspace[],
     invitations: [] as MockWorkspaceInvitation[],
     members,
     projects,
@@ -139,7 +143,7 @@ export function createSeed() {
         amount: 1500000,
         currency: "USD",
       },
-    ] as S["Budget"][],
+    ] as Budget[],
     receiptFiles: new Map<string, MockBinaryAttachment>(),
     // Mock-only audit data for CSV; seeded approvals have no known reviewer.
     expenseApprovers: {} as Record<string, string>,
@@ -204,6 +208,6 @@ export function createSeed() {
         currency: "USD",
         receipt: null,
       },
-    ] as S["Expense"][],
+    ] as Expense[],
   };
 }

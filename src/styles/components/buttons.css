@@ -6,6 +6,7 @@
   }
 
   .ui-button-primary { @apply bg-primary text-primary-ink hover:bg-primary-hover; }
+  .ui-button-outline,
   .ui-button-secondary { @apply border-line-strong bg-secondary text-secondary-ink hover:bg-secondary-hover; }
   .ui-button-danger { @apply bg-negative text-primary-ink hover:brightness-92; }
   .ui-button-ghost { @apply text-ink-2 hover:bg-surface-3 hover:text-ink; }

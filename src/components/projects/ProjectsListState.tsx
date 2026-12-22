@@ -20,7 +20,6 @@ export function ProjectsListState({
           <p>{error}</p>
         </div>
         <Button
-          className="button button-quiet"
           variant="secondary"
           onClick={onRetry}
           disabled={loading}
@@ -61,10 +60,7 @@ export function ProjectsListState({
       description={description}
       action={
         !showArchived && !search && canCreate ? (
-          <Button
-            className="button button-primary"
-            onClick={(event) => onCreate(event.currentTarget)}
-          >
+          <Button onClick={(event) => onCreate(event.currentTarget)}>
             <Plus size={17} /> Create your first project
           </Button>
         ) : undefined

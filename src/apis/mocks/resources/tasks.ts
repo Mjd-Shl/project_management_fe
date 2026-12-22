@@ -1,5 +1,15 @@
+import type { MockTask } from "../../../types/api/mocks";
+import { hasProjectColumn } from "../../../schemas/board/columnSchema";
+import { taskOrderSchema, taskSortSchema } from "../../../schemas/tasks/taskQuerySchema";
+import { boardToday, localDate } from "../../../services/tasks/taskDates";
 import { HttpResponse } from "msw";
-import { z } from "zod";
+import { TASK_PRIORITIES } from "../../../types/tasks";
+import {
+  taskInputSchema,
+  taskMoveSchema,
+  taskPatchSchema,
+  validBoardDate,
+} from "../../../schemas/tasks/taskSchema";
 import { recordActivity } from "../activity";
 import { db } from "../db";
 import {
@@ -9,23 +19,15 @@ import {
   ok,
   paginate,
   refuse,
+  hasProjectMember,
   requireProject,
   requireTask,
+  requireWritableProject,
+  requireWritableTask,
 } from "../helpers";
 import { taskStatus } from "../../../services/tasks/taskTable";
-const taskInput = z.object({
-  title: z.string().trim().min(1),
-  description: z.string(),
-  columnId: z.string(),
-  assigneeId: z.string().nullable(),
-  dueDate: z.iso.date().nullable(),
-});
 function validateColumn(columnId: string, projectId: string) {
-  if (
-    !db.columns.some(
-      (column) => column.id === columnId && column.projectId === projectId,
-    )
-  )
+  if (!hasProjectColumn(db.columns, projectId, columnId))
     refuse(400, "VALIDATION", "The column must belong to the task project.");
 }
 function isDoneColumn(columnId: string) {
@@ -34,38 +36,28 @@ function isDoneColumn(columnId: string) {
     "done"
   );
 }
-function validateAssignee(assigneeId: string | null) {
-  if (
-    assigneeId !== null &&
-    !db.members.some((member) => member.id === assigneeId)
-  )
+function validateAssignee(assigneeId: string | null, projectId: string) {
+  if (assigneeId !== null && !hasProjectMember(requireProject(projectId), assigneeId))
     refuse(400, "VALIDATION", "Unknown assignee.");
 }
-const taskPriorities = ["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"];
+function assignedIds(task: MockTask) {
+  return task.assigneeIds?.length ? task.assigneeIds : task.assigneeId ? [task.assigneeId] : [];
+}
+function updateCompletion(task: MockTask, columnId: string) {
+  const wasDone = isDoneColumn(task.columnId);
+  const willBeDone = isDoneColumn(columnId);
+  if (wasDone !== willBeDone) task.completedAt = willBeDone ? new Date().toISOString() : null;
+}
 const priorityRank = new Map(
-  taskPriorities.map((priority, index) => [priority, index]),
+  TASK_PRIORITIES.map((priority, index) => [priority, index]),
 );
-const taskSortFields = [
-  "title",
-  "status",
-  "assignee",
-  "priority",
-  "dueDate",
-] as const;
-function isValidDate(value: unknown): value is string {
-  return typeof value === "string" && z.iso.date().safeParse(value).success;
-}
-function today() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
 function isWithinThisWeek(date: string, todayDate: string) {
   const current = new Date(`${todayDate}T12:00:00`);
   const day = current.getDay();
   current.setDate(current.getDate() + (day === 0 ? -6 : 1 - day));
-  const monday = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
+  const monday = localDate(current);
   current.setDate(current.getDate() + 6);
-  const sunday = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
+  const sunday = localDate(current);
   return date >= monday && date <= sunday;
 }
 function filterAndSortTasks(
@@ -74,7 +66,7 @@ function filterAndSortTasks(
 ) {
   const query = new URL(request.url).searchParams;
   const search = query.get("q")?.trim().toLocaleLowerCase() ?? "";
-  const todayDate = today();
+  const todayDate = boardToday();
   const visible = db.tasks.filter((task) => {
     if (
       task.archived ||
@@ -83,11 +75,7 @@ function filterAndSortTasks(
       (query.has("assigneeId") && task.assigneeId !== query.get("assigneeId"))
     )
       return false;
-    const assigneeIds = task.assigneeIds?.length
-      ? task.assigneeIds
-      : task.assigneeId
-        ? [task.assigneeId]
-        : [];
+    const assigneeIds = assignedIds(task);
     if (query.get("assignee") && !assigneeIds.includes(query.get("assignee")!))
       return false;
     if (query.get("label") && !task.labels?.includes(query.get("label")!))
@@ -96,19 +84,16 @@ function filterAndSortTasks(
       return false;
 
     const dueDate = task.dueDate;
-    const column = db.columns.find((item) => item.id === task.columnId);
-    const done =
-      column?.isDone ||
-      ["done", "complete"].includes(column?.name.toLowerCase() ?? "");
+    const done = isDoneColumn(task.columnId);
     switch (query.get("due")) {
       case "no-date":
-        if (isValidDate(dueDate)) return false;
+        if (validBoardDate(dueDate)) return false;
         break;
       case "overdue":
-        if (!isValidDate(dueDate) || dueDate >= todayDate || done) return false;
+        if (!validBoardDate(dueDate) || dueDate >= todayDate || done) return false;
         break;
       case "this-week":
-        if (!isValidDate(dueDate) || !isWithinThisWeek(dueDate, todayDate))
+        if (!validBoardDate(dueDate) || !isWithinThisWeek(dueDate, todayDate))
           return false;
         break;
     }
@@ -129,10 +114,8 @@ function filterAndSortTasks(
 
   const sortValue = query.get("sort");
   if (!sortValue) return visible;
-  const sort = taskSortFields.includes(sortValue as (typeof taskSortFields)[number])
-    ? sortValue
-    : "title";
-  const direction = query.get("order") === "desc" ? -1 : 1;
+  const sort = taskSortSchema.parse(sortValue);
+  const direction = taskOrderSchema.parse(query.get("order")) === "desc" ? -1 : 1;
   const compareText = (a: string, b: string) =>
     a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
   const membersById = new Map(db.members.map((member) => [member.id, member]));
@@ -149,12 +132,8 @@ function filterAndSortTasks(
               -1);
           break;
         case "assignee": {
-          const names = (task: (typeof visible)[number]) =>
-            (task.assigneeIds?.length
-              ? task.assigneeIds
-              : task.assigneeId
-                ? [task.assigneeId]
-                : [])
+          const names = (task: MockTask) =>
+            assignedIds(task)
               .map((id) => membersById.get(id)?.name ?? "")
               .sort()
               .join(", ");
@@ -163,14 +142,14 @@ function filterAndSortTasks(
         }
         case "priority":
           comparison =
-            (priorityRank.get(a.priority ?? "") ?? 0) -
-            (priorityRank.get(b.priority ?? "") ?? 0);
+            (priorityRank.get(a.priority ?? TASK_PRIORITIES[0]) ?? 0) -
+            (priorityRank.get(b.priority ?? TASK_PRIORITIES[0]) ?? 0);
           break;
         case "dueDate":
-          if (!isValidDate(a.dueDate) || !isValidDate(b.dueDate)) {
-            if (!isValidDate(a.dueDate) && !isValidDate(b.dueDate))
+          if (!validBoardDate(a.dueDate) || !validBoardDate(b.dueDate)) {
+            if (!validBoardDate(a.dueDate) && !validBoardDate(b.dueDate))
               comparison = 0;
-            else return !isValidDate(a.dueDate) ? 1 : -1;
+            else return !validBoardDate(a.dueDate) ? 1 : -1;
           } else {
             comparison = compareText(a.dueDate, b.dueDate);
           }
@@ -197,10 +176,10 @@ export const taskHandlers = [
     "post",
     "/api/v1/projects/{projectId}/tasks",
     async ({ params, request }) => {
-      const project = requireProject(String(params.projectId));
-      const input = await body(request, taskInput);
+      const project = requireWritableProject(String(params.projectId));
+      const input = await body(request, taskInputSchema);
       validateColumn(input.columnId, project.id);
-      validateAssignee(input.assigneeId);
+      validateAssignee(input.assigneeId, project.id);
       const next =
         Math.max(
           0,
@@ -226,75 +205,20 @@ export const taskHandlers = [
     },
   ),
   endpoint("patch", "/api/v1/tasks/{taskId}", async ({ params, request }) => {
-    const existing = requireTask(String(params.taskId));
-    if (existing.archived) refuse(404, "NOT_FOUND", "Task is archived.");
-    if (requireProject(existing.projectId).archived)
-      refuse(403, "FORBIDDEN", "Archived projects are read-only.");
-    const input = await body(
-      request,
-      z
-        .object({
-          title: z.string().trim().min(1).max(250).optional(),
-          description: z.string().max(20000).optional(),
-          columnId: z.string().optional(),
-          assigneeId: z.string().nullable().optional(),
-          dueDate: z.iso.date().nullable().optional(),
-          priority: z
-            .enum(["LOWEST", "LOW", "MEDIUM", "HIGH", "HIGHEST"])
-            .optional(),
-          labels: z.array(z.string()).max(100).optional(),
-          assigneeIds: z.array(z.string()).max(100).optional(),
-          checklist: z
-            .array(
-              z.object({
-                id: z.string().min(1),
-                text: z.string().trim().min(1).max(250),
-                done: z.boolean(),
-              }),
-            )
-            .max(100)
-            .optional(),
-        })
-        .strict()
-        .refine(
-          (value) => Object.keys(value).length > 0,
-          "Submit a field to update.",
-        ),
-    );
+    const existing = requireWritableTask(String(params.taskId));
+    const input = await body(request, taskPatchSchema);
     if (input.columnId !== undefined)
       validateColumn(input.columnId, existing.projectId);
-    if (input.assigneeId !== undefined) validateAssignee(input.assigneeId);
+    if (input.assigneeId !== undefined) validateAssignee(input.assigneeId, existing.projectId);
     if (input.assigneeIds) {
-      if (
-        new Set(input.assigneeIds).size !== input.assigneeIds.length ||
-        input.assigneeIds.some(
-          (id) =>
-            !requireProject(existing.projectId).members.some(
-              (member) => member.id === id,
-            ),
-        )
-      )
+      const project = requireProject(existing.projectId);
+      if (input.assigneeIds.some((id) => !hasProjectMember(project, id)))
         refuse(400, "VALIDATION", "Choose assignees from this project.");
     }
-    if (
-      input.labels &&
-      (new Set(input.labels).size !== input.labels.length ||
-        input.labels.some(
-          (name) => !db.labels.some((label) => label.name === name),
-        ))
-    )
+    if (input.labels?.some(name => !db.labels.some(label => label.name === name)))
       refuse(400, "VALIDATION", "Choose labels from this workspace.");
-    if (
-      input.checklist &&
-      new Set(input.checklist.map((item) => item.id)).size !==
-        input.checklist.length
-    )
-      refuse(400, "VALIDATION", "Checklist item IDs must be unique.");
-    const wasDone = isDoneColumn(existing.columnId);
-    const willBeDone = isDoneColumn(input.columnId ?? existing.columnId);
+    if (input.columnId !== undefined) updateCompletion(existing, input.columnId);
     Object.assign(existing, input);
-    if (!wasDone && willBeDone) existing.completedAt = new Date().toISOString();
-    else if (wasDone && !willBeDone) existing.completedAt = null;
     recordActivity(
       existing.id,
       "Updated " + Object.keys(input).join(", ") + ".",
@@ -306,14 +230,14 @@ export const taskHandlers = [
   }),
   endpoint("post", "/api/v1/tasks/{taskId}/archive", ({ params }) => {
     const existing = requireTask(String(params.taskId));
-    if (requireProject(existing.projectId).archived)
-      refuse(403, "FORBIDDEN", "Archived projects are read-only.");
+    requireWritableProject(existing.projectId);
     existing.archived = true;
     recordActivity(existing.id, "Archived the task.");
     return ok(existing);
   }),
   endpoint("delete", "/api/v1/tasks/{taskId}", ({ params }) => {
     const existing = requireTask(String(params.taskId));
+    requireWritableProject(existing.projectId);
     db.tasks.splice(db.tasks.indexOf(existing), 1);
     db.comments = db.comments.filter(
       (comment) => comment.taskId !== existing.id,
@@ -324,19 +248,9 @@ export const taskHandlers = [
     "post",
     "/api/v1/tasks/{taskId}/move",
     async ({ params, request }) => {
-      const existing = requireTask(String(params.taskId));
-      if (existing.archived) refuse(404, "NOT_FOUND", "Task is archived.");
-      const input = await body(
-        request,
-        z.object({
-          columnId: z.string(),
-          beforeId: z.string().nullable().optional(),
-          afterId: z.string().nullable().optional(),
-        }),
-      );
+      const existing = requireWritableTask(String(params.taskId));
+      const input = await body(request, taskMoveSchema);
       validateColumn(input.columnId, existing.projectId);
-      if (requireProject(existing.projectId).archived)
-        refuse(403, "FORBIDDEN", "Archived projects are read-only.");
       const siblings = db.tasks.filter(
         (task) => task.columnId === input.columnId && task.id !== existing.id,
       );
@@ -368,12 +282,9 @@ export const taskHandlers = [
         (previous && input.beforeId === null && position !== siblings.length)
       )
         refuse(400, "VALIDATION", "The destination changed. Try again.");
-      const wasDone = isDoneColumn(existing.columnId);
-      const willBeDone = isDoneColumn(input.columnId);
+      updateCompletion(existing, input.columnId);
       db.tasks.splice(db.tasks.indexOf(existing), 1);
       existing.columnId = input.columnId;
-      if (!wasDone && willBeDone) existing.completedAt = new Date().toISOString();
-      else if (wasDone && !willBeDone) existing.completedAt = null;
       recordActivity(
         existing.id,
         "Moved the task to " +

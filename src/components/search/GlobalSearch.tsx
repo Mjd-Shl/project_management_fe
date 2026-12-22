@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGlobalSearch } from "../../hooks/search/useGlobalSearch";
 import { useSearchHistory } from "../../hooks/search/useSearchHistory";
+import { SEARCH_QUERY_MAX_LENGTH } from "../../schemas/search/globalSearchSchema";
 import { taskDetailsPath } from "../../services/tasks/taskTable";
 import type { Choice, GlobalSearchProps } from "../../types/search";
 import { Button } from "../ui/Button";
@@ -18,7 +19,7 @@ export default function GlobalSearch({ workspaceId }: GlobalSearchProps) {
   const navigate = useNavigate();
   const search = useGlobalSearch(query.text, query.revision, open, workspaceId);
   const history = useSearchHistory(open, cycle, workspaceId);
-  const term = query.text.trim();
+  const { term } = search;
   const options: Choice[] = term
     ? [
         ...search.data.projects.map((value) => ({
@@ -162,7 +163,7 @@ export default function GlobalSearch({ workspaceId }: GlobalSearchProps) {
         aria-controls={`${id}-results`}
         aria-activedescendant={options.length ? optionId(active) : undefined}
         autoComplete="off"
-        maxLength={100}
+        maxLength={SEARCH_QUERY_MAX_LENGTH}
         placeholder="Search projects, tasks, or WEB-12"
         value={query.text}
         className="h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-body outline-none focus:border-primary focus:ring-2 focus:ring-gold/30"

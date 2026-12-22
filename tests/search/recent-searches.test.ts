@@ -21,6 +21,15 @@ it("keeps five recent unique searches in session storage, most recent first", ()
   ]);
   expect(localStorage.length).toBe(0);
 });
+it("trims before truncating saved queries and skips invalid stored entries", () => {
+  const maximum = "x".repeat(100);
+  expect(rememberSearch("one", "ali", `  ${maximum}y  `)).toEqual([maximum]);
+  sessionStorage.setItem(
+    "taskline:search:one:ali",
+    JSON.stringify([null, "  ", maximum + "y", maximum]),
+  );
+  expect(readRecentSearches("one", "ali")).toEqual([maximum]);
+});
 it("isolates searches between users and workspaces and clears only the selected history", () => {
   rememberSearch("one", "ali", "private query");
   rememberSearch("one", "maya", "different query");

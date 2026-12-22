@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "../../assets/icons";
 import { useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { boardToday, validBoardDate } from "../../apis/board/boardApi";
+import { boardToday } from "../../apis/board/boardApi";
+import { validBoardDate } from "../../schemas/tasks/taskSchema";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -13,23 +14,24 @@ import BoardLayout from "../../layout/BoardLayout";
 import {
   readTaskTableQuery,
   taskDetailsPath,
-  taskPriorities,
   taskStatus,
 } from "../../services/tasks/taskTable";
-import type { TaskRowProps, TaskSort } from "../../types/tasks";
+import { priorityOptions } from "../../services/tasks/taskPriority";
+import { taskFilterKeys } from "../../schemas/tasks/taskQuerySchema";
+import { TASK_DUE_FILTERS, TASK_SORT_FIELDS, type TaskDueFilter, type TaskRowProps, type TaskSort } from "../../types/tasks";
 
 import { useBoard } from "../../hooks/board/useBoard";
 import type { BoardColumn, BoardTask } from "../../types/board";
 
-const priorityOptions = taskPriorities.map((priority) => ({
-  value: priority,
-  label: `${priority[0]}${priority.slice(1).toLowerCase()}`,
-}));
+
+const dueLabels: Record<TaskDueFilter, string> = {
+  overdue: "Overdue",
+  "this-week": "This week",
+  "no-date": "No due date",
+};
 const dueOptions = [
   { value: "", label: "Any time" },
-  { value: "overdue", label: "Overdue" },
-  { value: "this-week", label: "This week" },
-  { value: "no-date", label: "No due date" },
+  ...TASK_DUE_FILTERS.map(value => ({ value, label: dueLabels[value] })),
 ];
 const sortLabels: Record<TaskSort, string> = {
   title: "Task",
@@ -148,19 +150,13 @@ export default function TaskTablePage() {
       ),
     [data?.tasks],
   );
-  const hasFilters = !!(
-    query.assignee ||
-    query.label ||
-    query.priority ||
-    query.due ||
-    query.q
-  );
+  const hasFilters = taskFilterKeys.some(key => query[key]);
 
   useEffect(() => {
     document.title = `${data?.project.name ?? "Project"} · Tasks · Taskline`;
   }, [data?.project.name]);
 
-  function updateParam(name: string, value: string, replace = false) {
+  function updateParam(name: (typeof taskFilterKeys)[number], value: string, replace = false) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(name, value);
     else next.delete(name);
@@ -169,9 +165,7 @@ export default function TaskTablePage() {
 
   function clearFilters() {
     const next = new URLSearchParams(searchParams);
-    ["assignee", "label", "priority", "due", "q"].forEach((key) =>
-      next.delete(key),
-    );
+    taskFilterKeys.forEach(key => next.delete(key));
     setSearchParams(next);
   }
 
@@ -320,7 +314,7 @@ export default function TaskTablePage() {
                 <table className="w-full min-w-[820px] border-collapse text-left text-sm">
                   <thead className="sticky top-0 z-10 bg-surface-2">
                     <tr className="border-b border-line">
-                      {(["title", "status", "assignee", "priority", "dueDate"] as const).map((sort) => (
+                      {TASK_SORT_FIELDS.map((sort) => (
                         <th
                           key={sort}
                           scope="col"

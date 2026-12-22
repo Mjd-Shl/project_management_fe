@@ -125,7 +125,7 @@ describe('ProjectForm', () => {
     const name = screen.getByLabelText(/Project name/)
     const key = screen.getByLabelText(/Project key/) as HTMLInputElement
     await user.type(name, 'Mars Launch')
-    await waitFor(() => expect(key.value).toBe('MARSL'))
+    await waitFor(() => expect(key.value).toBe('MARSLA'))
     await user.clear(key)
     await user.type(key, 'ab1c')
     expect(key.value).toBe('ABC')

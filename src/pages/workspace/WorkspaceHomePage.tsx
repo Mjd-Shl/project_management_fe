@@ -12,13 +12,14 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { fetchProjects, fetchWorkspaceMembers } from "../../apis/projects/projectsApi";
 import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
-import { boardToday, validBoardDate } from "../../apis/board/boardApi";
+import { boardToday } from "../../apis/board/boardApi";
+import { completedDate, validBoardDate } from "../../schemas/tasks/taskSchema";
 import { taskDetailsPath, taskStatus } from "../../services/tasks/taskTable";
 import {
   loadWorkspaceBudgetSummaries,
   loadWorkspaceDashboardTasks,
 } from "../../apis/workspaces/workspaceDashboardApi";
-import { formatMoney } from "../../services/expenses/expenseValidation";
+import { formatMoney } from "../../schemas/expenses/expenseValidation";
 import type { MyTasksProjectData } from "../../types/myTasks";
 
 
@@ -71,15 +72,6 @@ function useResource<T>(
     loading: enabled ? current.loading : !blockedError,
     retry: () => setAttempt((value) => value + 1),
   };
-}
-
-function completedDate(value: string | null) {
-  const date = value?.slice(0, 10);
-  return value &&
-    Number.isFinite(Date.parse(value)) &&
-    validBoardDate(date)
-    ? date
-    : null;
 }
 
 function dateOffset(date: string, days: number) {

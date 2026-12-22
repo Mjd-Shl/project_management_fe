@@ -1,5 +1,5 @@
 import type { BudgetProgressProps } from "../../types/expenses";
-import { formatMoney } from "../../services/expenses/expenseValidation";
+import { formatMoney } from "../../schemas/expenses/expenseValidation";
 
 export function BudgetProgress({
   budget,

@@ -1,19 +1,17 @@
-import { z } from "zod";
+import { loginSchema } from "../../../schemas/auth/authSchema";
+import type { Session } from "../../../types/auth";
+import { MOCK_ACCESS_TOKEN } from "../permissions";
 import { db } from "../db";
 import { body, endpoint, noContent, ok, refuse } from "../helpers";
-const credentials = z.object({ email: z.email(), password: z.string().min(1) });
-const session = () => ({
-  accessToken: "atlas-access-token",
-  user:
-    db.members.find((member) => member.id === db.session.userId) ??
-    db.members[0],
-});
+const currentUser = () =>
+  db.members.find((member) => member.id === db.session.userId) ?? db.members[0];
+const session = (): Session => ({ accessToken: MOCK_ACCESS_TOKEN, user: currentUser() });
 export const authHandlers = [
   endpoint(
     "post",
     "/api/v1/auth/login",
     async ({ request }) => {
-      await body(request, credentials);
+      await body(request, loginSchema);
       db.session.active = true;
       return ok(session());
     },
@@ -38,10 +36,5 @@ export const authHandlers = [
     },
     false,
   ),
-  endpoint("get", "/api/v1/me", () =>
-    ok(
-      db.members.find((member) => member.id === db.session.userId) ??
-        db.members[0],
-    ),
-  ),
+  endpoint("get", "/api/v1/me", () => ok(currentUser())),
 ];

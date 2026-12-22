@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moveBoardTask } from "../../apis/board/boardApi";
 import { loadMyTasks } from "../../apis/tasks/myTasksApi";
-import type { MyTasksProviderProps, Request, TaskChangeEventDetail, MyTasksContextValue, MyTasksState, MyTasksProjectData } from "../../types/myTasks";
+import type {
+  MyTasksContextValue,
+  MyTasksRequest,
+  MyTasksState,
+  MyTasksStates,
+  TaskChangeEvent,
+} from "../../types/myTasks";
+import type { ChildrenProps } from "../../types/ui";
 import { sortMyTasks } from "./myTasks";
 import {
   initialMyTasksState,
@@ -9,11 +16,11 @@ import {
 } from "./myTasksContext";
 import { notifyTaskDataChanged, TASKS_CHANGED_EVENT } from "./taskTable";
 
-export function MyTasksProvider({ children }: MyTasksProviderProps) {
-  const [states, setStates] = useState<Record<string, MyTasksState>>({});
+export function MyTasksProvider({ children }: ChildrenProps) {
+  const [states, setStates] = useState<MyTasksStates>({});
   const statesRef = useRef(states);
   const generations = useRef(new Map<string, number>());
-  const requests = useRef(new Map<string, Request>());
+  const requests = useRef(new Map<string, MyTasksRequest>());
   const mounted = useRef(false);
 
   const update = useCallback(
@@ -33,12 +40,8 @@ export function MyTasksProvider({ children }: MyTasksProviderProps) {
     [],
   );
 
-  const load = useCallback(
-    (
-      workspaceId: string,
-      force = false,
-      projectData?: MyTasksProjectData,
-    ) => {
+  const load = useCallback<MyTasksContextValue["load"]>(
+    (workspaceId, force = false, projectData) => {
       const current = statesRef.current[workspaceId];
       if (!force && current?.data) return Promise.resolve();
       const pending = requests.current.get(workspaceId);
@@ -91,8 +94,8 @@ export function MyTasksProvider({ children }: MyTasksProviderProps) {
     [update],
   );
 
-  const completeTask = useCallback(
-    async (workspaceId: string, taskId: string) => {
+  const completeTask = useCallback<MyTasksContextValue["completeTask"]>(
+    async (workspaceId, taskId) => {
       const current = statesRef.current[workspaceId];
       const item = current?.data?.tasks.find(
         (candidate) => candidate.task.id === taskId,
@@ -158,9 +161,7 @@ export function MyTasksProvider({ children }: MyTasksProviderProps) {
     mounted.current = true;
     const activeRequests = requests.current;
     const onTasksChanged = (event: Event) => {
-      const workspaceId = (
-        event as CustomEvent<TaskChangeEventDetail | undefined>
-      ).detail?.workspaceId;
+      const workspaceId = (event as TaskChangeEvent).detail?.workspaceId;
       const workspaceIds = workspaceId
         ? [workspaceId]
         : Object.keys(statesRef.current);

@@ -5,7 +5,7 @@ import {
   expenseFormSchema,
   formatMoney,
   readExpenseFilters,
-} from "../../src/services/expenses/expenseValidation";
+} from "../../src/schemas/expenses/expenseValidation";
 
 describe("expense amounts and filters", () => {
   it.each([

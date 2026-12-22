@@ -3,10 +3,11 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useWorkspaces } from "../../hooks/workspaces/useWorkspaces";
-import type { FullPageErrorProps, FullPageProps } from "../../types/workspaces";
+import type { FullPageErrorProps } from "../../types/workspaces";
+import type { ChildrenProps } from "../../types/ui";
 import WorkspaceHomePage from "./WorkspaceHomePage";
 
-function FullPage({ children }: FullPageProps) {
+function FullPage({ children }: ChildrenProps) {
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas p-4">
       {children}

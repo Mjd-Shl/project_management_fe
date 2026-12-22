@@ -25,12 +25,10 @@ import {
   useParams,
 } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  columnSchema,
-  dueState,
-  taskTitleSchema,
-  validBoardDate,
-} from "../../apis/board/boardApi";
+import { dueState } from "../../apis/board/boardApi";
+import { validBoardDate } from "../../schemas/tasks/taskSchema";
+import { COLUMN_NAME_MAX_LENGTH, columnSchema } from "../../schemas/board/columnSchema";
+import { TASK_TITLE_MAX_LENGTH, taskTitleSchema } from "../../schemas/tasks/taskSchema";
 import { AvatarGroup } from "../../components/ui/AvatarGroup";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -44,7 +42,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { useBoard } from "../../hooks/board/useBoard";
 import { useBoardDrag } from "../../hooks/board/useBoardDrag";
 import BoardLayout from "../../layout/BoardLayout";
-import type { BoardColumn, ColumnDialogProps, ColumnFormValues, ColumnProps, DeleteColumnDialogProps, QuickTaskFormValues, ColumnNameValues, TaskCardContentProps, TaskCardProps } from "../../types/board";
+import type { BoardColumn, ColumnEditTarget, ColumnDialogProps, ColumnFormValues, ColumnProps, DeleteColumnDialogProps, QuickTaskFormValues, TaskCardContentProps, TaskCardProps } from "../../types/board";
 
 const message = (error: unknown) =>
   error instanceof Error
@@ -63,7 +61,7 @@ const fieldKey = (id: string) =>
 export default function BoardPage() {
   const { projectId = "" } = useParams();
   const board = useBoard(projectId);
-  const [editing, setEditing] = useState<BoardColumn | "new" | null>(null);
+  const [editing, setEditing] = useState<ColumnEditTarget | null>(null);
   const [dialogProject, setDialogProject] = useState("");
   const [deleting, setDeleting] = useState<BoardColumn | null>(null);
   const [destination, setDestination] = useState("");
@@ -82,12 +80,12 @@ export default function BoardPage() {
   useEffect(() => {
     document.title = `${data?.project.name ?? "Project"} · Board · Taskline`;
   }, [data?.project.name]);
-  function editColumn(column: BoardColumn | "new") {
+  function editColumn(column: ColumnEditTarget) {
     setDialogProject(projectId);
     columnForm.reset({ name: column === "new" ? "" : column.name });
     setEditing(column);
   }
-  async function saveColumn(values: ColumnNameValues) {
+  async function saveColumn(values: ColumnFormValues) {
     try {
       await board.changeColumn(editing === "new" ? null : editing, values.name);
       setEditing(null);
@@ -628,7 +626,7 @@ function Column({
             aria-label={`Add a task to ${column.name}`}
             placeholder="Add a task… (Enter)"
             className="h-8! bg-transparent! text-sm"
-            maxLength={250}
+            maxLength={TASK_TITLE_MAX_LENGTH}
             disabled={board.columnBusy}
             {...quick.register(fieldKey(column.id), {
               validate: (value) => {
@@ -688,7 +686,7 @@ function ColumnDialog({
         <Input
           autoFocus
           label="Column name"
-          maxLength={60}
+          maxLength={COLUMN_NAME_MAX_LENGTH}
           disabled={board.columnBusy}
           {...columnForm.register("name")}
           error={columnForm.formState.errors.name?.message}

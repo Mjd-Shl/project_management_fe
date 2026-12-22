@@ -1,8 +1,6 @@
 import { createContext } from 'react'
-import type { Project } from '../types/api/apiTypes'
+import type { UpdateNavigationProjects } from '../types/projects'
 
 export const AppShellContext = createContext(false)
 
-export const AppShellProjectsContext = createContext<
-  ((workspaceId: string, projects: Project[]) => void) | null
->(null)
+export const AppShellProjectsContext = createContext<UpdateNavigationProjects | null>(null)

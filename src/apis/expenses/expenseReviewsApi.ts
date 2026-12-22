@@ -1,5 +1,5 @@
 import { api } from "..";
-import { expenseFilterSchema, expenseRejectSchema } from "../../services/expenses/expenseValidation";
+import { expenseCsvMimeSchema, expenseFilterSchema, expenseRejectSchema } from "../../schemas/expenses/expenseValidation";
 import type { ExpenseFilters } from "../../types/expenses";
 
 export const approveExpense = (expenseId: string) =>
@@ -26,7 +26,7 @@ export async function exportExpensesCsv(
       signal,
     },
   );
-  if (!/^text\/csv(?:;|$)/i.test(blob.type))
+  if (!expenseCsvMimeSchema.safeParse(blob.type).success)
     throw new Error(
       "The server did not return a CSV file. Try exporting again.",
     );

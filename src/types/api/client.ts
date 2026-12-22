@@ -1,6 +1,11 @@
+import type { Session } from "../auth";
 import type { components, paths } from "./schema";
 
-export type ErrorPayload = Omit<components["schemas"]["ApiError"]["error"], "fields"> & {
+export type ApiErrorResponse = components["schemas"]["ApiError"];
+export type ApiErrorFields = NonNullable<ApiErrorResponse["error"]["fields"]>;
+export type UploadProgressCallback = (loaded: number, total: number) => void;
+
+export type ErrorPayload = Omit<ApiErrorResponse["error"], "fields"> & {
   fields?: Record<string, string | string[]>;
 };
 
@@ -29,7 +34,7 @@ export type Options<O> = PathParams<O> &
   ([Body<O>] extends [never] ? { body?: never } : { body: Body<O> }) & {
     query?: Query<O>;
     signal?: AbortSignal;
-    onUploadProgress?: (loaded: number, total: number) => void;
+    onUploadProgress?: UploadProgressCallback;
   } & (Result<O> extends Blob
     ? { responseType: "blob" }
     : { responseType?: never });
@@ -55,5 +60,5 @@ export type ApiClientConfig = {
 };
 
 export type SessionResponse = {
-  data: components["schemas"]["Session"];
+  data: Session;
 };

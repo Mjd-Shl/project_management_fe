@@ -1,4 +1,6 @@
-import type { Project, WorkspaceDashboardTask, WorkspaceBudgetSummary } from "../../types/workspaces";
+import { budgetSchema } from "../../schemas/expenses/budgetSchema";
+import type { Project } from "../../types/api/apiTypes";
+import type { WorkspaceDashboardTask, WorkspaceBudgetSummary } from "../../types/workspaces";
 import { ApiError } from "../client";
 import { api } from "..";
 import { loadBoardColumns, loadBoardTasks } from "../board/boardApi";
@@ -57,11 +59,7 @@ export async function loadWorkspaceBudgetSummaries(
   );
   return Promise.all(
     configuredBudgets.map(async ({ project, budget }) => {
-      if (
-        !Number.isSafeInteger(budget.amount) ||
-        budget.amount < 0 ||
-        !/^[A-Z]{3}$/.test(budget.currency)
-      )
+      if (!budgetSchema.safeParse(budget).success)
         throw new Error(`The budget for ${project.name} is invalid.`);
       const expenses = await listExpenses(
         project.id,

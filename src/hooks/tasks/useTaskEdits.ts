@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../apis/client";
 import { patchTask } from "../../apis/tasks/taskDetailApi";
-import type { TaskPatch, TaskBoard, TaskEditsState } from "../../types/tasks";
+import type { TaskPatch, TaskEditField, TaskEditsState } from "../../types/tasks";
 
 import { taskChangeAffectsMyTasks } from "../../services/tasks/myTasks";
 import { notifyTaskDataChanged } from "../../services/tasks/taskTable";
-import type { BoardTask } from "../../types/board";
+import type { BoardState, BoardTask, BoardTaskChanges } from "../../types/board";
 import { useMyTasks } from "./useMyTasks";
 
-export function useTaskEdits(board: TaskBoard, task: BoardTask) {
+export function useTaskEdits(board: BoardState, task: BoardTask) {
   const myTasks = useMyTasks(board.data?.workspace.id);
   const [state, setState] = useState<TaskEditsState>({ saving: {}, errors: {}, saved: {}, drafts: {} });
-  const pending = useRef(new Set<string>()),
+  const pending = useRef(new Set<TaskEditField>()),
     mounted = useRef(true),
-    attempts = useRef(new Map<string, () => Promise<boolean>>());
+    attempts = useRef(new Map<TaskEditField, () => Promise<boolean>>());
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -21,9 +21,9 @@ export function useTaskEdits(board: TaskBoard, task: BoardTask) {
     };
   }, []);
   async function save(
-    field: string,
+    field: TaskEditField,
     patch: TaskPatch,
-    operation?: () => Promise<Partial<BoardTask>>,
+    operation?: () => Promise<BoardTaskChanges>,
   ) {
     if (!board.data?.canEdit || pending.current.has(field)) return false;
     const finish = board.beginDetailSave(task.id, field);
@@ -38,7 +38,7 @@ export function useTaskEdits(board: TaskBoard, task: BoardTask) {
         drafts: { ...value.drafts, ...patch },
       }));
     try {
-      let savedChanges: Partial<BoardTask>;
+      let savedChanges: BoardTaskChanges;
       if (operation) {
         const changed = await operation();
         savedChanges = { ...patch, ...changed };
@@ -47,7 +47,7 @@ export function useTaskEdits(board: TaskBoard, task: BoardTask) {
         const saved = await patchTask(task.id, patch, board.data.project.key);
         const changed = Object.fromEntries(
           Object.keys(patch).map((key) => [key, saved[key as keyof BoardTask]]),
-        ) as Partial<BoardTask>;
+        ) as BoardTaskChanges;
         if (patch.assigneeIds) changed.assigneeId = saved.assigneeId;
         savedChanges = changed;
         board.applyTaskChange(task.id, changed);
@@ -113,7 +113,7 @@ export function useTaskEdits(board: TaskBoard, task: BoardTask) {
     },
     displayed,
     save,
-    retry: (field: string) => attempts.current.get(field)?.(),
+    retry: (field: TaskEditField) => attempts.current.get(field)?.(),
     isBusy: () => pending.current.size > 0 || board.hasDetailSaves(task.id),
   };
 }

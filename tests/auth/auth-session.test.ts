@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node'
 import { authHandlers } from '../../src/apis/mocks/resources/auth'
 import { pendingAuthHandlers } from '../helpers/authHandlers'
 import { db, resetDb } from '../../src/apis/mocks/db'
+import type { PublicAuthPayloads } from '../../src/types/auth'
 
 const server = setupServer(...pendingAuthHandlers, ...authHandlers)
 let auth: typeof import('../../src/services/auth/authSession')
@@ -12,6 +13,11 @@ let requests: Request[]
 let fetchInits: RequestInit[]
 const storageWrite = vi.fn()
 const base = 'http://localhost/api/v1/auth'
+const publicAuthBodies: PublicAuthPayloads = {
+  register: { name: 'Maya', email: 'user@example.com', password: 'Test123!' },
+  'forgot-password': { email: 'user@example.com' },
+  'reset-password': { token: 'mock-reset-token', password: 'Test123!' },
+}
 const returnedSession = { data: { accessToken: 'replacement-token', user: { id: 'maya', name: 'Maya', avatarUrl: null } } }
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done }); return { promise, resolve } }
 
@@ -188,16 +194,16 @@ describe('auth service with mock backend', () => {
   it.each(['register', 'forgot-password', 'reset-password'] as const)('checklist: %s handles all requested failure statuses without authentication', async action => {
     for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 503]) {
       server.use(http.post(`${base}/${action}`, () => HttpResponse.json({ error: { code: 'QA_FAILURE', message: 'Try again.' } }, { status })))
-      await expect(auth.publicAuthRequest(action, {})).rejects.toMatchObject({ status })
+      await expect(auth.publicAuthRequest(action, publicAuthBodies[action])).rejects.toMatchObject({ status })
       expect(auth.getSessionSnapshot().user).toBeNull()
     }
     expect(requests).toHaveLength(9)
   })
   it.each(['register', 'forgot-password', 'reset-password'] as const)('checklist: %s handles interrupted transport and invalid JSON', async action => {
     server.use(http.post(`${base}/${action}`, () => new HttpResponse('{broken', { status: 200 })))
-    await expect(auth.publicAuthRequest(action, {})).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    await expect(auth.publicAuthRequest(action, publicAuthBodies[action])).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('Timed out', 'TimeoutError')))
-    await expect(auth.publicAuthRequest(action, {})).rejects.toMatchObject({ name: 'TimeoutError' })
+    await expect(auth.publicAuthRequest(action, publicAuthBodies[action])).rejects.toMatchObject({ name: 'TimeoutError' })
     expect(auth.getSessionSnapshot().user).toBeNull()
   })
   it('checklist: login network failure does not authenticate', async () => {
@@ -216,10 +222,10 @@ describe('auth service with mock backend', () => {
   })
   it.each(['register', 'forgot-password', 'reset-password'] as const)('checklist: %s network rejection is retryable', async action => {
     server.use(http.post(`${base}/${action}`, () => HttpResponse.error()))
-    await expect(auth.publicAuthRequest(action, {})).rejects.toThrow()
+    await expect(auth.publicAuthRequest(action, publicAuthBodies[action])).rejects.toThrow()
     expect(auth.getSessionSnapshot().user).toBeNull()
     server.use(http.post(`${base}/${action}`, () => new HttpResponse(null, { status: 204 })))
-    await expect(auth.publicAuthRequest(action, {})).resolves.toBeUndefined()
+    await expect(auth.publicAuthRequest(action, publicAuthBodies[action])).resolves.toBeUndefined()
   })
   it.each([{}, { data: {} }, { data: { accessToken: '', user: { id: 'x' } } }, { data: { accessToken: 123 } }])('checklist: malformed startup refresh produces a retryable error: %j', async payload => {
     server.use(http.post(`${base}/refresh`, () => HttpResponse.json(payload)))

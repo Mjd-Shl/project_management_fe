@@ -32,8 +32,8 @@ export default function SignupPage() {
     } catch (error) {
       if (error instanceof ApiError && (error.status === 409 || ['EMAIL_TAKEN', 'EMAIL_EXISTS', 'EMAIL_ALREADY_EXISTS'].includes(error.code))) {
         const fields = { ...error.fields, email: [authFieldMessage(error.fields?.email) ?? error.message] }
-        applyAuthError(new ApiError(error.status, { code: error.code, message: error.message, fields }), setError, ['name', 'email', 'password'])
-      } else applyAuthError(error, setError, ['name', 'email', 'password'])
+        applyAuthError(new ApiError(error.status, { code: error.code, message: error.message, fields }), setError, signupSchema.keyof().options)
+      } else applyAuthError(error, setError, signupSchema.keyof().options)
     }
   })
 

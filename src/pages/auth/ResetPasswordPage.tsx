@@ -8,7 +8,7 @@ import { Input } from '../../components/ui/Input'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
 import { ApiError } from '../../apis/client'
-import { passwordRules, resetPasswordSchema } from '../../schemas/auth/authSchema'
+import { passwordRules, passwordsMatch, resetPasswordSchema, resetTokenSchema } from '../../schemas/auth/authSchema'
 import type { ResetPasswordValues } from '../../types/auth'
 import { publicAuthRequest } from '../../services/auth/authSession'
 import { applyAuthError } from '../../services/auth/authErrors'
@@ -17,7 +17,7 @@ import { useAuthPage } from '../../hooks/auth/useAuthPage'
 export default function ResetPasswordPage() {
   const { headingRef } = useAuthPage('Choose a new password')
   const [params] = useSearchParams()
-  const token = params.get('token')?.trim() ?? ''
+  const token = resetTokenSchema.safeParse(params.get('token')).data ?? ''
   const [expired, setExpired] = useState(false)
   const [complete, setComplete] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -26,13 +26,14 @@ export default function ResetPasswordPage() {
     resolver: zodResolver(resetPasswordSchema), defaultValues: { password: '', confirmPassword: '' },
   })
   const [password, confirmation] = useWatch({ control, name: ['password', 'confirmPassword'] })
+  const confirmationMatches = Boolean(confirmation) && passwordsMatch(password, confirmation)
   const submit = handleSubmit(async values => {
     try {
       await publicAuthRequest('reset-password', { token, password: values.password })
       setComplete(true)
     } catch (error) {
       if (error instanceof ApiError && /TOKEN|EXPIRED|USED|INVALID_LINK/.test(error.code)) setExpired(true)
-      else applyAuthError(error, setError, ['password', 'confirmPassword'])
+      else applyAuthError(error, setError, resetPasswordSchema.keyof().options)
     }
   })
 
@@ -56,7 +57,7 @@ export default function ResetPasswordPage() {
             </div>
             <ul id="reset-rules" className="m-0 flex list-none flex-col gap-1 p-0 text-cap">
               {passwordRules.map(rule => <li key={rule.message} className={`flex items-center gap-1 ${rule.test(password) ? 'text-positive' : 'text-ink-3'}`}><CheckCircle2 size={14} aria-hidden="true" /><span className="sr-only">{rule.test(password) ? 'Met: ' : 'Required: '}</span>{rule.message}</li>)}
-              <li className={`flex items-center gap-1 ${confirmation && password === confirmation ? 'text-positive' : 'text-ink-3'}`}><CheckCircle2 size={14} aria-hidden="true" /><span className="sr-only">{confirmation && password === confirmation ? 'Met: ' : 'Required: '}</span>Passwords match</li>
+              <li className={`flex items-center gap-1 ${confirmationMatches ? 'text-positive' : 'text-ink-3'}`}><CheckCircle2 size={14} aria-hidden="true" /><span className="sr-only">{confirmationMatches ? 'Met: ' : 'Required: '}</span>Passwords match</li>
             </ul>
             {errors.root && <p role="alert" className="m-0 rounded-control bg-negative-soft p-3 text-sm text-negative">{errors.root.message}</p>}
             <Button type="submit" size="lg" loading={isSubmitting} className="w-full">Set new password</Button>

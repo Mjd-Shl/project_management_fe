@@ -1,6 +1,5 @@
-import type { components } from "./api/schema";
+import type { Project, Workspace, WorkspaceMember } from "./api/apiTypes";
 import type { BoardTask } from "./board";
-import type { ReactNode } from "react";
 
 export type TaskRowProps = {
   item: MyTask;
@@ -15,8 +14,6 @@ export type TaskGroupProps = {
   onComplete: (taskId: string) => void;
 };
 
-export type Project = components["schemas"]["Project"];
-
 export type MyTask = {
   task: BoardTask;
   project: Project;
@@ -25,8 +22,8 @@ export type MyTask = {
 };
 
 export type MyTasksData = {
-  user: components["schemas"]["Member"];
-  workspace: components["schemas"]["Workspace"];
+  user: WorkspaceMember;
+  workspace: Workspace;
   projects: Project[];
   tasks: MyTask[];
 };
@@ -46,17 +43,18 @@ export type MyTasksState = {
   pendingTaskIds: Set<string>;
 };
 
+export type MyTasksStates = Record<string, MyTasksState>;
+
 export type MyTasksContextValue = {
-  states: Record<string, MyTasksState>;
+  states: MyTasksStates;
   load: (workspaceId: string, force?: boolean, projectData?: MyTasksProjectData) => Promise<void>;
   completeTask: (workspaceId: string, taskId: string) => Promise<void>;
 };
 
-export type Request = {
+export type MyTasksRequest = {
   controller: AbortController;
   promise: Promise<void>;
 };
 
-export type MyTasksProviderProps = { children: ReactNode };
-
 export type TaskChangeEventDetail = { workspaceId?: string };
+export type TaskChangeEvent = CustomEvent<TaskChangeEventDetail | undefined>;

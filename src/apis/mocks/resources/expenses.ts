@@ -1,11 +1,13 @@
+import type { Expense, ExpensePermissions, ExpenseReviewStatus, ExpenseStatus, Receipt } from "../../../types/expenses";
+import { canReviewExpenses } from "../permissions";
 import { HttpResponse } from "msw";
-import { z } from "zod";
+import { totalCentsSchema } from "../../../schemas/expenses/budgetSchema";
 import { readReceipt } from "../../../services/expenses/expenseReceipts";
 import {
-  expenseCategories,
+  expenseInputSchema,
   expenseRejectSchema,
   readExpenseFilters,
-} from "../../../services/expenses/expenseValidation";
+} from "../../../schemas/expenses/expenseValidation";
 import { db } from "../db";
 import { expenseCsv } from "../expenseCsv";
 import {
@@ -16,32 +18,24 @@ import {
   paginate,
   refuse,
   requireProject,
+  requireWritableProject,
+  uploadedFile,
 } from "../helpers";
-const expenseInput = z
-  .object({
-    note: z.string().trim().min(1).max(2000),
-    amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-    spentOn: z.iso.date(),
-    category: z.enum(expenseCategories).default("OTHER"),
-  })
-  .strict();
 function expense(id: string) {
   return (
     db.expenses.find((item) => item.id === id) ??
     refuse(404, "NOT_FOUND", "Expense not found.")
   );
 }
-function writable(projectId: string) {
-  if (requireProject(projectId).archived)
-    refuse(403, "FORBIDDEN", "Archived projects are read-only.");
+function requirePending(item: Expense, message: string) {
+  if (item.status !== "PENDING") refuse(409, "CONFLICT", message);
 }
 function editable(id: string) {
   const item = expense(id);
-  writable(item.projectId);
+  requireWritableProject(item.projectId);
   if (item.createdById !== db.session.userId)
     refuse(403, "FORBIDDEN", "You can only change expenses you logged.");
-  if (item.status !== "PENDING")
-    refuse(409, "CONFLICT", "Only pending expenses can be changed.");
+  requirePending(item, "Only pending expenses can be changed.");
   return item;
 }
 function validateTotal(
@@ -59,15 +53,15 @@ function validateTotal(
       )
       .reduce((sum, item) => sum + BigInt(item.amountCents), 0n) +
     BigInt(amountCents);
-  if (total > BigInt(Number.MAX_SAFE_INTEGER))
+  if (!totalCentsSchema.safeParse(Number(total)).success)
     refuse(
       400,
       "VALIDATION",
       "The expense would exceed the supported project total.",
     );
 }
-function reviewPermissions(projectId: string) {
-  const reviewer = ["Owner", "Admin"].includes(db.session.role);
+function reviewPermissions(projectId: string): ExpensePermissions {
+  const reviewer = canReviewExpenses(db.session.role);
   return {
     canReview: reviewer && !requireProject(projectId).archived,
     canExport: reviewer,
@@ -93,17 +87,12 @@ function selectedExpenses(projectId: string, request: Request) {
       (a, b) => b.spentOn.localeCompare(a.spentOn) || a.id.localeCompare(b.id),
     );
 }
-function review(id: string, status: "APPROVED" | "REJECTED", reason?: string) {
-  if (!["Owner", "Admin"].includes(db.session.role))
+function review(id: string, status: ExpenseReviewStatus, reason?: string) {
+  if (!canReviewExpenses(db.session.role))
     refuse(403, "FORBIDDEN", "Only owners and admins can review expenses.");
   const item = expense(id);
-  writable(item.projectId);
-  if (item.status !== "PENDING")
-    refuse(
-      409,
-      "CONFLICT",
-      "This expense has already been reviewed. Refresh the list.",
-    );
+  requireWritableProject(item.projectId);
+  requirePending(item, "This expense has already been reviewed. Refresh the list.");
   item.status = status;
   item.rejectReason = reason ?? null;
   if (status === "APPROVED") db.expenseApprovers[item.id] = db.session.userId;
@@ -147,21 +136,7 @@ export const expenseHandlers = [
     async ({ params, request }) => {
       const id = String(params.expenseId);
       editable(id);
-      let data: FormData;
-      try {
-        data = await request.formData();
-      } catch {
-        refuse(400, "VALIDATION", "Send the receipt as multipart form data.");
-      }
-      const file = data.get("file");
-      if (
-        !file ||
-        typeof file === "string" ||
-        typeof file.arrayBuffer !== "function"
-      )
-        refuse(400, "VALIDATION", "Choose one receipt file.");
-      if (data.getAll("file").length !== 1)
-        refuse(400, "VALIDATION", "Upload one receipt file at a time.");
+      const file = await uploadedFile(request, "receipt");
       try {
         await readReceipt(file);
       } catch (error) {
@@ -176,7 +151,7 @@ export const expenseHandlers = [
       db.receiptFiles.set(id, { bytes, mimeType: file.type });
       item.receipt = {
         name: file.name,
-        mimeType: file.type as NonNullable<typeof item.receipt>["mimeType"],
+        mimeType: file.type as Receipt["mimeType"],
         size: file.size,
       };
       return ok(item.receipt);
@@ -204,7 +179,7 @@ export const expenseHandlers = [
       const all = db.expenses.filter((item) => item.projectId === projectId);
       const filtered = selectedExpenses(projectId, request);
       const result = paginate(request, filtered);
-      const total = (status: string) =>
+      const total = (status: ExpenseStatus) =>
         all
           .filter((item) => item.status === status)
           .reduce((sum, item) => sum + item.amountCents, 0);
@@ -222,9 +197,8 @@ export const expenseHandlers = [
     "post",
     "/api/v1/projects/{projectId}/expenses",
     async ({ params, request }) => {
-      const project = requireProject(String(params.projectId));
-      writable(project.id);
-      const input = await body(request, expenseInput);
+      const project = requireWritableProject(String(params.projectId));
+      const input = await body(request, expenseInputSchema);
       const budget = db.budgets.find((item) => item.projectId === project.id);
       if (!budget)
         refuse(
@@ -251,7 +225,7 @@ export const expenseHandlers = [
     "/api/v1/expenses/{expenseId}",
     async ({ params, request }) => {
       const item = editable(String(params.expenseId));
-      const input = await body(request, expenseInput);
+      const input = await body(request, expenseInputSchema);
       validateTotal(item.projectId, input.amountCents, item.id);
       Object.assign(item, {
         ...input,

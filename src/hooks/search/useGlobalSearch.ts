@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { searchWorkspace } from "../../apis/search/globalSearchApi";
+import { normalizeSearchQuery } from "../../schemas/search/globalSearchSchema";
 import type { SearchResults } from "../../types/search";
 
 const empty: SearchResults = { projects: [], tasks: [] };
@@ -13,7 +14,7 @@ export function useGlobalSearch(
   const key = JSON.stringify([query, revision, retry, open, workspaceId]);
   const latest = useRef(0);
   const [state, setState] = useState({ key: "", data: empty, error: "" });
-  const term = query.trim();
+  const term = normalizeSearchQuery(query);
   useEffect(() => {
     const version = ++latest.current;
     if (!open || !term) return;
@@ -43,6 +44,7 @@ export function useGlobalSearch(
   }, [key, open, term, workspaceId]);
   return {
     key,
+    term,
     data: open && !!term && state.key === key ? state.data : empty,
     error: open && !!term && state.key === key ? state.error : "",
     searching: open && !!term && state.key !== key,

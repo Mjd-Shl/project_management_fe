@@ -1,3 +1,8 @@
+import {
+  WORKSPACE_NAME_MAX_LENGTH,
+  matchesWorkspaceName,
+  workspaceNameSchema,
+} from "../../schemas/workspaces/workspaceSchema";
 import { Compass, FolderKanban, Settings as SettingsIcon, TriangleAlert } from "../../assets/icons";
 import type { FormEvent } from "react";
 import { useContext, useState } from "react";
@@ -73,15 +78,15 @@ function NameSection({ workspace, onRenamed }: NameSectionProps) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setError("Give your workspace a name.");
+    const parsedName = workspaceNameSchema.safeParse(name);
+    if (!parsedName.success) {
+      setError(parsedName.error.issues[0].message);
       return;
     }
     setSaving(true);
     setError("");
     try {
-      const renamed = await renameWorkspace(workspace.id, trimmed);
+      const renamed = await renameWorkspace(workspace.id, parsedName.data);
       await onRenamed();
       setName(renamed.name);
       toast.success("Workspace renamed.");
@@ -106,13 +111,13 @@ function NameSection({ workspace, onRenamed }: NameSectionProps) {
             value={name}
             onChange={(event) => setName(event.target.value)}
             error={error}
-            maxLength={80}
+            maxLength={WORKSPACE_NAME_MAX_LENGTH}
           />
           <Button
             type="submit"
             className="self-start"
             loading={saving}
-            disabled={name.trim() === workspace.name}
+            disabled={matchesWorkspaceName(name, workspace.name)}
           >
             Save name
           </Button>
@@ -136,7 +141,7 @@ function DangerSection({ workspace }: DangerSectionProps) {
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
-  const confirmed = confirmation.trim() === workspace.name;
+  const confirmed = matchesWorkspaceName(confirmation, workspace.name);
 
   function close(next: boolean) {
     if (deleting) return;

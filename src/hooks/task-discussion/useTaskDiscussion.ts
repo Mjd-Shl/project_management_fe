@@ -7,12 +7,13 @@ import {
   loadTaskDiscussion,
   uploadTaskAttachment,
 } from "../../apis/task-discussion/taskDiscussionApi";
-import type { TaskComment, UploadProgressPatch, State } from "../../types/taskDiscussion";
+import type {
+  TaskComment,
+  TaskDiscussionState,
+  UploadProgressPatch,
+} from "../../types/taskDiscussion";
 
-import { validateAttachment } from "../../services/task-discussion/taskAttachments";
-import { commentSchema } from "../../services/task-discussion/taskMentions";
-
-const initial: State = {
+const initial: TaskDiscussionState = {
   comments: [],
   attachments: [],
   activity: [],
@@ -24,14 +25,15 @@ const initial: State = {
   uploads: [],
 };
 export function useTaskDiscussion(taskId: string) {
-  const [state, setState] = useState<State>(initial),
+  const [state, setState] = useState<TaskDiscussionState>(initial),
     owner = useRef(""),
     version = useRef(0),
     revision = useRef(0),
     locks = useRef(new Set<string>()),
     reload = useRef<() => void>(() => {}),
     uploadController = useRef<AbortController | null>(null);
-  const update = (change: (value: State) => State) => setState(change);
+  const update = (change: (value: TaskDiscussionState) => TaskDiscussionState) =>
+    setState(change);
   useEffect(() => {
     owner.current = taskId;
     const generation = ++version.current;
@@ -103,7 +105,6 @@ export function useTaskDiscussion(taskId: string) {
   async function change(id: string, body: string | null, userId: string) {
     if (owner.current !== taskId || locks.current.has(id) || !userId)
       return false;
-    if (body !== null) commentSchema.parse({ body });
     const generation = version.current;
     locks.current.add(id);
     revision.current++;
@@ -196,7 +197,6 @@ export function useTaskDiscussion(taskId: string) {
       for (let index = 0; index < files.length; index++) {
         if (controller.signal.aborted) break;
         try {
-          await validateAttachment(files[index]);
           changeUpload(index, { percent: 0 });
           const saved = await uploadTaskAttachment(
             taskId,

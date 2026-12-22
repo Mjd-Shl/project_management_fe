@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import {
-  readReceipt,
-  receiptLimit,
-  receiptSchema,
-} from "../../src/services/expenses/expenseReceipts";
+import { readReceipt } from "../../src/services/expenses/expenseReceipts";
+import { receiptLimit, receiptSchema } from "../../src/schemas/expenses/receiptSchema";
 const png = Uint8Array.from(
   atob(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQ0AAAAASUVORK5CYII=",

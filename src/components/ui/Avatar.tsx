@@ -1,12 +1,6 @@
 import { Avatar as AvatarPrimitive } from "radix-ui";
 import type { AvatarProps } from "../../types/ui";
 
-const sizes = {
-  sm: "size-6 text-[10px]",
-  md: "size-8 text-cap",
-  lg: "size-10 text-body",
-};
-
 export function Avatar({
   name,
   src,
@@ -28,7 +22,7 @@ export function Avatar({
         inline-flex shrink-0 items-center justify-center
         overflow-hidden rounded-full bg-ink-3
         font-semibold text-primary-ink
-        ${sizes[size]} ${className}
+        ui-avatar-${size} ${className}
       `}
     >
       {src && (

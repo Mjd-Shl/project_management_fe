@@ -1,4 +1,9 @@
-const limit = 5;
+import {
+  recentSearchesSchema,
+  RECENT_SEARCH_LIMIT,
+  savedSearchSchema,
+} from "../../schemas/search/globalSearchSchema";
+
 const key = (workspaceId: string, userId: string) =>
   `taskline:search:${encodeURIComponent(workspaceId)}:${encodeURIComponent(userId)}`;
 
@@ -10,14 +15,7 @@ export function readRecentSearches(
     const value: unknown = JSON.parse(
       sessionStorage.getItem(key(workspaceId, userId)) ?? "[]",
     );
-    return Array.isArray(value)
-      ? value
-          .filter(
-            (item): item is string =>
-              typeof item === "string" && !!item.trim() && item.length <= 100,
-          )
-          .slice(0, limit)
-      : [];
+    return recentSearchesSchema.parse(value);
   } catch {
     return [];
   }
@@ -27,14 +25,15 @@ export function rememberSearch(
   userId: string,
   term: string,
 ): string[] {
-  const query = term.trim().slice(0, 100);
-  if (!query) return readRecentSearches(workspaceId, userId);
+  const parsed = savedSearchSchema.safeParse(term);
+  if (!parsed.success) return readRecentSearches(workspaceId, userId);
+  const query = parsed.data;
   const next = [
     query,
     ...readRecentSearches(workspaceId, userId).filter(
       (item) => item.toLocaleLowerCase() !== query.toLocaleLowerCase(),
     ),
-  ].slice(0, limit);
+  ].slice(0, RECENT_SEARCH_LIMIT);
   try {
     sessionStorage.setItem(key(workspaceId, userId), JSON.stringify(next));
   } catch {

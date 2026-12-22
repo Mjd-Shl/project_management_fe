@@ -1,5 +1,5 @@
-import { centsToInput } from "../../services/expenses/expenseValidation";
-import type { components } from "../../types/api/schema";
+import { centsToInput } from "../../schemas/expenses/expenseValidation";
+import type { Expense } from "../../types/expenses";
 import { db } from "./db";
 
 // Quote every cell and neutralize spreadsheet formulas in user-supplied text.
@@ -7,7 +7,7 @@ const cell = (value: string) => {
   const text = /^[\s]*[=+\-@]/.test(value) ? "'" + value : value;
   return '"' + text.replaceAll('"', '""') + '"';
 };
-export function expenseCsv(rows: components["schemas"]["Expense"][]) {
+export function expenseCsv(rows: Expense[]) {
   return (
     [
       [

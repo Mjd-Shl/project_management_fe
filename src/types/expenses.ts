@@ -1,19 +1,29 @@
-import type { receiptSchema } from "../services/expenses/expenseReceipts";
-import type { expenseFilterSchema } from "../services/expenses/expenseValidation";
+import type { receiptSchema } from "../schemas/expenses/receiptSchema";
+import type { expenseSummarySchema } from "../schemas/expenses/budgetSchema";
+import type { Budget, WorkspaceMember } from "./api/apiTypes";
+import type { expenseFilterSchema, expenseFormSchema } from "../schemas/expenses/expenseValidation";
 import type { components } from "./api/schema";
 import type { ProjectShellData } from "./board";
 import type { z } from "zod";
 
 export type Expense = components["schemas"]["Expense"];
 
+export type ExpenseEditTarget = Expense | "new" | null;
+export type ExpenseStatus = Expense["status"];
+export type ExpenseReviewStatus = Exclude<ExpenseStatus, "PENDING">;
+
 export type ExpenseInput = components["schemas"]["ExpenseInput"];
 
+export type ExpensePermissions = { canReview: boolean; canExport: boolean };
+export type ExpenseFormInput = z.input<typeof expenseFormSchema>;
+export type ExpenseFormValues = z.output<typeof expenseFormSchema>;
+
 export type ExpenseContext = ProjectShellData & {
-  user: components["schemas"]["Member"];
-  budget: components["schemas"]["Budget"] | null;
+  user: WorkspaceMember;
+  budget: Budget | null;
 };
 
-export type ExpenseSummary = { approved: number; pending: number };
+export type ExpenseSummary = z.infer<typeof expenseSummarySchema>;
 
 export type BudgetProgressProps = {
   budget: number;
@@ -32,8 +42,8 @@ export type ExpenseContextState = {
 export type ExpenseListState = {
   key: string;
   rows: Expense[];
-  permissions: { canReview: boolean; canExport: boolean };
-  summary: { approved: number; pending: number };
+  permissions: ExpensePermissions;
+  summary: ExpenseSummary;
   error: string;
   loading: boolean;
 };
@@ -47,7 +57,7 @@ export type ExpenseDeleteTarget = {
 
 export type BudgetSummaryProps = {
   data: ExpenseContext;
-  summary: { approved: number; pending: number };
+  summary: ExpenseSummary;
   loading: boolean;
   unavailable: boolean;
 };

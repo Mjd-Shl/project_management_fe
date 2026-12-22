@@ -1,9 +1,11 @@
 import type { WorkspaceRole } from "../../types/api/apiTypes";
 import type { WorkspaceAction } from "../../types/workspaces";
 
+const managementRoles = ['OWNER', 'ADMIN'] as const
+
 const allowed: Record<WorkspaceAction, readonly WorkspaceRole[]> = {
-  rename: ['OWNER', 'ADMIN'],
-  invite: ['OWNER', 'ADMIN'],
+  rename: managementRoles,
+  invite: managementRoles,
   delete: ['OWNER'],
 }
 

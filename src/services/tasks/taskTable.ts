@@ -1,42 +1,14 @@
 import type { BoardColumn } from "../../types/board";
-import type { TaskSort, TaskStatusDisplay, TaskTableQuery } from "../../types/tasks";
-import type { TaskPriority } from "../../types/ui";
+import type { TaskChangeEvent } from "../../types/myTasks";
+import type { TaskStatusDisplay, TaskTableQuery } from "../../types/tasks";
+import { taskQueryKeys, taskTableQuerySchema } from "../../schemas/tasks/taskQuerySchema";
 
 export const TASKS_CHANGED_EVENT = "tasks:changed";
 
-const sortFields: TaskSort[] = [
-  "title",
-  "status",
-  "assignee",
-  "priority",
-  "dueDate",
-];
-export const taskPriorities: TaskPriority[] = [
-  "LOWEST",
-  "LOW",
-  "MEDIUM",
-  "HIGH",
-  "HIGHEST",
-];
-
 export function readTaskTableQuery(params: URLSearchParams): TaskTableQuery {
-  const sort = params.get("sort");
-  const order = params.get("order");
-  const due = params.get("due");
-  const priority = params.get("priority");
-  return {
-    assignee: params.get("assignee") ?? "",
-    label: params.get("label") ?? "",
-    priority:
-      priority && taskPriorities.includes(priority as TaskPriority)
-        ? (priority as TaskPriority)
-        : "",
-    due:
-      due === "overdue" || due === "this-week" || due === "no-date" ? due : "",
-    q: params.get("q") ?? "",
-    sort: sort && sortFields.includes(sort as TaskSort) ? (sort as TaskSort) : "title",
-    order: order === "desc" ? "desc" : "asc",
-  };
+  return taskTableQuerySchema.parse(
+    Object.fromEntries(taskQueryKeys.map(key => [key, params.get(key)])),
+  );
 }
 
 export function taskDetailsPath(projectId: string, reference: string) {
@@ -45,7 +17,7 @@ export function taskDetailsPath(projectId: string, reference: string) {
 
 export function notifyTaskDataChanged(workspaceId?: string) {
   window.dispatchEvent(
-    new CustomEvent(TASKS_CHANGED_EVENT, {
+    new CustomEvent<TaskChangeEvent["detail"]>(TASKS_CHANGED_EVENT, {
       detail: workspaceId ? { workspaceId } : undefined,
     }),
   );

@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from "../../assets/icons";
 import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { boardToday, validBoardDate } from "../../apis/board/boardApi";
+import { boardToday } from "../../apis/board/boardApi";
+import { validBoardDate } from "../../schemas/tasks/taskSchema";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -10,24 +11,12 @@ import { useBoard } from "../../hooks/board/useBoard";
 import BoardLayout from "../../layout/BoardLayout";
 import { readTaskTableQuery, taskDetailsPath } from "../../services/tasks/taskTable";
 import type { BoardTask, CalendarTaskProps } from "../../types/board";
+import { taskQueryKeys, validMonth } from "../../schemas/tasks/taskQuerySchema";
 
-const taskQueryParams = [
-  "assignee",
-  "label",
-  "priority",
-  "due",
-  "q",
-  "sort",
-  "order",
-] as const;
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function currentMonth() {
   return boardToday().slice(0, 7);
-}
-
-function validMonth(value: string | null): value is string {
-  return value !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }
 
 function shiftMonth(value: string, amount: number) {
@@ -92,7 +81,7 @@ export default function CalendarPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const taskParams = new URLSearchParams();
-  taskQueryParams.forEach((name) => {
+  taskQueryKeys.forEach((name) => {
     const value = searchParams.get(name);
     if (value !== null) taskParams.set(name, value);
   });

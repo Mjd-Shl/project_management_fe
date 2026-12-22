@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { api } from '../../apis'
 import { ApiError } from '../../apis/client'
-import type { Session, State, LogoutIntent } from '../../types/auth'
+import { accessTokenSchema, logoutIntentSchema, sessionSchema } from '../../schemas/auth/authSchema'
+import type {
+  AuthSessionState, LogoutIntent, PublicAuthAction, PublicAuthPayloads, PublicAuthResponses, Session,
+} from '../../types/auth'
 
-let state: State = { status: 'loading', user: null }
+let state: AuthSessionState = { status: 'loading', user: null }
 let restoring: Promise<void> | undefined
 let version = 0
 const listeners = new Set<() => void>()
@@ -13,8 +16,8 @@ let logoutRequest: Promise<void> | undefined
 
 function readLogoutIntent() {
   try {
-    const stored = localStorage.getItem(logoutIntentKey)
-    if (stored === 'pending' || stored === 'signed-out') logoutIntent = stored
+    const stored = logoutIntentSchema.safeParse(localStorage.getItem(logoutIntentKey))
+    if (stored.success) logoutIntent = stored.data
   } catch { /* Keep the in-memory intent if browser storage is unavailable. */ }
   return logoutIntent
 }
@@ -43,13 +46,13 @@ function completeServerLogout() {
 async function finishPendingLogout() {
   if (readLogoutIntent() === 'pending') await completeServerLogout()
 }
-function publish(next: State) { state = next; listeners.forEach(listener => listener()) }
+function publish(next: AuthSessionState) { state = next; listeners.forEach(listener => listener()) }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export const getSessionSnapshot = () => state
 export const useSession = () => useSyncExternalStore(subscribe, getSessionSnapshot)
 
 function acceptSession(session: Session, updateToken = true) {
-  if (typeof session?.accessToken !== 'string' || !session.accessToken || typeof session.user?.id !== 'string' || !session.user.id) throw new Error('The server returned an invalid session.')
+  if (!sessionSchema.safeParse(session).success) throw new Error('The server returned an invalid session.')
   version++
   if (updateToken) api.setAccessToken(session.accessToken)
   publish({ status: 'authenticated', user: session.user })
@@ -62,7 +65,7 @@ function onSignOut() {
 function onOnline() { void finishPendingLogout().catch(() => { /* Retry on the next online event or explicit login. */ }) }
 function onStorage(event: StorageEvent) {
   if (event.key !== logoutIntentKey && event.key !== null) return
-  logoutIntent = event.newValue === 'pending' || event.newValue === 'signed-out' ? event.newValue : undefined
+  logoutIntent = logoutIntentSchema.safeParse(event.newValue).data
   if (logoutIntent) { version++; clearLocalSession() }
 }
 window.addEventListener('auth:signout', onSignOut)
@@ -85,8 +88,9 @@ export function restoreSession() {
     publish({ status: 'loading', user: null })
     restoring = api.request('/api/v1/auth/refresh', 'post', {}).then(async result => {
       if (version !== pendingVersion) return
-      const accessToken = result?.data?.accessToken
-      if (typeof accessToken !== 'string' || !accessToken) throw new Error('The server returned an invalid session.')
+      const token = accessTokenSchema.safeParse(result?.data?.accessToken)
+      if (!token.success) throw new Error('The server returned an invalid session.')
+      const accessToken = token.data
       api.setAccessToken(accessToken)
       const profile = await api.request('/api/v1/me', 'get', {})
       // /me may itself refresh after a 401; retain that newer token in the client.
@@ -109,9 +113,10 @@ export async function login(email: string, password: string) {
 }
 
 // Public auth requests never attach a bearer token or start an automatic refresh.
-// Public endpoint payloads stay isolated here until their generated types land
-// in main; registration accepts a session or signs in after a user-only response.
-export async function publicAuthRequest(action: 'register' | 'forgot-password' | 'reset-password', body: object): Promise<unknown> {
+export async function publicAuthRequest<A extends PublicAuthAction>(
+  action: A,
+  body: PublicAuthPayloads[A],
+): Promise<PublicAuthResponses[A]> {
   const response = await fetch(`${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')}/api/v1/auth/${action}`, {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
   })
@@ -135,9 +140,12 @@ export async function signup(name: string, email: string, password: string) {
   const pendingVersion = ++version
   await finishPendingLogout()
   if (pendingVersion !== version) return
-  const session = await publicAuthRequest('register', { name, email, password }) as Session | undefined
+  const session = await publicAuthRequest('register', { name, email, password })
   if (pendingVersion !== version) return
-  if (session?.accessToken) { acceptSession(session); writeLogoutIntent(undefined) }
+  if (session && typeof session === 'object' && 'accessToken' in session && session.accessToken) {
+    acceptSession(session)
+    writeLogoutIntent(undefined)
+  }
   else await login(email, password)
 }
 

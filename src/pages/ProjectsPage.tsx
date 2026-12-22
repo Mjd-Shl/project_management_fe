@@ -11,7 +11,8 @@ import { Button } from '../components/ui/Button'
 import { WorkspaceSwitcher } from '../components/workspaces/WorkspaceSwitcher'
 import { useProjects } from '../hooks/projects/useProjects'
 import { useWorkspaces } from '../hooks/workspaces/useWorkspaces'
-import type { Project } from "../types/api/apiTypes"
+import type { ProjectDialogTarget } from "../types/projects"
+import type { ProjectValues } from "../types/api/apiTypes"
 
 export default function ProjectsPage() {
   const embedded = useContext(AppShellContext)
@@ -34,15 +35,15 @@ export default function ProjectsPage() {
     showArchived,
     visibleProjects,
   } = useProjects(workspaceId)
-  const [dialogProject, setDialogProject] = useState<Project | null | undefined>()
+  const [dialogProject, setDialogProject] = useState<ProjectDialogTarget>()
   const [dialogOpener, setDialogOpener] = useState<HTMLElement | null>(null)
 
-  function openDialog(project: Project | null, opener: HTMLElement) {
+  function openDialog(project: ProjectDialogTarget, opener: HTMLElement) {
     setDialogOpener(opener)
     setDialogProject(project)
   }
 
-  async function handleSave(values: Parameters<typeof saveProject>[1]) {
+  async function handleSave(values: ProjectValues) {
     await saveProject(dialogProject ?? null, values)
     setDialogProject(undefined)
   }
@@ -87,7 +88,7 @@ export default function ProjectsPage() {
             </div>
             {permissions.canCreate && (
               <Button
-                className="button button-primary create-button"
+                className="px-4"
                 onClick={(event) => openDialog(null, event.currentTarget)}
               >
                 <Plus size={18} /> Create project
@@ -97,7 +98,7 @@ export default function ProjectsPage() {
 
           <ProjectsToolbar
             loading={loading}
-            pageError={pageError}
+            error={pageError}
             projectCount={visibleProjects.length}
             showArchived={showArchived}
             canViewArchived={permissions.canViewArchived}

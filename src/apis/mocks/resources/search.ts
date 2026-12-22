@@ -1,6 +1,8 @@
-import { searchQuerySchema } from "../../search/globalSearchApi";
+import { SEARCH_QUERY_MAX_LENGTH, searchQuerySchema } from "../../../schemas/search/globalSearchSchema";
 import { db } from "../db";
-import { endpoint, ok, refuse, requireWorkspace } from "../helpers";
+import { endpoint, ok, refuse, hasProjectMember, requireWorkspace } from "../helpers";
+
+const SEARCH_RESULT_LIMIT = 10;
 
 export const searchHandlers = [
   endpoint(
@@ -12,13 +14,13 @@ export const searchHandlers = [
         new URL(request.url).searchParams.get("q"),
       );
       if (!parsed.success)
-        refuse(400, "VALIDATION", "Enter a search of 1 to 100 characters.");
+        refuse(400, "VALIDATION", `Enter a search of 1 to ${SEARCH_QUERY_MAX_LENGTH} characters.`);
       const query = parsed.data.toLocaleLowerCase();
       const visible = db.projects.filter(
         (project) =>
           project.workspaceId === String(params.workspaceId) &&
           !project.archived &&
-          project.members.some((member) => member.id === db.session.userId),
+          hasProjectMember(project, db.session.userId),
       );
       const projectsById = new Map(
         visible.map((project) => [project.id, project]),
@@ -27,7 +29,7 @@ export const searchHandlers = [
         .filter((project) =>
           `${project.name} ${project.key}`.toLocaleLowerCase().includes(query),
         )
-        .slice(0, 10)
+        .slice(0, SEARCH_RESULT_LIMIT)
         .map(({ id, name, key }) => ({ id, name, key }));
       const tasks = db.tasks
         .filter(
@@ -38,7 +40,7 @@ export const searchHandlers = [
               .toLocaleLowerCase()
               .includes(query),
         )
-        .slice(0, 10)
+        .slice(0, SEARCH_RESULT_LIMIT)
         .map((task) => ({
           id: task.id,
           title: task.title,
